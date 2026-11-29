@@ -13,6 +13,8 @@ import {
   type MetaCapiEvent,
 } from '@/lib/meta-server'
 import type { PurchaseMetaRecord } from '@/lib/meta-host'
+import { effectiveOrgPlan } from '@/lib/billing'
+import { ownerPixelHosts } from '@/lib/owner-meta'
 import { maxTicketsPerPurchase, moneyEquals, priceForQuantity } from '@/lib/ticket-bundles'
 import { normalizePhone } from '@/lib/phone'
 import { findReferralForPurchase } from '@/lib/referrals'
@@ -337,7 +339,9 @@ export async function processVoucherPurchase({
 
   let purchaseMeta: PurchaseMetaRecord | null = null
   try {
-    purchaseMeta = await readPurchaseMeta(formData)
+    const extraHosts =
+      effectiveOrgPlan(org) === 'unlimited' ? ownerPixelHosts(org) : []
+    purchaseMeta = await readPurchaseMeta(formData, extraHosts)
   } catch (error) {
     console.error(
       'Meta attribution skipped:',
@@ -471,6 +475,7 @@ export async function processVoucherPurchase({
       name: customerName,
     })
     try {
+      // Rifalo's pixel only. The owner's pixel is not notified on upload.
       scheduleMetaCapiEvent(addPaymentInfo)
       if (ticketVoucher) scheduleMetaCapiEvent(ticketVoucher)
     } catch (error) {

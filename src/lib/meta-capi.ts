@@ -3,6 +3,7 @@ import {
   isSignupEventId,
   sanitizeClientIp,
   sanitizeEventSourceUrl,
+  sanitizeEventSourceUrlForHosts,
   sanitizeFbc,
   sanitizeFbp,
   sanitizeMetaEventId,
@@ -71,6 +72,13 @@ export type MetaCapiResult =
   | { sent: true }
   | { sent: false; reason: MetaCapiSkipReason };
 
+/** A pixel other than Rifalo's. The host list is the only place that event may come from. */
+export type MetaCapiTarget = {
+  pixelId: string;
+  accessToken: string;
+  allowedHosts: string[];
+};
+
 const sentEventKeys = new Set<string>();
 let warnedMissingToken = false;
 
@@ -106,8 +114,19 @@ function warnMissingToken() {
   console.warn("Meta CAPI skipped: META_CAPI_ACCESS_TOKEN is not set");
 }
 
-function eventKey(eventName: string, eventId: string): string {
-  return `${eventName}:${eventId}`;
+function eventKey(pixelId: string, eventName: string, eventId: string): string {
+  return `${pixelId}:${eventName}:${eventId}`;
+}
+
+function targetPixelId(value: string): string | null {
+  const id = value.trim();
+  return /^\d{5,20}$/.test(id) ? id : null;
+}
+
+function targetAccessToken(value: string): string | null {
+  const token = value.trim();
+  if (token.length < 20 || token.length > 500) return null;
+  return token;
 }
 
 function outboundCustomData(
@@ -133,29 +152,35 @@ function outboundCustomData(
 
 /**
  * Send one event to Meta. Never throws. A missing access token is a no-op
- * with a single warning. The same event name + event id is sent once per
- * process; Meta also dedupes retries that share that event id.
+ * with a single warning. The same pixel + event name + event id is sent once
+ * per process; Meta also dedupes retries that share that event id.
+ * Pass `target` to send to another pixel. Rifalo's host check stays in place
+ * when `target` is omitted.
  */
-export async function sendMetaCapiEvent(event: MetaCapiEvent): Promise<MetaCapiResult> {
+export async function sendMetaCapiEvent(
+  event: MetaCapiEvent,
+  target?: MetaCapiTarget,
+): Promise<MetaCapiResult> {
   let claimedKey: string | null = null;
   try {
-    const pixelId = getMetaPixelId();
+    const pixelId = target ? targetPixelId(target.pixelId) : getMetaPixelId();
     const eventId = sanitizeMetaEventId(event.eventId);
-    const eventSourceUrl = sanitizeEventSourceUrl(event.eventSourceUrl);
-    if (!eventId || !eventSourceUrl) return { sent: false, reason: "invalid" };
-    if (!isRifaloProductionHost(new URL(eventSourceUrl).hostname)) {
+    const eventSourceUrl = target
+      ? sanitizeEventSourceUrlForHosts(event.eventSourceUrl, target.allowedHosts)
+      : sanitizeEventSourceUrl(event.eventSourceUrl);
+    if (!eventId || !eventSourceUrl || !pixelId) return { sent: false, reason: "invalid" };
+    if (!target && !isRifaloProductionHost(new URL(eventSourceUrl).hostname)) {
       return { sent: false, reason: "invalid" };
     }
     if (process.env.VERCEL_ENV !== "production") {
       return { sent: false, reason: "not_production" };
     }
-    if (!pixelId) return { sent: false, reason: "invalid" };
     const outboundCustom = outboundCustomData(event);
     if (!outboundCustom) return { sent: false, reason: "invalid" };
 
-    const accessToken = getAccessToken();
+    const accessToken = target ? targetAccessToken(target.accessToken) : getAccessToken();
     if (!accessToken) {
-      warnMissingToken();
+      if (!target) warnMissingToken();
       return { sent: false, reason: "missing_token" };
     }
 
@@ -170,7 +195,7 @@ export async function sendMetaCapiEvent(event: MetaCapiEvent): Promise<MetaCapiR
     });
     if (Object.keys(userData).length === 0) return { sent: false, reason: "no_user_data" };
 
-    const dedupKey = eventKey(event.eventName, eventId);
+    const dedupKey = eventKey(pixelId, event.eventName, eventId);
     if (sentEventKeys.has(dedupKey)) return { sent: false, reason: "duplicate" };
     sentEventKeys.add(dedupKey);
     claimedKey = dedupKey;
@@ -191,7 +216,7 @@ export async function sendMetaCapiEvent(event: MetaCapiEvent): Promise<MetaCapiR
       ]),
     );
     params.set("access_token", accessToken);
-    const testEventCode = getMetaTestEventCode();
+    const testEventCode = target ? null : getMetaTestEventCode();
     if (testEventCode) params.set("test_event_code", testEventCode);
 
     const controller = new AbortController();

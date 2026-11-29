@@ -215,6 +215,7 @@ const plans = [
       'Tu propio dominio',
       'Ventas por día, no solo el total',
       'Varios administradores',
+      'Conecta tu pixel de Meta. La venta le llega a tu cuenta de anuncios cuando apruebas el comprobante.',
     ],
     cta: 'Crear mi rifa gratis',
     href: '/signup',

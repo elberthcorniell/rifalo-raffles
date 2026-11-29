@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { initMetaPixel, isMetaBrowserEnabled, rememberFbclid } from "@/lib/meta-browser";
+import { initMetaPixel, isMetaBrowserEnabled, rememberFbclid, trackRifaloPageView } from "@/lib/meta-browser";
 
 export function MetaPixel({ pixelId }: { pixelId: string }) {
   const pathname = usePathname();
@@ -21,7 +21,7 @@ export function MetaPixel({ pixelId }: { pixelId: string }) {
     try {
       rememberFbclid();
       initMetaPixel(pixelId);
-      window.fbq?.("track", "PageView");
+      trackRifaloPageView(pixelId);
     } catch {
       // A blocked pixel must not break the page.
     }

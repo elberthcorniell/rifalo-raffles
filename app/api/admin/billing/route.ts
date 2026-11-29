@@ -73,6 +73,7 @@ export async function GET() {
             'Dominio propio',
             'Analítica avanzada',
             'Varios organizadores / admins',
+            'Conecta tu pixel de Meta. La venta le llega a tu cuenta de anuncios cuando apruebas el comprobante.',
           ],
         },
       ],

@@ -12,6 +12,7 @@ import { getBrandCssVars, getThemeSurfaceCssVars } from "@/lib/colors";
 import { fontFamilyValue, googleFontsHref } from "@/lib/fonts";
 import { hostnameFromHeaderValue } from "@/lib/meta-host";
 import { resolveMetaPixelId } from "@/lib/meta-server";
+import { getOwnerBrowserPixelId } from "@/lib/owner-meta-server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const metadata: Metadata = {
@@ -62,9 +63,11 @@ export default async function RootLayout({
   const org = await getOrgFromHeaders();
   const brand = org ? getOrgBrand(org) : null;
   const pathname = headerList.get(PATHNAME_HEADER) || "";
-  const metaPixelId = resolveMetaPixelId(
-    hostnameFromHeaderValue(headerList.get("x-forwarded-host") || headerList.get("host")),
+  const requestHost = hostnameFromHeaderValue(
+    headerList.get("x-forwarded-host") || headerList.get("host"),
   );
+  const metaPixelId = resolveMetaPixelId(requestHost);
+  const ownerPixelId = org ? await getOwnerBrowserPixelId(org, requestHost) : null;
   const applyStorefront = !!brand && isStorefrontPath(pathname);
   const applyDark = applyStorefront && brand.theme === "dark";
   const brandStyle: CSSProperties | undefined = brand
@@ -96,7 +99,7 @@ export default async function RootLayout({
       )}
       <body>
         <Providers initialOrg={org} initialBrand={brand}>
-          <ClientProviders metaPixelId={metaPixelId} />
+          <ClientProviders metaPixelId={metaPixelId} ownerPixelId={ownerPixelId} />
           {children}
         </Providers>
         {metaPixelId ? (

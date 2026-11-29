@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { trackOwnerPurchase } from '@/lib/meta-browser'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
@@ -194,6 +195,13 @@ function PurchasesContent() {
       })
       const json = await res.json()
       if (!json.success) throw new Error(json.error)
+      if (action === 'confirm' && json.data?.ownerPixelPurchase) {
+        try {
+          trackOwnerPurchase(json.data.ownerPixelPurchase)
+        } catch {
+          // The approval already succeeded. A blocked pixel must not undo it.
+        }
+      }
       toast({
         title:
           action === 'confirm'

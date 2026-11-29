@@ -41,6 +41,8 @@ export function claimOnce(eventId: string, storage: OnceStorage, memory: Set<str
 
 const FBC_STORAGE_KEY = "rifalo_meta_fbc";
 const initializedPixels = new Set<string>();
+let activeRifaloPixelId: string | null = null;
+let ownerPixelId: string | null = null;
 
 type FbqStub = {
   (...args: unknown[]): void;
@@ -110,8 +112,8 @@ export function isMetaBrowserEnabled(): boolean {
   return typeof window !== "undefined" && isRifaloProductionHost(window.location.hostname);
 }
 
-export function initMetaPixel(pixelId: string) {
-  if (!isMetaBrowserEnabled() || !/^\d{5,20}$/.test(pixelId)) return;
+function ensureFbq(): boolean {
+  if (typeof window === "undefined") return false;
   if (!window.fbq) {
     const fbq = function fbqStub(...args: unknown[]) {
       if (fbq.callMethod) {
@@ -132,9 +134,45 @@ export function initMetaPixel(pixelId: string) {
     script.src = "https://connect.facebook.net/en_US/fbevents.js";
     document.head.appendChild(script);
   }
+  return typeof window.fbq === "function";
+}
+
+function initPixel(pixelId: string) {
+  if (!ensureFbq() || !window.fbq) return;
   if (initializedPixels.has(pixelId)) return;
   window.fbq("init", pixelId);
   initializedPixels.add(pixelId);
+}
+
+export function initMetaPixel(pixelId: string) {
+  if (!isMetaBrowserEnabled() || !/^\d{5,20}$/.test(pixelId)) return;
+  activeRifaloPixelId = pixelId;
+  initPixel(pixelId);
+}
+
+/** Owner pixel. Does not require a rifalo.do host, and does not send PageView. */
+export function registerOwnerPixel(pixelId: string) {
+  if (typeof window === "undefined" || !/^\d{5,20}$/.test(pixelId)) return;
+  ownerPixelId = pixelId;
+  initPixel(pixelId);
+}
+
+/**
+ * Rifalo PageView. When another pixel is also on the page, send it only to
+ * Rifalo so fbq('track') does not fan out.
+ */
+export function trackRifaloPageView(pixelId: string) {
+  if (!isMetaBrowserEnabled() || typeof window.fbq !== "function") return;
+  if (!/^\d{5,20}$/.test(pixelId)) return;
+  if (ownerPixelId && ownerPixelId !== pixelId) {
+    window.fbq("trackSingle", pixelId, "PageView");
+    return;
+  }
+  window.fbq("track", "PageView");
+}
+
+function isolateOwnerPixel(): boolean {
+  return Boolean(ownerPixelId && activeRifaloPixelId && ownerPixelId !== activeRifaloPixelId);
 }
 
 export function trackMetaPixel(
@@ -143,6 +181,10 @@ export function trackMetaPixel(
   eventId: string,
 ) {
   if (!isMetaBrowserEnabled() || typeof window.fbq !== "function") return;
+  if (isolateOwnerPixel()) {
+    window.fbq("trackSingle", activeRifaloPixelId, eventName, customData, { eventID: eventId });
+    return;
+  }
   window.fbq("track", eventName, customData, { eventID: eventId });
 }
 
@@ -152,7 +194,20 @@ function trackMetaCustomPixel(
   eventId: string,
 ) {
   if (!isMetaBrowserEnabled() || typeof window.fbq !== "function") return;
+  if (isolateOwnerPixel()) {
+    window.fbq("trackSingleCustom", activeRifaloPixelId, eventName, customData, { eventID: eventId });
+    return;
+  }
   window.fbq("trackCustom", eventName, customData, { eventID: eventId });
+}
+
+function trackOwnerSingle(
+  eventName: string,
+  customData: MetaBrowserCommerce,
+  eventId: string,
+) {
+  if (!ownerPixelId || typeof window.fbq !== "function") return;
+  window.fbq("trackSingle", ownerPixelId, eventName, customData, { eventID: eventId });
 }
 
 function commercePayload(input: {
@@ -176,12 +231,29 @@ function commercePayload(input: {
   return payload;
 }
 
+function browserEventSourceUrl(): string | null {
+  if (typeof window === "undefined") return null;
+  const rifaloUrl = sanitizeEventSourceUrl(window.location.href);
+  if (rifaloUrl) return rifaloUrl;
+  if (!ownerPixelId) return null;
+  try {
+    const url = new URL(window.location.href);
+    if (url.protocol !== "https:") return null;
+    url.hash = "";
+    const href = url.toString();
+    if (href.length > 2000) return null;
+    return href;
+  } catch {
+    return null;
+  }
+}
+
 function sendBrowserCapi(
   eventName: "ViewContent" | "InitiateCheckout",
   eventId: string,
   customData: MetaBrowserCommerce,
 ) {
-  const eventSourceUrl = sanitizeEventSourceUrl(window.location.href);
+  const eventSourceUrl = browserEventSourceUrl();
   if (!eventSourceUrl) return;
   const ids = readMetaBrowserIds();
   void fetch("/api/meta/events", {
@@ -205,11 +277,14 @@ function trackBrowserAndServer(
   eventName: "ViewContent" | "InitiateCheckout",
   input: { contentIds: string[]; value: number; numItems?: number },
 ) {
-  if (!isMetaBrowserEnabled()) return;
   const customData = commercePayload(input);
   if (!customData || typeof crypto === "undefined" || !crypto.randomUUID) return;
+  const rifalo = isMetaBrowserEnabled();
+  const owner = ownerPixelId;
+  if (!rifalo && !owner) return;
   const eventId = crypto.randomUUID();
-  trackMetaPixel(eventName, customData, eventId);
+  if (rifalo) trackMetaPixel(eventName, customData, eventId);
+  if (owner && owner !== activeRifaloPixelId) trackOwnerSingle(eventName, customData, eventId);
   sendBrowserCapi(eventName, eventId, customData);
 }
 
@@ -286,7 +361,47 @@ export function trackMetaCompleteRegistration(eventId: string): boolean {
     if (!isMetaBrowserEnabled() || typeof window.fbq !== "function") return false;
     if (!sanitizeMetaEventId(eventId) || firedRegistrations.has(eventId)) return false;
     firedRegistrations.add(eventId);
-    window.fbq("track", "CompleteRegistration", { status: true }, { eventID: eventId });
+    if (isolateOwnerPixel()) {
+      window.fbq("trackSingle", activeRifaloPixelId, "CompleteRegistration", { status: true }, { eventID: eventId });
+    } else {
+      window.fbq("track", "CompleteRegistration", { status: true }, { eventID: eventId });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type OwnerPurchasePixel = {
+  pixelId: string;
+  eventId: string;
+  value: number;
+  currency: "DOP" | "USD";
+  contentIds: string[];
+  numItems?: number;
+  orderId: string;
+};
+
+/** Browser Purchase on the owner's pixel only. Same event id as their CAPI. */
+export function trackOwnerPurchase(input: OwnerPurchasePixel): boolean {
+  try {
+    if (!/^\d{5,20}$/.test(input.pixelId) || !sanitizeMetaEventId(input.eventId)) return false;
+    if (input.currency !== "DOP" && input.currency !== "USD") return false;
+    if (!Number.isFinite(input.value) || input.value <= 0) return false;
+    const contentIds = input.contentIds.filter((id) => typeof id === "string" && id.length > 0);
+    if (!contentIds.length || !input.orderId) return false;
+    if (!ensureFbq() || typeof window.fbq !== "function") return false;
+    initPixel(input.pixelId);
+    window.fbq("trackSingle", input.pixelId, "Purchase", {
+      content_ids: contentIds,
+      content_type: "product",
+      value: Math.round(input.value * 100) / 100,
+      currency: input.currency,
+      ...(input.numItems != null && Number.isInteger(input.numItems) && input.numItems > 0
+        ? { num_items: input.numItems }
+        : {}),
+      order_id: input.orderId,
+    }, { eventID: input.eventId });
     return true;
   } catch {
     return false;
