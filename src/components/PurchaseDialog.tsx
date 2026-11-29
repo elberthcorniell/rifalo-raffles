@@ -47,6 +47,7 @@ import {
   Star,
   SlidersHorizontal,
 } from "lucide-react";
+import { useDialogKeyboard } from "@/hooks/use-dialog-keyboard";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { useOrg } from "@/components/OrgBrandProvider";
@@ -249,6 +250,7 @@ export default function PurchaseDialog({
   const ticketQuantity = watch("ticketQuantity");
   const selectedAccountId = watch("accountId");
   const voucherFile = watch("voucher");
+  const keyboardDialog = useDialogKeyboard(open);
   const quantityCeiling = effectiveMax;
   const quantityFloor =
     effectiveMax > 0 ? Math.min(effectiveMin, effectiveMax) : effectiveMin;
@@ -608,7 +610,11 @@ export default function PurchaseDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[440px] max-h-[92vh] overflow-y-auto border-white/10 bg-[#101010] p-5 text-white sm:rounded-3xl [&>button]:right-4 [&>button]:top-4 [&>button]:rounded-lg [&>button]:text-white/80 [&>button]:hover:bg-white/10 [&>button]:hover:text-white [&_input]:border-white/15 [&_input]:bg-[#1c1c1c] [&_input]:text-white [&_input]:placeholder:text-white/40">
+      <DialogContent
+        ref={keyboardDialog.ref}
+        style={keyboardDialog.style}
+        className="max-w-[440px] max-h-[92dvh] overflow-y-auto overscroll-contain border-white/10 bg-[#101010] p-5 text-white sm:rounded-3xl [&>button]:right-4 [&>button]:top-4 [&>button]:rounded-lg [&>button]:text-white/80 [&>button]:hover:bg-white/10 [&>button]:hover:text-white [&_input]:scroll-mb-6 [&_input]:border-white/15 [&_input]:bg-[#1c1c1c] [&_input]:text-white [&_input]:placeholder:text-white/40"
+      >
         <DialogHeader className="space-y-1 pr-8 text-left">
           {visibleBundles.length > 0 && (
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-secondary">
