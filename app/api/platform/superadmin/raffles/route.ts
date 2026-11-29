@@ -22,7 +22,9 @@ export async function GET(request: Request) {
   )
   const q = escapeIlike(url.searchParams.get('q') || '')
   const verification = escapeIlike(url.searchParams.get('verification') || '')
+  const status = escapeIlike(url.searchParams.get('status') || '')
   const allowedVerification = new Set(['none', 'pending', 'verified', 'rejected'])
+  const allowedStatus = new Set(['draft', 'active', 'ended', 'cancelled'])
 
   const from = (page - 1) * pageSize
   const to = from + pageSize - 1
@@ -37,6 +39,10 @@ export async function GET(request: Request) {
 
   if (verification && allowedVerification.has(verification)) {
     query = query.eq('verification_status', verification)
+  }
+
+  if (status && allowedStatus.has(status)) {
+    query = query.eq('status', status)
   }
 
   if (q) {

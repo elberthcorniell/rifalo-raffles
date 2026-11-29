@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -35,6 +36,12 @@ import { getTenantUrl } from '@/lib/constants'
 import type { RaffleVerificationStatus } from '@/types/raffle'
 
 const PAGE_SIZE = 25
+const VERIFICATION_FILTERS = ['pending', 'verified', 'rejected', 'none', 'all']
+const STATUS_FILTERS = ['all', 'active', 'draft', 'ended', 'cancelled']
+
+function readFilter(value: string | null, allowed: string[], fallback: string) {
+  return value && allowed.includes(value) ? value : fallback
+}
 
 const statusLabel: Record<string, string> = {
   draft: 'Borrador',
@@ -108,11 +115,20 @@ function TicketsCell({ sold, total }: { sold: number; total: number }) {
 
 export default function SuperadminRafflesPage() {
   const { toast } = useToast()
+  const searchParams = useSearchParams()
+  const statusFromUrl = readFilter(searchParams.get('status'), STATUS_FILTERS, '')
   const [raffles, setRaffles] = useState<SuperadminRaffle[]>([])
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [verificationFilter, setVerificationFilter] = useState<string>('pending')
+  const [statusFilter, setStatusFilter] = useState(statusFromUrl || 'all')
+  const [verificationFilter, setVerificationFilter] = useState(
+    readFilter(
+      searchParams.get('verification'),
+      VERIFICATION_FILTERS,
+      statusFromUrl ? 'all' : 'pending'
+    )
+  )
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [actingId, setActingId] = useState<string | null>(null)
@@ -138,6 +154,9 @@ export default function SuperadminRafflesPage() {
     if (verificationFilter && verificationFilter !== 'all') {
       params.set('verification', verificationFilter)
     }
+    if (statusFilter && statusFilter !== 'all') {
+      params.set('status', statusFilter)
+    }
     const res = await fetch(`/api/platform/superadmin/raffles?${params}`)
     const json = await res.json()
     if (json.success) {
@@ -145,7 +164,7 @@ export default function SuperadminRafflesPage() {
       setTotal(json.total ?? json.data.length)
     }
     setLoading(false)
-  }, [page, debouncedQuery, verificationFilter])
+  }, [page, debouncedQuery, verificationFilter, statusFilter])
 
   useEffect(() => {
     load()
@@ -242,6 +261,25 @@ export default function SuperadminRafflesPage() {
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+          <Label className="text-sm text-muted-foreground shrink-0">Estado</Label>
+          <Select
+            value={statusFilter}
+            onValueChange={(value) => {
+              setStatusFilter(value)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="sm:max-w-xs bg-white">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="active">Activas</SelectItem>
+              <SelectItem value="draft">Borrador</SelectItem>
+              <SelectItem value="ended">Finalizadas</SelectItem>
+              <SelectItem value="cancelled">Canceladas</SelectItem>
+            </SelectContent>
+          </Select>
           <Label className="text-sm text-muted-foreground shrink-0">Verificación</Label>
           <Select
             value={verificationFilter}
