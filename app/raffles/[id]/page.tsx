@@ -184,7 +184,7 @@ export default function RaffleDetailPage() {
                         <span className="text-sm text-muted-foreground">Tiempo restante</span>
                       </div>
                       <span className="text-warning font-bold text-xl">
-                        {raffle.timeLeft}
+                        {raffle.timeLeft === "Sin fecha" ? "-" : raffle.timeLeft}
                       </span>
                     </div>
                   </div>
