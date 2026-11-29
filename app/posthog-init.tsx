@@ -2,13 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import posthog from "posthog-js";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, hasSupabaseBrowserConfig } from "@/lib/supabase/client";
+import { rememberLandingUtms } from "@/lib/landing-utm";
 
 export function PostHogInit() {
   const identifiedUserId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!posthog.__loaded) return;
+    rememberLandingUtms(window.location.search);
+    // Without Supabase env (Vercel previews), createClient() throws and takes down every page.
+    if (!posthog.__loaded || !hasSupabaseBrowserConfig()) return;
 
     const supabase = createClient();
     const { data: authSubscription } = supabase.auth.onAuthStateChange(

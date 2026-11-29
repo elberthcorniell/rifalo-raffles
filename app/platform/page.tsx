@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PLATFORM, getRootDomain, PLAN_PRICES, SHOW_EXPLORE } from '@/lib/constants'
+import { PLATFORM, getRootDomain, PLAN_PRICES } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import {
   Ticket,
@@ -11,8 +11,10 @@ import {
   Check,
 } from 'lucide-react'
 import { PlatformHeader } from '@/components/platform/PlatformHeader'
-import { CatalogGrid } from '@/components/platform/CatalogGrid'
-import { fetchCatalogRaffles } from '@/lib/raffle-catalog'
+import { HomeBlogPosts } from '@/components/platform/HomeBlogPosts'
+import { heroCopyForUtms } from '@/lib/hero-copy'
+import { HERO_CTA_HREF, HERO_CTA_LABEL, HERO_EYEBROW } from '@/lib/hero-proof'
+import { getHeroProofLine } from '@/lib/hero-stats'
 
 const GOLD = '#FFD000'
 
@@ -219,42 +221,58 @@ const plans = [
   },
 ]
 
-export default async function PlatformLandingPage() {
-  const catalog = SHOW_EXPLORE ? await fetchCatalogRaffles(6) : []
+export default async function PlatformLandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const params = await searchParams
+  const hero = heroCopyForUtms(params.utm_campaign, params.utm_content)
+  const proof = await getHeroProofLine()
 
   return (
     <div className="min-h-screen bg-background font-poppins">
       <PlatformHeader />
 
       <main>
-        <section className="relative overflow-hidden bg-black text-white">
+        <section className="relative overflow-hidden bg-black text-white" data-hero>
           <div
             className="pointer-events-none absolute -right-24 top-10 h-80 w-80 rounded-full blur-3xl"
             style={{ background: 'rgba(255, 208, 0, 0.18)' }}
           />
-          <div className="max-w-6xl mx-auto px-4 py-16 md:py-28 grid md:grid-cols-2 gap-10 md:gap-12 items-center">
-            <div className="space-y-6">
-              <h1 className="text-4xl md:text-5xl font-bold leading-tight">
-                Publica tu rifa hoy. Empieza a vender boletos.
-              </h1>
-              <p className="text-lg text-white/80 max-w-xl">
-                Crea la rifa, comparte tu página y cobra por transferencia.
-                Los números se asignan solos. Tú apruebas los pagos. Sin
-                programador y sin tarjeta.
+          <div className="max-w-6xl mx-auto px-4 py-6 md:py-28 grid md:grid-cols-2 gap-8 md:gap-12 items-center">
+            <div className="flex flex-col gap-3 md:gap-5">
+              <p className="order-1 text-sm font-semibold tracking-wide text-[#FFD000] md:order-none">
+                {HERO_EYEBROW}
               </p>
-              <div className="flex flex-wrap gap-3">
+              <h1 className="order-2 text-4xl font-bold leading-tight md:order-none md:text-5xl">
+                {hero.title}
+              </h1>
+              <p className="order-5 max-w-xl text-base leading-relaxed text-white/80 md:order-none md:text-lg">
+                {hero.subtitle}
+              </p>
+              <div className="order-3 pt-1 md:order-none">
                 <Button
                   size="lg"
-                  className="bg-[#FFD000] text-black hover:bg-[#F0C400]"
+                  className="h-12 w-full bg-[#FFD000] text-base font-bold text-black hover:bg-[#F0C400] sm:w-auto"
                   asChild
                 >
-                  <Link href="/signup">
-                    Crear mi rifa gratis
+                  <Link href={HERO_CTA_HREF} data-hero-cta>
+                    {HERO_CTA_LABEL}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
               </div>
-              <p className="text-sm text-white/60">
+              <p
+                className="order-4 text-sm font-medium leading-snug text-white/80 md:order-none"
+                data-hero-proof
+              >
+                {proof}
+              </p>
+              <p className="order-6 text-sm font-medium text-white md:order-none">
+                Gratis hasta 250 boletos al mes.
+              </p>
+              <p className="order-7 text-sm text-white/60 md:order-none">
                 Empieza gratis · Sin tarjeta · Sin permanencia · Tus primeros 250
                 boletos de cada mes son gratis
               </p>
@@ -310,44 +328,6 @@ export default async function PlatformLandingPage() {
             </div>
           </div>
         </section>
-
-        {SHOW_EXPLORE && (
-        <section className="border-b">
-          <div className="max-w-6xl mx-auto px-4 py-16 md:py-20">
-            <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="max-w-xl space-y-2">
-                <h2 className="text-3xl font-bold text-[#111111]">
-                  Rifas verificadas
-                </h2>
-                <p className="text-muted-foreground">
-                  Premios que revisamos y organizadores de confianza. Compra aquí o en su sitio.
-                </p>
-              </div>
-              {catalog.length > 0 && (
-                <Button variant="outline" className="border-black/15" asChild>
-                  <Link href="/explore">
-                    Ver todas
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-              )}
-            </div>
-            {catalog.length > 0 ? (
-              <CatalogGrid raffles={catalog} />
-            ) : (
-              <div className="rounded-2xl border bg-card px-6 py-12 text-center space-y-3">
-                <p className="font-semibold text-[#111111]">Todavía no hay rifas verificadas</p>
-                <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Cuando un organizador solicite verificación y la aprobemos, aparecerá aquí.
-                </p>
-                <Button className="bg-[#FFD000] text-black hover:bg-[#F0C400]" asChild>
-                  <Link href="/signup">Crear mi rifa gratis</Link>
-                </Button>
-              </div>
-            )}
-          </div>
-        </section>
-        )}
 
         <section className="max-w-6xl mx-auto px-4 py-20">
           <div className="max-w-2xl mb-10 space-y-3">
@@ -511,10 +491,17 @@ export default async function PlatformLandingPage() {
             </Link>
           </Button>
         </section>
+
+        <HomeBlogPosts />
       </main>
 
       <footer className="border-t py-8 text-center text-sm text-muted-foreground">
         <p>{PLATFORM.copyright}</p>
+        <p className="mt-1">
+          <Link href="/blog" className="hover:text-black">
+            Blog
+          </Link>
+        </p>
         <p className="mt-1">
           <a href={`mailto:${PLATFORM.email}`} className="hover:text-black">
             {PLATFORM.email}
