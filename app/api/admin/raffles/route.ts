@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { getTicketCounts, mapRaffle, replaceRaffleBundles } from '@/lib/raffles'
 import { parseBundleInputs } from '@/lib/ticket-bundles'
+import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseReferralRewardTickets } from '@/lib/referrals'
 import type { DbRaffle } from '@/types/raffle'
 import { captureServerEvent } from '@/lib/posthog-server'
@@ -70,6 +71,11 @@ export async function POST(request: Request) {
       { success: false, error: parsedReferralTickets.error },
       { status: 400 }
     )
+  }
+
+  const endDateError = pastEndDateError(endDate)
+  if (endDateError) {
+    return NextResponse.json({ success: false, error: endDateError }, { status: 400 })
   }
 
   const { data: raffle, error } = await admin

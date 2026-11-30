@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { getTicketCounts, listRaffleBundles, mapRaffle, replaceRaffleBundles, syncRaffleTicketTotal } from '@/lib/raffles'
 import { parseBundleInputs } from '@/lib/ticket-bundles'
+import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseReferralRewardTickets } from '@/lib/referrals'
 import type { DbRaffle } from '@/types/raffle'
 import { captureServerEvent } from '@/lib/posthog-server'
@@ -95,7 +96,13 @@ export async function PATCH(
   if (body.description != null) updates.description = String(body.description)
   if (body.ticketPrice != null) updates.ticket_price = Number(body.ticketPrice)
   if (body.minTickets != null) updates.min_tickets = Math.max(1, parseInt(String(body.minTickets), 10) || 1)
-  if (body.endDate !== undefined) updates.end_date = body.endDate || null
+  if (body.endDate !== undefined) {
+    const endDateError = pastEndDateError(body.endDate)
+    if (endDateError) {
+      return NextResponse.json({ success: false, error: endDateError }, { status: 400 })
+    }
+    updates.end_date = body.endDate || null
+  }
   if (body.featured != null) updates.featured = Boolean(body.featured)
   if (body.status != null) updates.status = body.status
   if (body.imagePath !== undefined) updates.image_path = body.imagePath || null

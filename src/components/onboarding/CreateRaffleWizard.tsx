@@ -40,6 +40,7 @@ import {
   type OrgTheme,
 } from '@/types/org'
 import { extractPaletteFromImage, isHexColor } from '@/lib/colors'
+import { pastEndDateError } from '@/lib/raffle-end-date'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
@@ -221,6 +222,12 @@ export function CreateRaffleWizard() {
 
   const publish = async (e: React.FormEvent) => {
     e.preventDefault()
+    const endDateError = pastEndDateError(endDate)
+    if (endDateError) {
+      setInfo(null)
+      setError(endDateError)
+      return
+    }
     setSaving(true)
     setError(null)
     setInfo(null)
@@ -342,6 +349,11 @@ export function CreateRaffleWizard() {
           <form
             onSubmit={(e) => {
               e.preventDefault()
+              const endDateError = pastEndDateError(endDate)
+              if (endDateError) {
+                setError(endDateError)
+                return
+              }
               setError(null)
               setStep(2)
             }}
@@ -425,6 +437,7 @@ export function CreateRaffleWizard() {
                 <p className="text-xs text-muted-foreground">{raffleImage.name}</p>
               )}
             </div>
+            {error && <ErrorBox message={error} />}
             <Button type="submit" className="w-full bg-[#FFD000] text-black hover:bg-[#F0C400]">
               Continuar
             </Button>
@@ -493,7 +506,14 @@ export function CreateRaffleWizard() {
             </div>
             {error && <ErrorBox message={error} />}
             <div className="flex flex-col-reverse sm:flex-row gap-2">
-              <Button type="button" variant="ghost" onClick={() => setStep(1)}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setError(null)
+                  setStep(1)
+                }}
+              >
                 Atrás
               </Button>
               <Button

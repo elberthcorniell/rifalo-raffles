@@ -37,6 +37,7 @@ import {
   type Organization,
 } from '@/types/org'
 import { extractPaletteFromImage, isHexColor } from '@/lib/colors'
+import { pastEndDateError } from '@/lib/raffle-end-date'
 import { cn } from '@/lib/utils'
 import type { OrgBrand } from '@/types/org'
 
@@ -272,6 +273,11 @@ export function OnboardingWizard() {
 
   const handleRaffleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const endDateError = pastEndDateError(endDate)
+    if (endDateError) {
+      setError(endDateError)
+      return
+    }
     setSaving(true)
     setError(null)
     try {
