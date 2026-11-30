@@ -13,6 +13,11 @@ const VARIANTS = {
     subtitle:
       "Tú no escoges los números. El sistema los asigna al azar y cada seguidor los consulta cuando quiera con su WhatsApp.",
   },
+  "1D": {
+    title: "¿Buscando un dinero extra? Haz una rifa.",
+    subtitle:
+      "Crea tu rifa desde el celular, sin programador. Vende los boletos con tu propio link.",
+  },
   "2A": {
     title: "Dueño de negocio: tu rifa con tu logo, no en un chat.",
     subtitle:
@@ -33,6 +38,13 @@ const MOTION_ALIASES = {
   "3A-M1": "3A",
 } as const;
 
+const COPY_4A = {
+  title: "¿Tienes algo que vender pero está muy caro pa' venderlo de una vez? Rífalo.",
+  subtitle: "Divide la venta en boletos y compártelos con tu gente.",
+} as const;
+
+const COPY_4A_IDS = ["4A-S1", "4A-M1"] as const;
+
 describe("heroCopyForUtms", () => {
   it("returns the paired copy for rifalo_manual_v3 and rifalo_motion_v1", () => {
     for (const campaign of CAMPAIGNS) {
@@ -41,6 +53,9 @@ describe("heroCopyForUtms", () => {
       }
       for (const [content, parent] of Object.entries(MOTION_ALIASES)) {
         assert.deepEqual(heroCopyForUtms(campaign, content), VARIANTS[parent]);
+      }
+      for (const content of COPY_4A_IDS) {
+        assert.deepEqual(heroCopyForUtms(campaign, content), COPY_4A);
       }
     }
   });
@@ -62,6 +77,9 @@ describe("heroCopyForUtms", () => {
     assert.deepEqual(heroCopyForUtms("", "1A"), DEFAULT_HERO_COPY);
     assert.deepEqual(heroCopyForUtms(undefined, "2A-M1"), DEFAULT_HERO_COPY);
     assert.deepEqual(heroCopyForUtms("other_campaign", "3A-M1"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms(undefined, "1D"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms(undefined, "4A-S1"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("other_campaign", "4A-M1"), DEFAULT_HERO_COPY);
   });
 
   it("falls back when the pair is missing or unknown", () => {
@@ -71,5 +89,7 @@ describe("heroCopyForUtms", () => {
     assert.deepEqual(heroCopyForUtms("rifalo_manual_v3", "1B"), DEFAULT_HERO_COPY);
     assert.deepEqual(heroCopyForUtms("rifalo_motion_v1", "1B"), DEFAULT_HERO_COPY);
     assert.deepEqual(heroCopyForUtms("rifalo_manual_v3", "1a"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("rifalo_manual_v3", "1d"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("rifalo_motion_v1", "4a-s1"), DEFAULT_HERO_COPY);
   });
 });
