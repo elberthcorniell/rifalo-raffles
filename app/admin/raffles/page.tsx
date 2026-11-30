@@ -35,6 +35,7 @@ import { Loader2, Plus, ShieldCheck } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import RaffleBundleFields from '@/components/admin/RaffleBundleFields'
 import RaffleReferralFields from '@/components/admin/RaffleReferralFields'
+import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseBundleDrafts, type BundleDraft } from '@/lib/ticket-bundles'
 
 const statusLabel: Record<string, string> = {
@@ -179,6 +180,15 @@ export default function AdminRafflesPage() {
       })
       return
     }
+    const endDateError = pastEndDateError(createForm.endDate)
+    if (endDateError) {
+      toast({
+        title: 'Fecha inválida',
+        description: endDateError,
+        variant: 'destructive',
+      })
+      return
+    }
     setCreating(true)
     try {
       let imagePath: string | undefined
@@ -306,6 +316,15 @@ export default function AdminRafflesPage() {
       toast({
         title: 'Paquete inválido',
         description: parsedBundles.error,
+        variant: 'destructive',
+      })
+      return
+    }
+    const endDateError = pastEndDateError(editEndDate)
+    if (endDateError) {
+      toast({
+        title: 'Fecha inválida',
+        description: endDateError,
         variant: 'destructive',
       })
       return

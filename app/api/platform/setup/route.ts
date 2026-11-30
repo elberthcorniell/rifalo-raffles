@@ -10,6 +10,7 @@ import {
 } from '@/lib/constants'
 import { orgAdminPath } from '@/lib/onboarding'
 import { isHexColor, normalizeHexColor } from '@/lib/colors'
+import { pastEndDateError } from '@/lib/raffle-end-date'
 import {
   DEFAULT_ORG_SITE_SECTIONS,
   DEFAULT_PRIMARY_COLOR,
@@ -141,6 +142,10 @@ export async function POST(request: Request) {
           { success: false, error: 'La fecha de cierre no es válida' },
           { status: 400 }
         )
+      }
+      const endDateError = pastEndDateError(endDateRaw)
+      if (endDateError) {
+        return NextResponse.json({ success: false, error: endDateError }, { status: 400 })
       }
       endDate = parsed.toISOString()
     }
