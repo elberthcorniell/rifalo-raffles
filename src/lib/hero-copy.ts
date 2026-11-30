@@ -23,6 +23,11 @@ const COPY_3A: HeroCopy = {
     'La gente transfiere directo a la cuenta de la organización. Rifalo no recibe ese dinero. Ustedes ven los boletos vendidos, los pagos pendientes y los aprobados en un solo panel.',
 }
 
+const COPY_4A: HeroCopy = {
+  title: '¿Tienes algo que vender pero está muy caro pa\' venderlo de una vez? Rífalo.',
+  subtitle: 'Divide la venta en boletos y compártelos con tu gente.',
+}
+
 /** Copy keyed by utm_content, only when utm_campaign is accepted. */
 const COPY_BY_CONTENT: Record<string, HeroCopy> = {
   '1A': {
@@ -35,11 +40,18 @@ const COPY_BY_CONTENT: Record<string, HeroCopy> = {
     subtitle:
       'Tú no escoges los números. El sistema los asigna al azar y cada seguidor los consulta cuando quiera con su WhatsApp.',
   },
+  '1D': {
+    title: '¿Buscando un dinero extra? Haz una rifa.',
+    subtitle:
+      'Crea tu rifa desde el celular, sin programador. Vende los boletos con tu propio link.',
+  },
   '2A': COPY_2A,
   '2A-M1': COPY_2A,
   '2A-M2': COPY_2A,
   '3A': COPY_3A,
   '3A-M1': COPY_3A,
+  '4A-S1': COPY_4A,
+  '4A-M1': COPY_4A,
 }
 
 function firstParam(value: string | string[] | null | undefined): string {
