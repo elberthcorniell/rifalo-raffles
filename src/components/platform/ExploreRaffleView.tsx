@@ -194,7 +194,9 @@ export function ExploreRaffleView({
                         <Clock className="w-5 h-5" />
                         <span className="text-sm text-muted-foreground">Tiempo restante</span>
                       </div>
-                      <span className="font-bold text-xl">{raffle.timeLeft}</span>
+                      <span className="font-bold text-xl">
+                        {raffle.timeLeft === 'Sin fecha' ? '-' : raffle.timeLeft}
+                      </span>
                     </div>
                   </div>
                 </Card>

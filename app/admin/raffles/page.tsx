@@ -451,7 +451,7 @@ export default function AdminRafflesPage() {
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                RD$ {r.ticketPrice.toLocaleString('es-DO')} · {r.soldTickets} / {r.totalTickets} · {r.timeLeft}
+                RD$ {r.ticketPrice.toLocaleString('es-DO')} · {r.soldTickets} / {r.totalTickets} · {r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}
               </p>
               {r.featured && <Badge variant="secondary">Destacada</Badge>}
               {(r.verificationStatus === 'pending' ||
@@ -560,7 +560,7 @@ export default function AdminRafflesPage() {
                 <TableCell>
                   {r.soldTickets} / {r.totalTickets}
                 </TableCell>
-                <TableCell>{r.timeLeft}</TableCell>
+                <TableCell>{r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}</TableCell>
                 <TableCell>
                   <div className="space-y-1">
                     {r.verificationStatus === 'none' || !r.verificationStatus ? (
