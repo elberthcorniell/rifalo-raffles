@@ -35,6 +35,7 @@ import { Loader2, Plus, ShieldCheck } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import RaffleBundleFields from '@/components/admin/RaffleBundleFields'
 import RaffleReferralFields from '@/components/admin/RaffleReferralFields'
+import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseBundleDrafts, type BundleDraft } from '@/lib/ticket-bundles'
 
 const statusLabel: Record<string, string> = {
@@ -179,6 +180,15 @@ export default function AdminRafflesPage() {
       })
       return
     }
+    const endDateError = pastEndDateError(createForm.endDate)
+    if (endDateError) {
+      toast({
+        title: 'Fecha inválida',
+        description: endDateError,
+        variant: 'destructive',
+      })
+      return
+    }
     setCreating(true)
     try {
       let imagePath: string | undefined
@@ -310,6 +320,15 @@ export default function AdminRafflesPage() {
       })
       return
     }
+    const endDateError = pastEndDateError(editEndDate)
+    if (endDateError) {
+      toast({
+        title: 'Fecha inválida',
+        description: endDateError,
+        variant: 'destructive',
+      })
+      return
+    }
     setSaving(true)
     try {
       const res = await fetch(`/api/admin/raffles/${editingId}`, {
@@ -432,7 +451,7 @@ export default function AdminRafflesPage() {
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                RD$ {r.ticketPrice.toLocaleString('es-DO')} · {r.soldTickets} / {r.totalTickets} · {r.timeLeft}
+                RD$ {r.ticketPrice.toLocaleString('es-DO')} · {r.soldTickets} / {r.totalTickets} · {r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}
               </p>
               {r.featured && <Badge variant="secondary">Destacada</Badge>}
               {(r.verificationStatus === 'pending' ||
@@ -541,7 +560,7 @@ export default function AdminRafflesPage() {
                 <TableCell>
                   {r.soldTickets} / {r.totalTickets}
                 </TableCell>
-                <TableCell>{r.timeLeft}</TableCell>
+                <TableCell>{r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}</TableCell>
                 <TableCell>
                   <div className="space-y-1">
                     {r.verificationStatus === 'none' || !r.verificationStatus ? (
