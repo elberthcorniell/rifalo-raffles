@@ -5,6 +5,16 @@ export type PurchaseStatus = 'pending' | 'confirmed' | 'rejected'
 
 export type TicketBundleBadge = '' | 'best' | 'vip'
 
+export type BlessedNumberStatus = 'disponible' | 'ganado'
+
+export interface BlessedNumber {
+  id: string
+  number: number
+  displayNumber: string
+  prize: string
+  status: BlessedNumberStatus
+}
+
 export interface TicketBundle {
   id: string
   quantity: number
@@ -33,6 +43,7 @@ export interface Raffle {
   verificationReviewedAt?: string | null
   referralEnabled?: boolean
   referralRewardTickets?: number
+  blessedNumbers?: BlessedNumber[]
 }
 
 export interface BankAccount {

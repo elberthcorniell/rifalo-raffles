@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
+import { effectiveOrgPlan, isPaidOrgPlan } from '@/lib/billing'
 import { getTicketCounts, listRaffleBundles, mapRaffle, replaceRaffleBundles, syncRaffleTicketTotal } from '@/lib/raffles'
+import {
+  BLESSED_NUMBERS_PLAN_ERROR,
+  parseBlessedNumberInputs,
+  type BlessedNumberRecord,
+} from '@/lib/blessed-numbers'
+import { loadDecoratedBlessedNumbers, replaceBlessedNumbers } from '@/lib/blessed-numbers-store'
 import { parseBundleInputs } from '@/lib/ticket-bundles'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseReferralRewardTickets } from '@/lib/referrals'
@@ -43,7 +50,7 @@ export async function GET(
     .eq('raffle_id', id)
     .order('start_number', { ascending: true })
 
-  const [counts, bundles, rewardRows] = await Promise.all([
+  const [counts, bundles, rewardRows, blessedNumbers] = await Promise.all([
     getTicketCounts([id]),
     listRaffleBundles(admin, [id]),
     admin
@@ -53,6 +60,7 @@ export async function GET(
       .eq('org_id', org.id)
       .eq('kind', 'referral_reward')
       .in('status', ['pending', 'confirmed']),
+    loadDecoratedBlessedNumbers(admin, id),
   ])
 
   const rewardTickets = (rewardRows.data || []).reduce(
@@ -67,6 +75,7 @@ export async function GET(
       ranges: ranges || [],
       counts: { ...counts[id], rewardTickets },
       bundles: bundles[id] || [],
+      blessedNumbers,
     },
   })
 }
@@ -78,6 +87,7 @@ export async function PATCH(
   const auth = await requireOrgAdmin()
   if ('error' in auth) return auth.error
 
+  const { user, admin, org } = auth
   const { id } = await params
   if (!UUID_RE.test(id)) {
     return NextResponse.json({ success: false, error: 'ID inválido' }, { status: 400 })
@@ -88,6 +98,22 @@ export async function PATCH(
     body.bundles === undefined ? null : parseBundleInputs(body.bundles)
   if (parsedBundles && 'error' in parsedBundles) {
     return NextResponse.json({ success: false, error: parsedBundles.error }, { status: 400 })
+  }
+
+  const plan = effectiveOrgPlan(org)
+  let blessedRecords: BlessedNumberRecord[] | null = null
+  if (body.blessedNumbers !== undefined) {
+    if (!isPaidOrgPlan(plan)) {
+      return NextResponse.json(
+        { success: false, error: BLESSED_NUMBERS_PLAN_ERROR },
+        { status: 403 }
+      )
+    }
+    const parsedBlessed = parseBlessedNumberInputs(body.blessedNumbers, null)
+    if ('error' in parsedBlessed) {
+      return NextResponse.json({ success: false, error: parsedBlessed.error }, { status: 400 })
+    }
+    blessedRecords = parsedBlessed.numbers
   }
 
   const updates: Record<string, unknown> = {}
@@ -117,8 +143,6 @@ export async function PATCH(
     }
     updates.referral_reward_tickets = parsedReferralTickets
   }
-
-  const { user, admin, org } = auth
 
   const { data: existing } = await admin
     .from('raffles')
@@ -189,6 +213,16 @@ export async function PATCH(
       await replaceRaffleBundles(admin, id, parsedBundles.bundles)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No se pudieron guardar los paquetes'
+      return NextResponse.json({ success: false, error: message }, { status: 400 })
+    }
+  }
+
+  if (blessedRecords) {
+    try {
+      await replaceBlessedNumbers(admin, id, blessedRecords)
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'No se pudieron guardar los números bendecidos'
       return NextResponse.json({ success: false, error: message }, { status: 400 })
     }
   }

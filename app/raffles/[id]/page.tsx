@@ -14,6 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, Ticket, Star, ArrowLeft } from "lucide-react";
+import { BlessedNumbers } from "@/components/BlessedNumbers";
 import { useToast } from "@/hooks/use-toast";
 import { getImageSrc } from "@/lib/utils";
 import { Raffle } from "@/types/raffle";
@@ -211,6 +212,11 @@ export default function RaffleDetailPage() {
                     </div>
                   </div>
                 </Card>
+
+                <BlessedNumbers
+                  numbers={raffle.blessedNumbers}
+                  className="bg-gradient-card border-card-border"
+                />
 
                 {raffle.referralEnabled && (
                   <ReferralShare

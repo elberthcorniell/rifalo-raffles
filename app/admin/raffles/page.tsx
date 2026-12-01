@@ -33,8 +33,17 @@ import {
 import type { Raffle, RaffleVerificationStatus, TicketBundle } from '@/types/raffle'
 import { Loader2, Plus, ShieldCheck } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
+import RaffleBlessedNumberFields from '@/components/admin/RaffleBlessedNumberFields'
 import RaffleBundleFields from '@/components/admin/RaffleBundleFields'
 import RaffleReferralFields from '@/components/admin/RaffleReferralFields'
+import { isPaidOrgPlan, type OrgPlan } from '@/lib/billing'
+import {
+  blessedNumberToDraft,
+  parseBlessedNumberDrafts,
+  type BlessedNumberDraft,
+  type DecoratedBlessedNumber,
+  type TicketSpan,
+} from '@/lib/blessed-numbers'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseBundleDrafts, type BundleDraft } from '@/lib/ticket-bundles'
 
@@ -71,6 +80,7 @@ const emptyCreate = {
   bundles: [] as BundleDraft[],
   referralEnabled: false,
   referralRewardTickets: '1',
+  blessedNumbers: [] as BlessedNumberDraft[],
 }
 
 function formatRd(amount: number) {
@@ -78,6 +88,13 @@ function formatRd(amount: number) {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`
+}
+
+function createSpans(start: string, end: string): TicketSpan[] {
+  const from = parseInt(start, 10)
+  const to = parseInt(end, 10)
+  if (!Number.isInteger(from) || !Number.isInteger(to) || to < from) return []
+  return [{ start: from, end: to }]
 }
 
 function ticketCountFromRange(start: string, end: string) {
@@ -121,6 +138,7 @@ export default function AdminRafflesPage() {
   const { toast } = useToast()
   const [raffles, setRaffles] = useState<Raffle[]>([])
   const [loading, setLoading] = useState(true)
+  const [plan, setPlan] = useState<OrgPlan | null>(null)
 
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -148,14 +166,21 @@ export default function AdminRafflesPage() {
   const [editBundles, setEditBundles] = useState<BundleDraft[]>([])
   const [editReferralEnabled, setEditReferralEnabled] = useState(false)
   const [editReferralReward, setEditReferralReward] = useState('1')
+  const [editBlessedNumbers, setEditBlessedNumbers] = useState<BlessedNumberDraft[]>([])
   const [editVerificationStatus, setEditVerificationStatus] =
     useState<RaffleVerificationStatus>('none')
   const [requestingId, setRequestingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/raffles')
+    const [res, orgRes] = await Promise.all([
+      fetch('/api/admin/raffles'),
+      fetch('/api/admin/org'),
+    ])
     const json = await res.json()
     if (json.success) setRaffles(json.data)
+    const orgJson = await orgRes.json()
+    const nextPlan = orgJson.success ? orgJson.data?.org?.plan : 'free'
+    setPlan(nextPlan === 'plus' || nextPlan === 'unlimited' ? nextPlan : 'free')
     setLoading(false)
   }, [])
 
@@ -176,6 +201,21 @@ export default function AdminRafflesPage() {
       toast({
         title: 'Paquete inválido',
         description: parsedBundles.error,
+        variant: 'destructive',
+      })
+      return
+    }
+    const paid = plan != null && isPaidOrgPlan(plan)
+    const parsedBlessed = paid
+      ? parseBlessedNumberDrafts(
+          createForm.blessedNumbers,
+          createSpans(createForm.rangeStart, createForm.rangeEnd)
+        )
+      : null
+    if (parsedBlessed && 'error' in parsedBlessed) {
+      toast({
+        title: 'Número bendecido inválido',
+        description: parsedBlessed.error,
         variant: 'destructive',
       })
       return
@@ -219,6 +259,9 @@ export default function AdminRafflesPage() {
           bundles: parsedBundles.bundles,
           referralEnabled: createForm.referralEnabled,
           referralRewardTickets: parseInt(createForm.referralRewardTickets, 10) || 1,
+          ...(parsedBlessed && 'numbers' in parsedBlessed
+            ? { blessedNumbers: parsedBlessed.numbers }
+            : {}),
         }),
       })
       const json = await res.json()
@@ -259,6 +302,9 @@ export default function AdminRafflesPage() {
       setEditVerificationStatus(r.verificationStatus || 'none')
       setEditReferralEnabled(r.referralEnabled === true)
       setEditReferralReward(String(r.referralRewardTickets || 1))
+      setEditBlessedNumbers(
+        ((json.data.blessedNumbers || []) as DecoratedBlessedNumber[]).map(blessedNumberToDraft)
+      )
       setEditImage(r.image || null)
       setRanges(json.data.ranges || [])
       const nextCounts = json.data.counts || { total: 0, taken: 0, available: 0 }
@@ -320,6 +366,24 @@ export default function AdminRafflesPage() {
       })
       return
     }
+    const paid = plan != null && isPaidOrgPlan(plan)
+    const totalChanged = nextTotal !== counts.total
+    const parsedBlessed = paid
+      ? parseBlessedNumberDrafts(
+          editBlessedNumbers,
+          totalChanged
+            ? null
+            : ranges.map((range) => ({ start: range.start_number, end: range.end_number }))
+        )
+      : null
+    if (parsedBlessed && 'error' in parsedBlessed) {
+      toast({
+        title: 'Número bendecido inválido',
+        description: parsedBlessed.error,
+        variant: 'destructive',
+      })
+      return
+    }
     const endDateError = pastEndDateError(editEndDate)
     if (endDateError) {
       toast({
@@ -346,6 +410,9 @@ export default function AdminRafflesPage() {
           bundles: parsedBundles.bundles,
           referralEnabled: editReferralEnabled,
           referralRewardTickets: parseInt(editReferralReward, 10) || 1,
+          ...(parsedBlessed && 'numbers' in parsedBlessed
+            ? { blessedNumbers: parsedBlessed.numbers }
+            : {}),
         }),
       })
       const json = await res.json()
@@ -722,6 +789,12 @@ export default function AdminRafflesPage() {
                 />
               </div>
             </div>
+            <RaffleBlessedNumberFields
+              enabled={plan == null ? null : isPaidOrgPlan(plan)}
+              drafts={createForm.blessedNumbers}
+              spans={createSpans(createForm.rangeStart, createForm.rangeEnd)}
+              onChange={(blessedNumbers) => setCreateForm({ ...createForm, blessedNumbers })}
+            />
             <RaffleReferralFields
               enabled={createForm.referralEnabled}
               rewardTickets={createForm.referralRewardTickets}
@@ -830,6 +903,19 @@ export default function AdminRafflesPage() {
                     : 'Al guardar se generan o eliminan boletos disponibles para llegar a este total.'}
                 </p>
               </div>
+              <RaffleBlessedNumberFields
+                enabled={plan == null ? null : isPaidOrgPlan(plan)}
+                drafts={editBlessedNumbers}
+                spans={
+                  (parseInt(editTotal, 10) || 0) === counts.total
+                    ? ranges.map((range) => ({
+                        start: range.start_number,
+                        end: range.end_number,
+                      }))
+                    : null
+                }
+                onChange={setEditBlessedNumbers}
+              />
               <RaffleReferralFields
                 enabled={editReferralEnabled}
                 rewardTickets={editReferralReward}

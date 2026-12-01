@@ -31,6 +31,11 @@ export function effectiveOrgPlan(org: {
   return parseOrgPlanOverride(org.plan_override) ?? purchasedOrgPlan(org)
 }
 
+/** Plus and Unlimited are the paid plans. Free is the only unpaid plan. */
+export function isPaidOrgPlan(plan: OrgPlan): boolean {
+  return plan === 'plus' || plan === 'unlimited'
+}
+
 export function planTicketLimit(plan: OrgPlan): number | null {
   return PLAN_LIMITS[plan]
 }
