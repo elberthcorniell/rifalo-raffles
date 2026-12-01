@@ -59,12 +59,23 @@ describe("blog publish filter and sitemap", () => {
       "/",
       "/signup",
       "/blog",
-      "/blog/como-dar-confianza-en-tu-rifa",
-      "/blog/como-hacer-una-rifa-online",
-      "/blog/como-promocionar-una-rifa-por-whatsapp-e-instagram",
       "/blog/mejor-hora-y-dia-para-vender-boletos-de-rifa",
       "/blog/como-vender-boletos-de-rifa",
     ]);
+    const scheduled = Object.fromEntries(posts.map((item) => [item.slug, item]));
+    assert.equal(scheduled["mejor-hora-y-dia-para-vender-boletos-de-rifa"].date, "2026-12-01");
+    assert.equal(scheduled["mejor-hora-y-dia-para-vender-boletos-de-rifa"].published, true);
+    assert.equal(scheduled["como-dar-confianza-en-tu-rifa"].date, "2026-12-03");
+    assert.equal(scheduled["como-hacer-una-rifa-online"].date, "2026-12-05");
+    assert.equal(scheduled["como-promocionar-una-rifa-por-whatsapp-e-instagram"].date, "2026-12-07");
+    for (const slug of [
+      "como-dar-confianza-en-tu-rifa",
+      "como-hacer-una-rifa-online",
+      "como-promocionar-una-rifa-por-whatsapp-e-instagram",
+    ]) {
+      assert.equal(scheduled[slug].published, false);
+      assert.equal(isBlogPostVisible(scheduled[slug], "production"), false);
+    }
     assert.deepEqual(
       sitemapBlogPaths([
         { slug: "publicado", published: true, date: "2026-11-01", updated: "2026-11-20" },
