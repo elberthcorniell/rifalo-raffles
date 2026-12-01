@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/card'
 import { Loader2 } from 'lucide-react'
 import { getRootDomain } from '@/lib/constants'
 import type { CustomDomainStatus, DomainDnsRecord } from '@/lib/custom-domain'
-import { OwnerPixelSettings } from '@/components/admin/OwnerPixelSettings'
 
 export default function AdminDomainPage() {
   const [loading, setLoading] = useState(true)
@@ -186,8 +185,6 @@ export default function AdminDomainPage() {
           </div>
         </form>
       </Card>
-
-      <OwnerPixelSettings />
     </div>
   )
 }

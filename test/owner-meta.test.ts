@@ -415,6 +415,9 @@ describe("owner CAPI delivery", { concurrency: 1 }, () => {
 describe("owner pixel wiring", () => {
   it("uses the agreed copy and does not send Purchase on upload", () => {
     const settings = readFileSync(new URL("../src/components/admin/OwnerPixelSettings.tsx", import.meta.url), "utf8");
+    const domainPage = readFileSync(new URL("../app/admin/domain/page.tsx", import.meta.url), "utf8");
+    const adsPage = readFileSync(new URL("../app/admin/ads/page.tsx", import.meta.url), "utf8");
+    const adminNav = readFileSync(new URL("../src/components/admin/AdminShell.tsx", import.meta.url), "utf8");
     const billing = readFileSync(new URL("../app/api/admin/billing/route.ts", import.meta.url), "utf8");
     const platform = readFileSync(new URL("../app/platform/page.tsx", import.meta.url), "utf8");
     const voucher = readFileSync(new URL("../src/lib/voucher-purchase.ts", import.meta.url), "utf8");
@@ -457,5 +460,8 @@ describe("owner pixel wiring", () => {
     assert.equal(approval.includes("accessToken"), false);
     assert.equal(pixelRoute.includes("ownerPixelSettingsView"), true);
     assert.equal(pixelRoute.includes("accessToken"), false);
+    assert.equal(domainPage.includes("OwnerPixelSettings"), false);
+    assert.equal(adsPage.includes("OwnerPixelSettings"), true);
+    assert.equal(adminNav.includes("href: '/admin/ads', label: 'Anuncios'"), true);
   });
 });

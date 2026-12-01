@@ -9,6 +9,7 @@ import {
   Building2,
   Globe,
   Link2,
+  Megaphone,
   LogOut,
   Menu,
   MessageSquareQuote,
@@ -41,6 +42,7 @@ const nav = [
   { href: '/admin/team', label: 'Equipo', icon: Users },
   { href: '/admin/settings', label: 'Sitio web', icon: Globe },
   { href: '/admin/domain', label: 'Dominio', icon: Link2 },
+  { href: '/admin/ads', label: 'Anuncios', icon: Megaphone },
   { href: '/admin/account', label: 'Cuenta', icon: KeyRound },
 ]
 
