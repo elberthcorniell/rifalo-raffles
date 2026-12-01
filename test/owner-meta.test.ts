@@ -427,9 +427,12 @@ describe("owner pixel wiring", () => {
       "ID del pixel",
       "Token de Conversions API",
       "se guarda encriptado y no lo volvemos a mostrar",
-      "Alguien abre tu rifa: ViewContent",
-      "Alguien toca Comprar Boletos: InitiateCheckout",
-      "Tú apruebas el comprobante: Purchase, con el total de los boletos en DOP. El valor del premio no se envía.",
+      "ViewContent",
+      "InitiateCheckout",
+      "Purchase",
+      "Alguien abre la página de tu rifa",
+      "Alguien toca Comprar Boletos",
+      "Tú apruebas el comprobante en Compras. El total de los boletos, no el premio.",
       "El Purchase sale cuando tú apruebas, no cuando suben el comprobante.",
       "El ID y el token los sacas en Events Manager de Meta, en tu pixel. Rifalo no crea el pixel por ti.",
       "Guardar pixel",
@@ -437,10 +440,15 @@ describe("owner pixel wiring", () => {
     ]) {
       assert.equal(settings.includes(line), true, line);
     }
-    const bullet =
-      "Conecta tu pixel de Meta. La venta le llega a tu cuenta de anuncios cuando apruebas el comprobante.";
+    const bullet = "Conecta tu píxel de Meta y mide cada venta de tus anuncios";
     assert.equal(billing.includes(bullet), true);
     assert.equal(platform.includes(bullet), true);
+    assert.equal(settings.includes("Cuándo sale cada evento"), true);
+    assert.equal(settings.includes("Píxel y CAPI"), true);
+    assert.equal(settings.includes("CAPI y el píxel, en Compras"), true);
+    assert.equal(settings.includes("PageView"), false);
+    assert.equal(settings.includes("AddPaymentInfo"), false);
+    assert.equal(settings.includes("TicketVoucherSubmitted"), false);
     assert.equal(voucher.includes("buildOwnerPurchaseDecision"), false);
     assert.equal(voucher.includes("eventName: 'Purchase'"), false);
     assert.equal(voucher.includes('eventName: "Purchase"'), false);

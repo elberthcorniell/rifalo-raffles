@@ -6,6 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
 import { Loader2 } from 'lucide-react'
 
 const TITLE = 'Tu pixel de Meta'
@@ -14,10 +20,23 @@ const INTRO =
 const PIXEL_LABEL = 'ID del pixel'
 const TOKEN_LABEL = 'Token de Conversions API'
 const TOKEN_NOTE = 'se guarda encriptado y no lo volvemos a mostrar'
-const EVENTS = [
-  'Alguien abre tu rifa: ViewContent',
-  'Alguien toca Comprar Boletos: InitiateCheckout',
-  'Tú apruebas el comprobante: Purchase, con el total de los boletos en DOP. El valor del premio no se envía.',
+/** Events this screen's pixel actually receives. Names match the Meta calls. */
+const EVENTS: { name: string; when: string; via: string }[] = [
+  {
+    name: 'ViewContent',
+    when: 'Alguien abre la página de tu rifa',
+    via: 'Píxel y CAPI',
+  },
+  {
+    name: 'InitiateCheckout',
+    when: 'Alguien toca Comprar Boletos',
+    via: 'Píxel y CAPI',
+  },
+  {
+    name: 'Purchase',
+    when: 'Tú apruebas el comprobante en Compras. El total de los boletos, no el premio.',
+    via: 'CAPI y el píxel, en Compras',
+  },
 ]
 const APPROVAL_NOTE = 'El Purchase sale cuando tú apruebas, no cuando suben el comprobante.'
 const HELP =
@@ -167,12 +186,34 @@ export function OwnerPixelSettings() {
           <p className="text-xs text-muted-foreground">{TOKEN_NOTE}</p>
         </div>
 
-        <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-          {EVENTS.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ol>
-        <p className="text-sm text-muted-foreground">{APPROVAL_NOTE}</p>
+        <Accordion type="single" collapsible className="w-full">
+          <AccordionItem value="eventos" className="border-slate-200">
+            <AccordionTrigger className="py-2 text-sm font-medium text-[#0B2447] hover:no-underline">
+              Cuándo sale cada evento
+            </AccordionTrigger>
+            <AccordionContent>
+              <table className="w-full text-left text-xs text-muted-foreground">
+                <thead>
+                  <tr className="text-slate-500">
+                    <th className="py-1 pr-3 font-medium">Evento</th>
+                    <th className="py-1 pr-3 font-medium">Cuándo</th>
+                    <th className="py-1 font-medium">Cómo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {EVENTS.map((event) => (
+                    <tr key={event.name} className="align-top border-t border-slate-100">
+                      <td className="py-1.5 pr-3 font-mono text-[11px] text-slate-700">{event.name}</td>
+                      <td className="py-1.5 pr-3">{event.when}</td>
+                      <td className="py-1.5">{event.via}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-xs text-muted-foreground">{APPROVAL_NOTE}</p>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
         <p className="text-xs text-muted-foreground">{HELP}</p>
 
         {error && (
