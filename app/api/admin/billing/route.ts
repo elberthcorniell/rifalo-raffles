@@ -73,6 +73,7 @@ export async function GET() {
             'Dominio propio',
             'Analítica avanzada',
             'Varios organizadores / admins',
+            'Conecta tu píxel de Meta y mide cada venta de tus anuncios',
           ],
         },
       ],

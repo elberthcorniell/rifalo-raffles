@@ -2,18 +2,22 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import {
   cookieFromHeader,
+  hostMatchesList,
   hostnameFromHeaderValue,
   isRifaloProductionHost,
   sanitizeClientIp,
   sanitizeEventSourceUrl,
+  sanitizeEventSourceUrlForHosts,
   sanitizeFbc,
   sanitizeFbp,
   sanitizeMetaEventId,
   sanitizeUserAgent,
 } from "@/lib/meta-host";
+import { loadOwnerCapiTarget } from "@/lib/owner-meta-server";
 import {
   BROWSER_FORWARDED_EVENTS,
   buildCompleteRegistrationEvent,
+  type MetaCapiTarget,
   type MetaCommerceData,
   type MetaEventName,
 } from "@/lib/meta-capi";
@@ -66,18 +70,34 @@ export async function POST(request: Request) {
   const requestHost = hostnameFromHeaderValue(
     headerList.get("x-forwarded-host") || headerList.get("host"),
   );
-  if (!isMetaServerEnabled(requestHost)) return skipped();
+  const rifaloEnabled = isMetaServerEnabled(requestHost);
+  let ownerTarget: MetaCapiTarget | null = null;
+  try {
+    ownerTarget = await loadOwnerCapiTarget(requestHost);
+  } catch (error) {
+    console.error(
+      "Owner Meta CAPI lookup skipped:",
+      error instanceof Error ? error.message : "unknown",
+    );
+  }
+  if (!rifaloEnabled && !ownerTarget) return skipped();
 
   const fetchSite = headerList.get("sec-fetch-site");
   if (fetchSite && fetchSite !== "same-origin") return skipped();
 
   const source = headerList.get("origin") || headerList.get("referer");
   if (!source) return skipped();
+  let sourceHost = "";
   try {
-    if (!isRifaloProductionHost(new URL(source).hostname)) return skipped();
+    sourceHost = new URL(source).hostname;
   } catch {
     return skipped();
   }
+  const sourceForRifalo = rifaloEnabled && isRifaloProductionHost(sourceHost);
+  const sourceForOwner = Boolean(
+    ownerTarget && hostMatchesList(sourceHost, ownerTarget.allowedHosts),
+  );
+  if (!sourceForRifalo && !sourceForOwner) return skipped();
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") {
@@ -90,6 +110,7 @@ export async function POST(request: Request) {
   }
 
   if (eventName === "CompleteRegistration") {
+    if (!sourceForRifalo) return skipped();
     const cookieHeader = headerList.get("cookie");
     const event = buildCompleteRegistrationEvent({
       eventId: typeof payload.eventId === "string" ? payload.eventId : "",
@@ -109,13 +130,16 @@ export async function POST(request: Request) {
   }
 
   const eventId = sanitizeMetaEventId(payload.eventId);
-  const eventSourceUrl = sanitizeEventSourceUrl(payload.eventSourceUrl);
+  const rawSourceUrl = typeof payload.eventSourceUrl === "string" ? payload.eventSourceUrl : "";
+  const eventSourceUrl =
+    (sourceForRifalo ? sanitizeEventSourceUrl(rawSourceUrl) : null) ||
+    (ownerTarget ? sanitizeEventSourceUrlForHosts(rawSourceUrl, ownerTarget.allowedHosts) : null);
   const customData = parseCommerce(payload.customData);
   if (!eventId || !eventSourceUrl || !customData) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  scheduleMetaCapiEvent({
+  const capiEvent = {
     eventName: eventName as MetaEventName,
     eventId,
     eventSourceUrl,
@@ -126,7 +150,15 @@ export async function POST(request: Request) {
     fbp: sanitizeFbp(payload.fbp),
     fbc: sanitizeFbc(payload.fbc),
     customData,
-  });
+  };
+  if (sourceForRifalo) scheduleMetaCapiEvent(capiEvent);
+  if (
+    sourceForOwner &&
+    ownerTarget &&
+    (eventName === "ViewContent" || eventName === "InitiateCheckout")
+  ) {
+    scheduleMetaCapiEvent(capiEvent, ownerTarget);
+  }
 
   return NextResponse.json({ ok: true });
 }

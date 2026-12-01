@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { getMetaPixelId, sendMetaCapiEvent, type MetaCapiEvent } from "@/lib/meta-capi";
+import { getMetaPixelId, sendMetaCapiEvent, type MetaCapiEvent, type MetaCapiTarget } from "@/lib/meta-capi";
 import {
   buildPurchaseMeta,
   cookieFromHeader,
+  hostMatchesList,
   hostnameFromHeaderValue,
   isRifaloProductionHost,
   sanitizeClientIp,
@@ -35,15 +36,18 @@ export function resolveMetaPixelId(hostname: string): string | null {
   return getMetaPixelId();
 }
 
-export async function readPurchaseMeta(formData: FormData) {
+export async function readPurchaseMeta(formData: FormData, extraHosts: string[] = []) {
   const headerList = await headers();
   const requestHost = hostnameFromHeaderValue(
     headerList.get("x-forwarded-host") || headerList.get("host"),
   );
   const cookieHeader = headerList.get("cookie");
+  const hostAllowed =
+    isRifaloProductionHost(requestHost) || hostMatchesList(requestHost, extraHosts);
   return buildPurchaseMeta({
-    serverEnabled: isMetaServerEnabled(requestHost),
+    serverEnabled: process.env.VERCEL_ENV === "production" && hostAllowed,
     requestHost,
+    extraHosts,
     clientIp: sanitizeClientIp(headerList.get("x-forwarded-for") || headerList.get("x-real-ip")),
     userAgent: headerList.get("user-agent"),
     eventId: formString(formData, "metaEventId"),
@@ -70,9 +74,9 @@ export function isMissingMetaColumn(error: { code?: string; message?: string } |
   );
 }
 
-export function scheduleMetaCapiEvent(event: MetaCapiEvent) {
+export function scheduleMetaCapiEvent(event: MetaCapiEvent, target?: MetaCapiTarget) {
   const run = () =>
-    sendMetaCapiEvent(event).catch((error) => {
+    sendMetaCapiEvent(event, target).catch((error) => {
       console.error(
         "Meta CAPI event failed:",
         event.eventName,

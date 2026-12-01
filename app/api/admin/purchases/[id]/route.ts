@@ -3,6 +3,9 @@ import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { sendPaymentApprovedEmail, sendPaymentApprovedAdminEmail } from '@/lib/email'
 import { getOrgBrand } from '@/lib/tenant'
 import { captureServerEvent } from '@/lib/posthog-server'
+import { scheduleMetaCapiEvent } from '@/lib/meta-server'
+import { buildOwnerPurchaseDecision, type OwnerPurchaseBrowser } from '@/lib/owner-meta'
+import { loadOwnerCapiTargetForOrg } from '@/lib/owner-meta-server'
 
 export async function GET(
   _request: Request,
@@ -156,12 +159,14 @@ export async function POST(
     .select(`
       *,
       customers ( name, whatsapp, email ),
-      raffles ( id, title ),
+      raffles ( id, title, currency ),
       tickets ( display_number, number )
     `)
     .eq('id', id)
     .eq('org_id', org.id)
     .single()
+
+  let ownerPixelPurchase: OwnerPurchaseBrowser | null = null
 
   if (action === 'confirm' && p) {
     const customer = Array.isArray(p.customers) ? p.customers[0] : p.customers
@@ -190,9 +195,43 @@ export async function POST(
     }
     sendPaymentApprovedAdminEmail(emailData).catch(console.error)
 
-    // Ticket vouchers are TicketVoucherSubmitted, not a Meta Purchase.
-    // Plus and Unlimited payments are the standard Purchase, sent from the
-    // Stripe webhook after the plan is paid.
+    // Rifalo's pixel still does not get a ticket Purchase. Plan payments stay
+    // on the Stripe webhook. The owner's pixel gets Purchase only here.
+    try {
+      const target = await loadOwnerCapiTargetForOrg(org)
+      if (target) {
+        const decision = buildOwnerPurchaseDecision({
+          action: 'confirm',
+          org,
+          pixelId: target.pixelId,
+          purchase: {
+            id: p.id,
+            kind: p.kind,
+            raffleId: raffle?.id || '',
+            quantity: p.quantity,
+            totalAmount: Number(p.total_amount),
+            currency: raffle?.currency || null,
+            eventSourceUrl: p.meta_event_source_url,
+            email: customer?.email,
+            phone: customer?.whatsapp,
+            name: customer?.name,
+            clientIp: p.meta_client_ip,
+            userAgent: p.meta_client_user_agent,
+            fbp: p.meta_fbp,
+            fbc: p.meta_fbc,
+          },
+        })
+        if (decision) {
+          scheduleMetaCapiEvent(decision.event, target)
+          ownerPixelPurchase = decision.browser
+        }
+      }
+    } catch (error) {
+      console.error(
+        'Owner Meta purchase skipped:',
+        error instanceof Error ? error.message : 'unknown'
+      )
+    }
   }
 
   await captureServerEvent(
@@ -209,5 +248,12 @@ export async function POST(
     }
   )
 
-  return NextResponse.json({ success: true, data: { id, action } })
+  return NextResponse.json({
+    success: true,
+    data: {
+      id,
+      action,
+      ...(ownerPixelPurchase ? { ownerPixelPurchase } : {}),
+    },
+  })
 }

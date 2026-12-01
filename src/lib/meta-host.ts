@@ -16,6 +16,12 @@ export function normalizeHostname(hostname: string): string {
     .replace(/\.$/, "");
 }
 
+export function hostMatchesList(hostname: string, hosts: string[]): boolean {
+  const host = normalizeHostname(hostname);
+  if (!host) return false;
+  return hosts.some((item) => normalizeHostname(item) === host);
+}
+
 /**
  * Production Rifalo hosts only. Customer custom domains, localhost, and
  * Vercel preview hostnames do not match.
@@ -114,6 +120,20 @@ export function sanitizeEventSourceUrl(value: unknown): string | null {
   }
 }
 
+/** https URL whose host is exactly one of the allowed hosts. */
+export function sanitizeEventSourceUrlForHosts(value: unknown, hosts: string[]): string | null {
+  if (!hosts.length || typeof value !== "string" || value.length > 2000) return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:") return null;
+    if (!hostMatchesList(url.hostname, hosts)) return null;
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function cookieFromHeader(cookieHeader: string | null | undefined, name: string): string | null {
   if (!cookieHeader) return null;
   for (const part of cookieHeader.split(";")) {
@@ -156,12 +176,18 @@ export function buildPurchaseMeta(input: {
   cookieFbp: string | null;
   cookieFbc: string | null;
   fallbackEventId: string;
+  /** Extra hosts that may store attribution, such as this org's custom domain. */
+  extraHosts?: string[];
 }): PurchaseMetaRecord | null {
-  if (!input.serverEnabled || !isRifaloProductionHost(input.requestHost)) return null;
-
+  const extraHosts = input.extraHosts ?? [];
   const host = normalizeHostname(input.requestHost);
+  const allowed = isRifaloProductionHost(host) || hostMatchesList(host, extraHosts);
+  if (!input.serverEnabled || !allowed) return null;
+
   const eventSourceUrl =
-    sanitizeEventSourceUrl(input.eventSourceUrl) || `https://${host}/`;
+    sanitizeEventSourceUrl(input.eventSourceUrl) ||
+    sanitizeEventSourceUrlForHosts(input.eventSourceUrl, extraHosts) ||
+    `https://${host}/`;
   const eventId = sanitizeMetaEventId(input.eventId) || sanitizeMetaEventId(input.fallbackEventId);
   if (!eventId) return null;
 
