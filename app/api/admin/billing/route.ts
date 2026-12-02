@@ -61,6 +61,7 @@ export async function GET() {
             'Tu marca y colores',
             'Página de rifa estándar',
             'Analítica básica',
+            'Números bendecidos: premia números especiales y vende más rápido',
           ],
         },
         {
@@ -73,6 +74,7 @@ export async function GET() {
             'Dominio propio',
             'Analítica avanzada',
             'Varios organizadores / admins',
+            'Números bendecidos: premia números especiales y vende más rápido',
             'Conecta tu píxel de Meta y mide cada venta de tus anuncios',
           ],
         },

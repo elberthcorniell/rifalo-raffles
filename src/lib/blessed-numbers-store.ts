@@ -86,9 +86,11 @@ export async function listPublicBlessedNumbers(
   }
 }
 
+/** One RPC. Postgres deletes and inserts in the same transaction. */
 export async function replaceBlessedNumbers(
   admin: AdminClient,
   raffleId: string,
+  orgId: string,
   records: BlessedNumberRecord[]
 ) {
   const { data: ranges, error: rangesError } = await admin
@@ -105,24 +107,16 @@ export async function replaceBlessedNumbers(
   const parsed = parseBlessedNumberInputs(records, spans)
   if ('error' in parsed) throw new Error(parsed.error)
 
-  const { error: deleteError } = await admin
-    .from('blessed_numbers')
-    .delete()
-    .eq('raffle_id', raffleId)
-
-  if (deleteError) throw new Error(deleteError.message)
-  if (parsed.numbers.length === 0) return
-
-  const { error } = await admin.from('blessed_numbers').insert(
-    parsed.numbers.map((number, index) => ({
-      raffle_id: raffleId,
+  const { error } = await admin.rpc('replace_blessed_numbers', {
+    p_raffle_id: raffleId,
+    p_org_id: orgId,
+    p_numbers: parsed.numbers.map((number) => ({
       number: number.number,
       prize_kind: number.prizeKind,
       prize_amount: number.prizeKind === 'amount' ? number.prizeAmount : null,
       prize_text: number.prizeKind === 'text' ? number.prizeText : null,
-      sort_order: index,
-    }))
-  )
+    })),
+  })
 
   if (error) throw new Error(error.message)
 }

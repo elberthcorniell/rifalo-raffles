@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { isPaidOrgPlan } from "../src/lib/billing.ts";
+
+const BLESSED_PLAN_BULLET =
+  "Números bendecidos: premia números especiales y vende más rápido";
+import { effectiveOrgPlan, isPaidOrgPlan } from "../src/lib/billing.ts";
+import { replaceBlessedNumbers } from "../src/lib/blessed-numbers-store.ts";
 import {
   MAX_BLESSED_NUMBERS,
   blessedNumberStatus,
@@ -213,5 +218,208 @@ describe("public blessed numbers", () => {
     assert.equal(draft.prize, "Televisor");
     assert.equal(draft.status, "ganado");
     assert.equal("buyer" in draft, false);
+  });
+});
+
+const MIGRATION = readFileSync(
+  new URL(
+    "../supabase/migrations/20261202021000_blessed_numbers_atomic_paid_plan.sql",
+    import.meta.url
+  ),
+  "utf8"
+);
+
+function migrationPaid(plan: string | null, planOverride: string | null): boolean {
+  const effective =
+    planOverride === "free" || planOverride === "plus" || planOverride === "unlimited"
+      ? planOverride
+      : plan === "free" || plan === "plus" || plan === "unlimited"
+        ? plan
+        : "free";
+  return effective === "plus" || effective === "unlimited";
+}
+
+function slicePlan(source: string, start: string, end: string | null): string {
+  const from = source.indexOf(start);
+  assert.equal(from >= 0, true, start);
+  const rest = source.slice(from);
+  if (!end) return rest;
+  const to = rest.indexOf(end, start.length);
+  assert.equal(to > 0, true, end);
+  return rest.slice(0, to);
+}
+
+describe("plan benefit copy", () => {
+  it("lists blessed numbers on paid plans only", () => {
+    const landing = readFileSync(new URL("../app/platform/page.tsx", import.meta.url), "utf8");
+    const billing = readFileSync(new URL("../app/api/admin/billing/route.ts", import.meta.url), "utf8");
+
+    const landingFree = slicePlan(landing, "id: 'free'", "id: 'plus'");
+    const landingPlus = slicePlan(landing, "id: 'plus'", "id: 'unlimited'");
+    const landingUnlimited = slicePlan(landing, "id: 'unlimited'", "export default");
+    assert.equal(landingFree.includes(BLESSED_PLAN_BULLET), false);
+    assert.equal(landingPlus.includes(BLESSED_PLAN_BULLET), true);
+    assert.equal(landingUnlimited.includes(BLESSED_PLAN_BULLET), true);
+
+    const billingFree = slicePlan(billing, "id: 'free'", "id: 'plus'");
+    const billingPlus = slicePlan(billing, "id: 'plus'", "id: 'unlimited'");
+    const billingUnlimited = slicePlan(billing, "id: 'unlimited'", null);
+    assert.equal(billingFree.includes(BLESSED_PLAN_BULLET), false);
+    assert.equal(billingPlus.includes(BLESSED_PLAN_BULLET), true);
+    assert.equal(billingUnlimited.includes(BLESSED_PLAN_BULLET), true);
+  });
+});
+
+describe("paid plan gate", () => {
+  it("matches effectiveOrgPlan for stripe plan and plan_override", () => {
+    const matrix: { plan: string | null; plan_override: string | null }[] = [
+      { plan: "free", plan_override: null },
+      { plan: "plus", plan_override: null },
+      { plan: "unlimited", plan_override: null },
+      { plan: "plus", plan_override: "free" },
+      { plan: "unlimited", plan_override: "free" },
+      { plan: "free", plan_override: "plus" },
+      { plan: "free", plan_override: "unlimited" },
+      { plan: "unlimited", plan_override: "plus" },
+      { plan: "plus", plan_override: "unlimited" },
+      { plan: "nope", plan_override: null },
+      { plan: "plus", plan_override: "nope" },
+      { plan: "free", plan_override: "nope" },
+      { plan: null, plan_override: null },
+    ];
+
+    for (const org of matrix) {
+      assert.equal(
+        migrationPaid(org.plan, org.plan_override),
+        isPaidOrgPlan(effectiveOrgPlan({ plan: org.plan, plan_override: org.plan_override })),
+        JSON.stringify(org)
+      );
+    }
+
+    assert.match(
+      MIGRATION,
+      /WHEN o\.plan_override IN \('free', 'plus', 'unlimited'\) THEN o\.plan_override/
+    );
+    assert.match(MIGRATION, /WHEN o\.plan IN \('free', 'plus', 'unlimited'\) THEN o\.plan/);
+    assert.match(MIGRATION, /ELSE 'free'/);
+    assert.match(MIGRATION, /v_plan IN \('plus', 'unlimited'\)/);
+    assert.match(MIGRATION, /public\.raffle_has_paid_plan\(blessed_numbers\.raffle_id\)/);
+    assert.match(MIGRATION, /AND public\.raffle_has_paid_plan\(b\.raffle_id\)/);
+    assert.match(MIGRATION, /security_invoker = true/);
+    assert.equal(MIGRATION.includes("prize_text"), true);
+    assert.equal(/customers|purchases|whatsapp|email/.test(MIGRATION), false);
+    assert.equal(MIGRATION.includes("blessed_numbers_owner_"), false);
+  });
+});
+
+describe("replaceBlessedNumbers", () => {
+  const raffleId = "22222222-2222-4222-8222-222222222222";
+  const orgId = "11111111-1111-4111-8111-111111111111";
+
+  function adminDouble(options: { rpcError?: string } = {}) {
+    const state = {
+      rows: [{ number: 7, prize_kind: "amount", prize_amount: 100, prize_text: null }],
+    };
+    const calls: string[] = [];
+    const admin = {
+      from(table: string) {
+        if (table === "ticket_ranges") {
+          return {
+            select() {
+              return {
+                eq() {
+                  return Promise.resolve({
+                    data: [{ start_number: 1, end_number: 100 }],
+                    error: null,
+                  });
+                },
+              };
+            },
+          };
+        }
+        if (table !== "blessed_numbers") throw new Error(`unexpected table ${table}`);
+        return {
+          delete() {
+            return {
+              eq() {
+                calls.push("delete");
+                state.rows = [];
+                return Promise.resolve({ error: null });
+              },
+            };
+          },
+          insert() {
+            calls.push("insert");
+            return Promise.resolve({ error: { message: "insert failed" } });
+          },
+        };
+      },
+      rpc(name: string, args: { p_raffle_id: string; p_org_id: string; p_numbers: unknown[] }) {
+        calls.push(`rpc:${name}`);
+        if (options.rpcError) return Promise.resolve({ error: { message: options.rpcError } });
+        state.rows = args.p_numbers as typeof state.rows;
+        return Promise.resolve({ data: null, error: null });
+      },
+    };
+    return { admin, state, calls };
+  }
+
+  it("keeps existing numbers when the replace rpc fails", async () => {
+    const { admin, state, calls } = adminDouble({ rpcError: "insert failed" });
+    await assert.rejects(
+      () =>
+        replaceBlessedNumbers(admin as never, raffleId, orgId, [
+          { number: 8, prizeKind: "text", prizeAmount: null, prizeText: "Moto" },
+        ]),
+      /insert failed/
+    );
+    assert.deepEqual(calls, ["rpc:replace_blessed_numbers"]);
+    assert.deepEqual(state.rows, [
+      { number: 7, prize_kind: "amount", prize_amount: 100, prize_text: null },
+    ]);
+
+    const fn = MIGRATION.slice(
+      MIGRATION.indexOf("FUNCTION public.replace_blessed_numbers"),
+      MIGRATION.indexOf("REVOKE ALL ON FUNCTION public.replace_blessed_numbers")
+    );
+    assert.match(fn, /DELETE FROM public\.blessed_numbers/);
+    assert.match(fn, /INSERT INTO public\.blessed_numbers/);
+    assert.match(fn, /v_org_id IS DISTINCT FROM p_org_id/);
+    assert.match(fn, /RAISE EXCEPTION/);
+    assert.equal(/EXCEPTION\s+WHEN/.test(fn), false);
+    assert.equal(/\bCOMMIT\b/.test(fn), false);
+  });
+
+  it("does not write when validation fails", async () => {
+    const { admin, state, calls } = adminDouble();
+    await assert.rejects(
+      () =>
+        replaceBlessedNumbers(admin as never, raffleId, orgId, [
+          { number: 150, prizeKind: "amount", prizeAmount: 10, prizeText: "" },
+        ]),
+      /no está entre los boletos/
+    );
+    assert.deepEqual(calls, []);
+    assert.equal(state.rows.length, 1);
+  });
+
+  it("clears existing numbers through the same rpc", async () => {
+    const { admin, state, calls } = adminDouble();
+    await replaceBlessedNumbers(admin as never, raffleId, orgId, []);
+    assert.deepEqual(calls, ["rpc:replace_blessed_numbers"]);
+    assert.deepEqual(state.rows, []);
+  });
+
+  it("sends the parsed list in one rpc", async () => {
+    const { admin, state, calls } = adminDouble();
+    await replaceBlessedNumbers(admin as never, raffleId, orgId, [
+      { number: 8, prizeKind: "amount", prizeAmount: 25, prizeText: "" },
+      { number: 9, prizeKind: "text", prizeAmount: null, prizeText: "Moto" },
+    ]);
+    assert.deepEqual(calls, ["rpc:replace_blessed_numbers"]);
+    assert.deepEqual(state.rows, [
+      { number: 8, prize_kind: "amount", prize_amount: 25, prize_text: null },
+      { number: 9, prize_kind: "text", prize_amount: null, prize_text: "Moto" },
+    ]);
   });
 });

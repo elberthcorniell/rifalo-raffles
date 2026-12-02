@@ -161,7 +161,7 @@ export async function POST(request: Request) {
 
   if (blessedRecords) {
     try {
-      await replaceBlessedNumbers(admin, raffle.id, blessedRecords)
+      await replaceBlessedNumbers(admin, raffle.id, org.id, blessedRecords)
     } catch (err) {
       await admin.from('raffles').delete().eq('id', raffle.id)
       const message = err instanceof Error ? err.message : 'No se pudieron guardar los números bendecidos'
