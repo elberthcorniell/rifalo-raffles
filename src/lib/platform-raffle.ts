@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTenantUrl } from "@/lib/constants";
+import { effectiveOrgPlan } from "@/lib/billing";
+import { listPublicBlessedNumbers } from "@/lib/blessed-numbers-store";
 import { getTicketCounts, listRaffleBundles, mapRaffle } from "@/lib/raffles";
 import { normalizeCheckoutFields, type CheckoutFields } from "@/types/org";
 import type { DbRaffle, Raffle } from "@/types/raffle";
@@ -52,7 +54,7 @@ export const getVerifiedPlatformRaffle = cache(
 
       const { data: org, error: orgError } = await supabase
         .from("organizations")
-        .select("id, name, slug, checkout_fields")
+        .select("id, name, slug, checkout_fields, plan, plan_override")
         .eq("id", raffle.org_id)
         .maybeSingle();
 
@@ -65,9 +67,11 @@ export const getVerifiedPlatformRaffle = cache(
         };
       }
 
-      const [counts, bundles] = await Promise.all([
+      const plan = effectiveOrgPlan(org);
+      const [counts, bundles, blessedNumbers] = await Promise.all([
         getTicketCounts([id]),
         listRaffleBundles(supabase, [id]),
+        listPublicBlessedNumbers(supabase, id, plan),
       ]);
 
       const row = raffle as DbRaffle;
@@ -78,6 +82,7 @@ export const getVerifiedPlatformRaffle = cache(
           raffle: {
             ...mapRaffle(row, counts[id]),
             bundles: bundles[id] || [],
+            blessedNumbers,
           },
           org: {
             id: org.id,

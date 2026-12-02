@@ -197,7 +197,7 @@ export function ShareableRafflePoster() {
           </p>
         </div>
         <Button asChild>
-          <Link href="/admin/raffles">Nueva rifa</Link>
+          <Link href="/admin/raffles/new">Nueva rifa</Link>
         </Button>
       </Card>
     )

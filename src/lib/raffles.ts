@@ -1,6 +1,9 @@
+import { effectiveOrgPlan } from '@/lib/billing'
+import { listPublicBlessedNumbers } from '@/lib/blessed-numbers-store'
 import { createAdminClient, hasSupabaseConfig } from '@/lib/supabase/admin'
 import type { BundlePrice } from '@/lib/ticket-bundles'
 import type { DbRaffle, Raffle, TicketBundle } from '@/types/raffle'
+import type { OrgPlan } from '@/lib/constants'
 
 export function getPublicImageUrl(path: string | null | undefined): string {
   if (!path) return '/placeholder.svg'
@@ -392,12 +395,29 @@ export async function fetchRaffleById(id: string, orgId: string): Promise<Raffle
   if (error) throw error
   if (!data) return null
 
-  const [counts, bundles] = await Promise.all([
+  const [counts, bundles, plan] = await Promise.all([
     getTicketCounts([id]),
     listRaffleBundles(supabase, [id]),
+    fetchOrgPlan(supabase, orgId),
   ])
+  const blessedNumbers = await listPublicBlessedNumbers(supabase, id, plan)
   return {
     ...mapRaffle(data as DbRaffle, counts[id]),
     bundles: bundles[id] || [],
+    blessedNumbers,
   }
+}
+
+async function fetchOrgPlan(admin: AdminClient, orgId: string): Promise<OrgPlan> {
+  const { data, error } = await admin
+    .from('organizations')
+    .select('plan, plan_override')
+    .eq('id', orgId)
+    .maybeSingle()
+
+  if (error) {
+    console.error('Error fetching org plan:', error.message)
+    return 'free'
+  }
+  return effectiveOrgPlan(data || {})
 }

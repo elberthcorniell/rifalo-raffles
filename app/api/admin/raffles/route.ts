@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
+import { effectiveOrgPlan, isPaidOrgPlan } from '@/lib/billing'
 import { getTicketCounts, mapRaffle, replaceRaffleBundles } from '@/lib/raffles'
+import {
+  BLESSED_NUMBERS_PLAN_ERROR,
+  parseBlessedNumberInputs,
+  type BlessedNumberRecord,
+} from '@/lib/blessed-numbers'
+import { replaceBlessedNumbers } from '@/lib/blessed-numbers-store'
 import { parseBundleInputs } from '@/lib/ticket-bundles'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseReferralRewardTickets } from '@/lib/referrals'
@@ -50,6 +57,7 @@ export async function POST(request: Request) {
     bundles,
     referralEnabled = false,
     referralRewardTickets = 1,
+    blessedNumbers,
   } = body
 
   if (!title || ticketPrice == null) {
@@ -76,6 +84,30 @@ export async function POST(request: Request) {
   const endDateError = pastEndDateError(endDate)
   if (endDateError) {
     return NextResponse.json({ success: false, error: endDateError }, { status: 400 })
+  }
+
+  const plan = effectiveOrgPlan(org)
+  let blessedRecords: BlessedNumberRecord[] | null = null
+  if (blessedNumbers !== undefined) {
+    if (!isPaidOrgPlan(plan)) {
+      return NextResponse.json(
+        { success: false, error: BLESSED_NUMBERS_PLAN_ERROR },
+        { status: 403 }
+      )
+    }
+    const start = parseInt(rangeStart, 10)
+    const end = parseInt(rangeEnd, 10)
+    if (!Number.isInteger(start) || !Number.isInteger(end) || end < start) {
+      return NextResponse.json(
+        { success: false, error: 'Define el rango de boletos antes de agregar números bendecidos.' },
+        { status: 400 }
+      )
+    }
+    const parsedBlessed = parseBlessedNumberInputs(blessedNumbers, [{ start, end }])
+    if ('error' in parsedBlessed) {
+      return NextResponse.json({ success: false, error: parsedBlessed.error }, { status: 400 })
+    }
+    blessedRecords = parsedBlessed.numbers
   }
 
   const { data: raffle, error } = await admin
@@ -124,6 +156,16 @@ export async function POST(request: Request) {
           { status: 400 }
         )
       }
+    }
+  }
+
+  if (blessedRecords) {
+    try {
+      await replaceBlessedNumbers(admin, raffle.id, blessedRecords)
+    } catch (err) {
+      await admin.from('raffles').delete().eq('id', raffle.id)
+      const message = err instanceof Error ? err.message : 'No se pudieron guardar los números bendecidos'
+      return NextResponse.json({ success: false, error: message }, { status: 400 })
     }
   }
 

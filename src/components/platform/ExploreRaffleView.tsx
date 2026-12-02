@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
+import { BlessedNumbers } from '@/components/BlessedNumbers'
 import PurchaseButton from '@/components/PurchaseButton'
 import ReferralShare from '@/components/ReferralShare'
 import { Button } from '@/components/ui/button'
@@ -200,6 +201,8 @@ export function ExploreRaffleView({
                     </div>
                   </div>
                 </Card>
+
+                <BlessedNumbers numbers={raffle.blessedNumbers} />
 
                 <Card className="p-6">
                   <div className="space-y-4">

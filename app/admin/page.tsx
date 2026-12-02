@@ -105,7 +105,7 @@ export default function AdminDashboardPage() {
         </div>
         <div className="flex flex-wrap gap-3">
           <Button asChild>
-            <Link href="/admin/raffles">Nueva rifa</Link>
+            <Link href="/admin/raffles/new">Nueva rifa</Link>
           </Button>
           <Button variant="outline" asChild>
             <Link href="/admin/purchases?status=pending">Revisar compras</Link>
