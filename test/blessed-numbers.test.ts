@@ -423,3 +423,52 @@ describe("replaceBlessedNumbers", () => {
     ]);
   });
 });
+
+describe("purchase dialog blessed numbers", () => {
+  it("shows one quiet scrolling line from the public raffle list", () => {
+    const dialog = readFileSync(
+      new URL("../src/components/PurchaseDialog.tsx", import.meta.url),
+      "utf8"
+    );
+    const page = readFileSync(
+      new URL("../app/raffles/[id]/page.tsx", import.meta.url),
+      "utf8"
+    );
+    const explore = readFileSync(
+      new URL("../src/components/platform/ExploreRaffleView.tsx", import.meta.url),
+      "utf8"
+    );
+    const raffles = readFileSync(new URL("../src/lib/raffles.ts", import.meta.url), "utf8");
+    const platform = readFileSync(
+      new URL("../src/lib/platform-raffle.ts", import.meta.url),
+      "utf8"
+    );
+
+    const stripStart = dialog.indexOf("function BlessedNumberStrip");
+    const stripEnd = dialog.indexOf("export default function PurchaseDialog");
+    assert.ok(stripStart >= 0 && stripEnd > stripStart);
+    const strip = dialog.slice(stripStart, stripEnd);
+
+    assert.match(strip, /if \(!numbers \|\| numbers\.length === 0\) return null/);
+    assert.match(strip, /Números bendecidos/);
+    assert.match(strip, /min-w-0/);
+    assert.match(strip, /overflow-x-auto/);
+    assert.match(strip, /flex-nowrap/);
+    assert.match(strip, /whitespace-nowrap/);
+    assert.match(strip, /\[scrollbar-width:none\]/);
+    assert.match(strip, /\[&::-webkit-scrollbar\]:hidden/);
+    assert.equal(strip.includes("flex-wrap"), false);
+    assert.equal(strip.includes("fetch("), false);
+    assert.equal(strip.includes("blessed_numbers"), false);
+
+    assert.match(dialog, /blessedNumbers\?: BlessedNumber\[\]/);
+    assert.match(dialog, /<BlessedNumberStrip numbers=\{blessedNumbers\} \/>/);
+
+    assert.match(page, /<BlessedNumbers numbers=\{raffle\.blessedNumbers\} \/>/);
+    assert.match(page, /blessedNumbers=\{raffle\.blessedNumbers\}/);
+    assert.match(explore, /<BlessedNumbers numbers=\{raffle\.blessedNumbers\} \/>/);
+    assert.match(explore, /blessedNumbers=\{raffle\.blessedNumbers\}/);
+    assert.match(raffles, /listPublicBlessedNumbers\(supabase, id, plan\)/);
+    assert.match(platform, /listPublicBlessedNumbers\(supabase, id, plan\)/);
+  });
+});
