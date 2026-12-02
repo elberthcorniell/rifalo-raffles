@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+
+const list = readFileSync(new URL("../app/admin/raffles/page.tsx", import.meta.url), "utf8");
+const create = readFileSync(new URL("../app/admin/raffles/new/page.tsx", import.meta.url), "utf8");
+const edit = readFileSync(new URL("../app/admin/raffles/[id]/edit/page.tsx", import.meta.url), "utf8");
+
+describe("raffle admin routes", () => {
+  it("sends the list to dedicated create and edit pages", () => {
+    assert.equal(list.includes("Dialog"), false);
+    assert.match(list, /href="\/admin\/raffles\/new"/);
+    assert.match(list, /href=\{`\/admin\/raffles\/\$\{r\.id\}\/edit`\}/);
+    assert.equal((list.match(/\/admin\/raffles\/\$\{r\.id\}\/edit/g) || []).length, 2);
+  });
+
+  it("keeps create and edit on the existing raffle APIs", () => {
+    assert.match(create, /fetch\('\/api\/admin\/raffles'/);
+    assert.match(create, /method: 'POST'/);
+    assert.match(create, /router\.push\('\/admin\/raffles'\)/);
+    assert.match(create, /RaffleBlessedNumberFields/);
+
+    assert.match(edit, /fetch\(`\/api\/admin\/raffles\/\$\{id\}`/);
+    assert.match(edit, /method: 'PATCH'/);
+    assert.match(edit, /\/api\/admin\/raffles\/\$\{id\}\/ranges/);
+    assert.match(edit, /router\.push\('\/admin\/raffles'\)/);
+    assert.match(edit, /RaffleBlessedNumberFields/);
+  });
+});
