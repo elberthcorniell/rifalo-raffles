@@ -623,7 +623,6 @@ export default function PurchaseDialog({
         className="max-w-[440px] max-h-[92dvh] overflow-y-auto overscroll-contain border-white/10 bg-[#101010] p-5 text-white sm:rounded-3xl [&>button]:right-4 [&>button]:top-4 [&>button]:rounded-lg [&>button]:text-white/80 [&>button]:hover:bg-white/10 [&>button]:hover:text-white [&_input]:scroll-mb-6 [&_input]:border-white/15 [&_input]:bg-[#1c1c1c] [&_input]:text-white [&_input]:placeholder:text-white/40"
       >
         <DialogHeader className="min-w-0 space-y-1 pr-8 text-left">
-          <BlessedNumbers numbers={blessedNumbers} layout="strip" />
           {visibleBundles.length > 0 && (
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-secondary">
               Elige tu paquete
@@ -632,6 +631,7 @@ export default function PurchaseDialog({
           <DialogTitle className="text-left text-2xl font-bold uppercase leading-tight text-white">
             {raffleTitle || "Comprar boletos"}
           </DialogTitle>
+          <BlessedNumbers numbers={blessedNumbers} layout="strip" />
           <DialogDescription className="sr-only">
             Selecciona un paquete o una cantidad y envía el comprobante de
             transferencia

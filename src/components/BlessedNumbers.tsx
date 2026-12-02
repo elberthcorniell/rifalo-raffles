@@ -169,7 +169,7 @@ export function BlessedNumbers({
 }: {
   numbers: BlessedNumber[] | undefined
   className?: string
-  /** `strip` is the one-line purchase dialog. Same ticket, smaller. */
+  /** `strip` is the purchase dialog: label, then one scrolling row of small tickets. */
   layout?: 'grid' | 'strip'
 }) {
   const brand = useOrgBrand()
@@ -181,30 +181,25 @@ export function BlessedNumbers({
 
   if (layout === 'strip') {
     return (
-      <div
-        className={cn(
-          'flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain whitespace-nowrap touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden',
-          className
-        )}
-      >
-        <span className="sticky left-0 z-10 flex shrink-0 items-center self-stretch bg-[#101010] pr-1.5 text-[11px] font-medium text-white/45">
-          Números bendecidos
-        </span>
-        <ul className="flex shrink-0 flex-nowrap items-center gap-1.5">
-          {numbers.map((number) => (
-            <li key={number.id} className="w-[4.75rem] shrink-0">
-              <BlessedTicket
-                number={number}
-                primary={brand.primaryColor}
-                secondary={brand.secondaryColor}
-                scrim={surface.scrim}
-                lightText={lightText}
-                compact
-                holeClassName="bg-[#101010]"
-              />
-            </li>
-          ))}
-        </ul>
+      <div className={cn('w-full min-w-0 space-y-1.5', className)}>
+        <p className="text-[11px] font-medium leading-none text-white/45">Números bendecidos</p>
+        <div className="flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain whitespace-nowrap touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="flex shrink-0 flex-nowrap items-center gap-1.5">
+            {numbers.map((number) => (
+              <li key={number.id} className="w-[4.75rem] shrink-0">
+                <BlessedTicket
+                  number={number}
+                  primary={brand.primaryColor}
+                  secondary={brand.secondaryColor}
+                  scrim={surface.scrim}
+                  lightText={lightText}
+                  compact
+                  holeClassName="bg-[#101010]"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     )
   }

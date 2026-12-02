@@ -448,7 +448,9 @@ describe("purchase dialog blessed numbers", () => {
       "utf8"
     );
 
-    assert.match(dialog, /<BlessedNumbers numbers=\{blessedNumbers\} layout="strip" \/>/);
+    const titleAt = dialog.indexOf("<DialogTitle");
+    const stripAt = dialog.indexOf('<BlessedNumbers numbers={blessedNumbers} layout="strip" />');
+    assert.ok(titleAt >= 0 && stripAt > titleAt);
     assert.equal(dialog.includes("BlessedNumberStrip"), false);
     assert.equal(dialog.includes("rounded-full border px-1.5"), false);
 
@@ -459,6 +461,7 @@ describe("purchase dialog blessed numbers", () => {
 
     assert.match(blessed, /if \(!numbers \|\| numbers\.length === 0\) return null/);
     assert.match(strip, /Números bendecidos/);
+    assert.ok(strip.indexOf("Números bendecidos") < strip.indexOf("overflow-x-auto"));
     assert.match(strip, /min-w-0/);
     assert.match(strip, /overflow-x-auto/);
     assert.match(strip, /flex-nowrap/);
