@@ -1,14 +1,6 @@
 import { cn } from '@/lib/utils'
 import type { BlessedNumber, BlessedNumberStatus } from '@/types/raffle'
 
-function rowsOf(numbers: BlessedNumber[]) {
-  const rows: BlessedNumber[][] = []
-  for (let index = 0; index < numbers.length; index += 2) {
-    rows.push(numbers.slice(index, index + 2))
-  }
-  return rows
-}
-
 const STATUS_LABEL: Record<BlessedNumberStatus, string> = {
   disponible: 'Disponible',
   no_disponible: 'No disponible',
@@ -41,57 +33,56 @@ export function BlessedNumbers({
         : 'En verificación'
 
   return (
-    <section
-      className={cn(
-        'rounded-lg border border-border bg-card px-5 py-5 text-card-foreground sm:px-6 sm:py-6',
-        className
-      )}
-    >
-      <h2 className="text-lg font-semibold tracking-tight">Números bendecidos</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Si compras uno, el premio es tuyo al momento.
-      </p>
-      <p className="mt-3 text-xs text-muted-foreground">{note}</p>
-      <ul className="mt-6">
-        {rowsOf(numbers).map((row, rowIndex) => (
-          <li
-            key={row[0].id}
-            className={cn(
-              'grid grid-cols-2 gap-x-6',
-              rowIndex > 0 && 'mt-4 border-t border-border pt-4'
-            )}
-          >
-            {row.map((number) => {
-              const isWon = number.status === 'ganado'
-              const isOpen = number.status === 'disponible'
-              return (
-                <div key={number.id} className="min-w-0">
-                  <p
-                    className={cn(
-                      'font-mono text-[1.75rem] leading-none tabular-nums tracking-tight',
-                      isWon
-                        ? 'text-muted-foreground line-through decoration-muted-foreground/40'
-                        : 'text-foreground'
-                    )}
-                  >
-                    {number.displayNumber}
-                  </p>
-                  <p
-                    className={cn(
-                      'mt-2 truncate text-sm font-medium',
-                      isWon ? 'text-muted-foreground' : 'text-foreground'
-                    )}
-                  >
-                    {number.prize}
-                  </p>
-                  <p className={cn('mt-2 text-xs', isOpen ? 'text-primary' : 'text-muted-foreground')}>
-                    {STATUS_LABEL[number.status]}
-                  </p>
-                </div>
-              )
-            })}
-          </li>
-        ))}
+    <section className={cn('space-y-2.5', className)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-secondary">
+          Números bendecidos
+        </h2>
+        <p className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {note}
+        </p>
+      </div>
+      <ul className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-3 md:grid-cols-3">
+        {numbers.map((number) => {
+          const open = number.status === 'disponible'
+          const isWon = number.status === 'ganado'
+          return (
+            <li
+              key={number.id}
+              className={cn(
+                'min-w-0 rounded-2xl border px-2.5 py-2 text-center',
+                open &&
+                  'border-secondary bg-secondary text-secondary-foreground shadow-[0_0_18px_hsl(var(--secondary)/0.45)]',
+                !open && 'border-border bg-muted/50 text-muted-foreground'
+              )}
+            >
+              <p
+                className={cn(
+                  'font-mono text-base font-semibold leading-none tabular-nums',
+                  isWon && 'line-through decoration-current/60'
+                )}
+              >
+                {number.displayNumber}
+              </p>
+              <p
+                className={cn(
+                  'mt-1 truncate text-xs font-bold leading-tight',
+                  open ? 'text-secondary-foreground' : 'text-foreground/70'
+                )}
+              >
+                {number.prize}
+              </p>
+              <p
+                className={cn(
+                  'mt-1 text-[10px] font-bold uppercase tracking-[0.14em]',
+                  open ? 'text-secondary-foreground/80' : 'text-muted-foreground'
+                )}
+              >
+                {STATUS_LABEL[number.status]}
+              </p>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )
