@@ -358,13 +358,18 @@ export async function fetchRaffles(options?: {
 
     const rows = (data || []) as DbRaffle[]
     const ids = rows.map((r) => r.id)
-    const [counts, bundles] = await Promise.all([
+    const [counts, bundles, plan] = await Promise.all([
       getTicketCounts(ids),
       listRaffleBundles(supabase, ids),
+      fetchOrgPlan(supabase, orgId),
     ])
-    const raffles = rows.map((row) => ({
+    const blessedNumbers = await Promise.all(
+      ids.map((id) => listPublicBlessedNumbers(supabase, id, plan))
+    )
+    const raffles = rows.map((row, index) => ({
       ...mapRaffle(row, counts[row.id]),
       bundles: bundles[row.id] || [],
+      blessedNumbers: blessedNumbers[index] || [],
     }))
 
     return {
