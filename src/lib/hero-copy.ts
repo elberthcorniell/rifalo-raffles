@@ -9,7 +9,7 @@ export const DEFAULT_HERO_COPY: HeroCopy = {
     'Tus participantes compran, suben el comprobante y reciben su número al azar. El dinero va directo a tu cuenta.',
 }
 
-const CAMPAIGNS = new Set(['rifalo_manual_v3', 'rifalo_motion_v1'])
+const CAMPAIGNS = new Set(['rifalo_manual_v3', 'rifalo_motion_v1', 'rifalo_manual_v4'])
 
 const COPY_2A: HeroCopy = {
   title: 'Dueño de negocio: tu rifa con tu logo, no en un chat.',
@@ -26,6 +26,18 @@ const COPY_3A: HeroCopy = {
 const COPY_4A: HeroCopy = {
   title: '¿Tienes algo que vender pero está muy caro pa\' venderlo de una vez? Rífalo.',
   subtitle: 'Divide la venta en boletos y compártelos con tu gente.',
+}
+
+const COPY_5A: HeroCopy = {
+  title: 'Haz tu rifa y cobra a tu cuenta',
+  subtitle:
+    'Armas tu página con tu marca, tu gente te compra los boletos y te pagan por transferencia directo a tu cuenta. Tu primera rifa es gratis, sin tarjeta.',
+}
+
+const COPY_5B: HeroCopy = {
+  title: '¿Tienes algo que vender pero está muy caro? Rífalo entre tu gente',
+  subtitle:
+    'No esperes a un solo comprador. Tu gente te compra los boletos en tu página y te pagan a tu cuenta.',
 }
 
 /** Copy keyed by utm_content, only when utm_campaign is accepted. */
@@ -54,6 +66,12 @@ const COPY_BY_CONTENT: Record<string, HeroCopy> = {
   '4A-M1': COPY_4A,
 }
 
+/** v4 pairs only. Other campaigns and any other content stay on the default. */
+const COPY_BY_V4_CONTENT: Record<string, HeroCopy> = {
+  '5A-S1': COPY_5A,
+  '5B-S1': COPY_5B,
+}
+
 function firstParam(value: string | string[] | null | undefined): string {
   const raw = Array.isArray(value) ? value[0] : value
   return typeof raw === 'string' ? raw.trim() : ''
@@ -64,6 +82,11 @@ export function heroCopyForUtms(
   campaign: string | string[] | null | undefined,
   content: string | string[] | null | undefined,
 ): HeroCopy {
-  if (!CAMPAIGNS.has(firstParam(campaign))) return DEFAULT_HERO_COPY
-  return COPY_BY_CONTENT[firstParam(content)] ?? DEFAULT_HERO_COPY
+  const campaignValue = firstParam(campaign)
+  const contentValue = firstParam(content)
+  if (!CAMPAIGNS.has(campaignValue)) return DEFAULT_HERO_COPY
+  if (campaignValue === 'rifalo_manual_v4') {
+    return COPY_BY_V4_CONTENT[contentValue] ?? DEFAULT_HERO_COPY
+  }
+  return COPY_BY_CONTENT[contentValue] ?? DEFAULT_HERO_COPY
 }
