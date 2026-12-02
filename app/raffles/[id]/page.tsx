@@ -213,10 +213,7 @@ export default function RaffleDetailPage() {
                   </div>
                 </Card>
 
-                <BlessedNumbers
-                  numbers={raffle.blessedNumbers}
-                  className="bg-gradient-card border-card-border"
-                />
+                <BlessedNumbers numbers={raffle.blessedNumbers} />
 
                 {raffle.referralEnabled && (
                   <ReferralShare
