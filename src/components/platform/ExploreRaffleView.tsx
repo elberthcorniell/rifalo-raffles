@@ -202,6 +202,8 @@ export function ExploreRaffleView({
                   </div>
                 </Card>
 
+                <BlessedNumbers numbers={raffle.blessedNumbers} />
+
                 <Card className="p-6">
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
@@ -213,8 +215,6 @@ export function ExploreRaffleView({
                     <Progress value={progressPercentage} className="h-3" />
                   </div>
                 </Card>
-
-                <BlessedNumbers numbers={raffle.blessedNumbers} />
 
                 {raffle.referralEnabled && (
                   <ReferralShare

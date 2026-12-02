@@ -191,6 +191,8 @@ export default function RaffleDetailPage() {
                   </div>
                 </Card>
 
+                <BlessedNumbers numbers={raffle.blessedNumbers} />
+
                 <Card className="p-6 bg-gradient-card border-card-border">
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
@@ -212,8 +214,6 @@ export default function RaffleDetailPage() {
                     </div>
                   </div>
                 </Card>
-
-                <BlessedNumbers numbers={raffle.blessedNumbers} />
 
                 {raffle.referralEnabled && (
                   <ReferralShare
