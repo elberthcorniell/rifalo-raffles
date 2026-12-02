@@ -219,7 +219,7 @@ export async function PATCH(
 
   if (blessedRecords) {
     try {
-      await replaceBlessedNumbers(admin, id, blessedRecords)
+      await replaceBlessedNumbers(admin, id, org.id, blessedRecords)
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'No se pudieron guardar los números bendecidos'
