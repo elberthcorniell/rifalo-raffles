@@ -425,9 +425,13 @@ describe("replaceBlessedNumbers", () => {
 });
 
 describe("purchase dialog blessed numbers", () => {
-  it("shows one quiet scrolling line from the public raffle list", () => {
+  it("shows one quiet scrolling line of the same tickets", () => {
     const dialog = readFileSync(
       new URL("../src/components/PurchaseDialog.tsx", import.meta.url),
+      "utf8"
+    );
+    const blessed = readFileSync(
+      new URL("../src/components/BlessedNumbers.tsx", import.meta.url),
       "utf8"
     );
     const page = readFileSync(
@@ -444,12 +448,16 @@ describe("purchase dialog blessed numbers", () => {
       "utf8"
     );
 
-    const stripStart = dialog.indexOf("function BlessedNumberStrip");
-    const stripEnd = dialog.indexOf("export default function PurchaseDialog");
-    assert.ok(stripStart >= 0 && stripEnd > stripStart);
-    const strip = dialog.slice(stripStart, stripEnd);
+    assert.match(dialog, /<BlessedNumbers numbers=\{blessedNumbers\} layout="strip" \/>/);
+    assert.equal(dialog.includes("BlessedNumberStrip"), false);
+    assert.equal(dialog.includes("rounded-full border px-1.5"), false);
 
-    assert.match(strip, /if \(!numbers \|\| numbers\.length === 0\) return null/);
+    const stripStart = blessed.indexOf("if (layout === 'strip')");
+    const stripEnd = blessed.indexOf("let available = 0");
+    assert.ok(stripStart >= 0 && stripEnd > stripStart);
+    const strip = blessed.slice(stripStart, stripEnd);
+
+    assert.match(blessed, /if \(!numbers \|\| numbers\.length === 0\) return null/);
     assert.match(strip, /Números bendecidos/);
     assert.match(strip, /min-w-0/);
     assert.match(strip, /overflow-x-auto/);
@@ -457,12 +465,11 @@ describe("purchase dialog blessed numbers", () => {
     assert.match(strip, /whitespace-nowrap/);
     assert.match(strip, /\[scrollbar-width:none\]/);
     assert.match(strip, /\[&::-webkit-scrollbar\]:hidden/);
+    assert.match(strip, /<BlessedTicket/);
     assert.equal(strip.includes("flex-wrap"), false);
+    assert.equal(strip.includes("rounded-full"), false);
     assert.equal(strip.includes("fetch("), false);
-    assert.equal(strip.includes("blessed_numbers"), false);
-
-    assert.match(dialog, /blessedNumbers\?: BlessedNumber\[\]/);
-    assert.match(dialog, /<BlessedNumberStrip numbers=\{blessedNumbers\} \/>/);
+    assert.equal(blessed.split("linear-gradient(165deg").length - 1, 1);
 
     assert.match(page, /<BlessedNumbers numbers=\{raffle\.blessedNumbers\} \/>/);
     assert.match(page, /blessedNumbers=\{raffle\.blessedNumbers\}/);

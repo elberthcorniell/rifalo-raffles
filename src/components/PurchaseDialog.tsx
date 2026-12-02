@@ -56,6 +56,7 @@ import {
   type CheckoutFields,
 } from "@/types/org";
 import type { BlessedNumber, TicketBundle } from "@/types/raffle";
+import { BlessedNumbers } from "@/components/BlessedNumbers";
 import { maxTicketsPerPurchase, priceForQuantity } from "@/lib/ticket-bundles";
 import { captureClientEvent, safeErrorMessage } from "@/lib/explore-analytics";
 import {
@@ -174,48 +175,6 @@ function purchaseFormSchema(fields: CheckoutFields) {
 }
 
 type PurchaseFormData = z.infer<typeof purchaseBaseSchema>;
-
-const BLESSED_STATUS_LABEL: Record<BlessedNumber["status"], string> = {
-  disponible: "Disponible",
-  no_disponible: "No disponible",
-  ganado: "Ganado",
-};
-
-function BlessedNumberStrip({
-  numbers,
-}: {
-  numbers: BlessedNumber[] | undefined;
-}) {
-  if (!numbers || numbers.length === 0) return null;
-
-  return (
-    <div className="flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain whitespace-nowrap touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-      <span className="sticky left-0 z-10 flex shrink-0 items-center self-stretch bg-[#101010] pr-1.5 text-[11px] font-medium text-white/45">
-        Números bendecidos
-      </span>
-      <ul className="flex shrink-0 flex-nowrap items-center gap-1">
-        {numbers.map((number) => {
-          const open = number.status === "disponible";
-          return (
-            <li key={number.id} className="shrink-0">
-              <span
-                className={cn(
-                  "inline-flex h-5 items-center rounded-full border px-1.5 font-mono text-[11px] font-medium tabular-nums leading-none",
-                  open
-                    ? "border-white/15 bg-white/[0.06] text-white/80"
-                    : "border-white/[0.06] bg-transparent text-white/30",
-                )}
-                aria-label={`${number.displayNumber}, ${number.prize}, ${BLESSED_STATUS_LABEL[number.status]}`}
-              >
-                {number.displayNumber}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
 
 export default function PurchaseDialog({
   open,
@@ -664,7 +623,7 @@ export default function PurchaseDialog({
         className="max-w-[440px] max-h-[92dvh] overflow-y-auto overscroll-contain border-white/10 bg-[#101010] p-5 text-white sm:rounded-3xl [&>button]:right-4 [&>button]:top-4 [&>button]:rounded-lg [&>button]:text-white/80 [&>button]:hover:bg-white/10 [&>button]:hover:text-white [&_input]:scroll-mb-6 [&_input]:border-white/15 [&_input]:bg-[#1c1c1c] [&_input]:text-white [&_input]:placeholder:text-white/40"
       >
         <DialogHeader className="min-w-0 space-y-1 pr-8 text-left">
-          <BlessedNumberStrip numbers={blessedNumbers} />
+          <BlessedNumbers numbers={blessedNumbers} layout="strip" />
           {visibleBundles.length > 0 && (
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-secondary">
               Elige tu paquete
