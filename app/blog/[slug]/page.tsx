@@ -13,6 +13,7 @@ import {
   loadBlogPosts,
   renderBlogBody,
   visibleBlogPosts,
+  withoutTeamNotes,
 } from '@/lib/blog'
 
 type Params = { slug: string }
@@ -70,7 +71,11 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
   if (!post || !isBlogPostVisible(post)) notFound()
 
   const image = blogCoverPublicPath(post)
-  const structured = blogStructuredData(post, `${BLOG_ORIGIN}${image}`)
+  const methodNote = withoutTeamNotes(post.methodNote)
+  const faq = post.faq
+    .map((item) => ({ q: withoutTeamNotes(item.q), a: withoutTeamNotes(item.a) }))
+    .filter((item) => item.q && item.a)
+  const structured = blogStructuredData({ ...post, faq, methodNote }, `${BLOG_ORIGIN}${image}`)
 
   return (
     <BlogChrome>
@@ -132,11 +137,11 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
           </aside>
         )}
 
-        {post.faq.length > 0 && (
+        {faq.length > 0 && (
           <section className="mt-12">
             <h2 className="text-xl font-semibold tracking-tight">Preguntas frecuentes</h2>
             <dl className="mt-4 divide-y border-y">
-              {post.faq.map((item) => (
+              {faq.map((item) => (
                 <div key={item.q} className="py-4">
                   <dt className="font-semibold leading-snug">{item.q}</dt>
                   <dd className="mt-2 text-sm leading-relaxed text-[#4b5563] sm:text-base">{item.a}</dd>
@@ -146,8 +151,8 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
           </section>
         )}
 
-        {post.methodNote && (
-          <p className="mt-10 text-xs leading-relaxed text-[#6b7280]">{post.methodNote}</p>
+        {methodNote && (
+          <p className="mt-10 text-xs leading-relaxed text-[#6b7280]">{methodNote}</p>
         )}
       </article>
     </BlogChrome>

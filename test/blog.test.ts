@@ -20,6 +20,7 @@ import {
   renderBlogBody,
   sitemapBlogPaths,
   visibleBlogPosts,
+  withoutTeamNotes,
 } from "../src/lib/blog.ts";
 import { buildBlogEmail, withEmailUtms } from "../src/lib/blog-email.ts";
 import { buildRobots, isMarketingHost } from "../src/lib/robots-policy.ts";
@@ -59,6 +60,9 @@ describe("blog publish filter and sitemap", () => {
       "/",
       "/signup",
       "/blog",
+      "/blog/como-verificar-comprobantes-de-transferencia-rifa",
+      "/blog/paquetes-de-boletos-de-rifa",
+      "/blog/rifa-para-tu-negocio",
       "/blog/como-dar-confianza-en-tu-rifa",
       "/blog/como-hacer-una-rifa-online",
       "/blog/como-promocionar-una-rifa-por-whatsapp-e-instagram",
@@ -107,6 +111,53 @@ describe("blog publish filter and sitemap", () => {
     assert.doesNotMatch(post.coverAlt, new RegExp(post.h1.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.match(post.coverAlt, /57\.6%/);
     assert.match(post.coverAlt, /59\.8%/);
+  });
+
+  it("publishes posts 6, 7 and 8 on 2 Dec 2026 and hides team notes", () => {
+    const expected = [
+      {
+        slug: "paquetes-de-boletos-de-rifa",
+        file: "paquetes-de-boletos-de-rifa.md",
+        h1: "Paquetes de boletos: cómo vender más en cada compra de tu rifa",
+        link: "/blog/como-promocionar-una-rifa-por-whatsapp-e-instagram",
+      },
+      {
+        slug: "como-verificar-comprobantes-de-transferencia-rifa",
+        file: "como-verificar-comprobantes-de-transferencia-rifa.md",
+        h1: "Cómo revisar y aprobar los comprobantes de transferencia de tu rifa",
+        link: "/blog/paquetes-de-boletos-de-rifa",
+      },
+      {
+        slug: "rifa-para-tu-negocio",
+        file: "rifa-para-tu-negocio.md",
+        h1: "Cómo hacer una rifa para tu negocio sin perder clientes en WhatsApp",
+        link: "/blog/paquetes-de-boletos-de-rifa",
+      },
+    ];
+
+    for (const item of expected) {
+      const post = posts.find((entry) => entry.slug === item.slug);
+      assert.ok(post);
+      assert.equal(post.published, true);
+      assert.equal(post.date, "2026-12-02");
+      assert.equal(post.h1, item.h1);
+      assert.equal(post.coverImage, `/blog/${item.slug}/cover.png`);
+      assert.equal(blogCoverPublicPath(post), `/blog/${item.slug}/cover.png`);
+      const raw = fs.readFileSync(path.join(process.cwd(), "content/blog", item.file), "utf8");
+      assert.match(raw, /\(n=/);
+      assert.match(post.body, /\(n=/);
+      const html = renderBlogBody(post.body);
+      assert.doesNotMatch(html, /n=/);
+      assert.doesNotMatch(html, /TODO/);
+      assert.match(html, new RegExp(`href="${item.link.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+      for (const faq of post.faq) {
+        assert.doesNotMatch(`${withoutTeamNotes(faq.q)} ${withoutTeamNotes(faq.a)}`, /n=/);
+      }
+      const graph = blogStructuredData(post, `https://www.rifalo.do/blog/${item.slug}/cover.png`);
+      const faqLd = graph.find((entry) => entry["@type"] === "FAQPage");
+      assert.ok(faqLd);
+      assert.doesNotMatch(JSON.stringify(faqLd), /n=/);
+    }
   });
 
   it("uses updated as dateModified when the frontmatter has it", () => {

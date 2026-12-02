@@ -121,8 +121,28 @@ export function blogIntro(body: string): string {
   return chunk.join('\n').trim()
 }
 
+/**
+ * Team notes stay in the markdown file. The page drops HTML comments,
+ * sample-size marks like "(n=446)", TODO lines, and a leading "Método:" line.
+ */
+export function withoutTeamNotes(text: string): string {
+  const withoutComments = text.replace(/<!--[\s\S]*?-->/g, '')
+  const lines = withoutComments.split('\n').filter((line) => {
+    const trimmed = line.trim()
+    if (/^TODO\b/i.test(trimmed)) return false
+    if (/^m[eé]todo\s*:/i.test(trimmed)) return false
+    return true
+  })
+  return lines
+    .join('\n')
+    .replace(/[ \t]*\(n=[^)]*\)/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 export function renderBlogBody(markdown: string): string {
-  const html = renderLegalMarkdown(markdown)
+  const html = renderLegalMarkdown(withoutTeamNotes(markdown))
   return html.replace(/<h2>Checklist<\/h2><ul>/g, '<h2>Checklist</h2><ul class="blog-checklist">')
 }
 
@@ -172,8 +192,8 @@ export function blogStructuredData(post: BlogPost, imageUrl: string): Record<str
       '@type': 'FAQPage',
       mainEntity: post.faq.map((item) => ({
         '@type': 'Question',
-        name: item.q,
-        acceptedAnswer: { '@type': 'Answer', text: item.a },
+        name: withoutTeamNotes(item.q),
+        acceptedAnswer: { '@type': 'Answer', text: withoutTeamNotes(item.a) },
       })),
     })
   }
