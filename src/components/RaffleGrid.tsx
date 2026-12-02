@@ -197,6 +197,7 @@ const RaffleGrid = () => {
               availableTickets={selectedRaffle.totalTickets - selectedRaffle.soldTickets}
               totalTickets={selectedRaffle.totalTickets}
               minTickets={selectedRaffle.minTickets}
+              blessedNumbers={selectedRaffle.blessedNumbers}
             />
           )}
         </>

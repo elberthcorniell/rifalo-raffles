@@ -308,6 +308,7 @@ export default function RaffleDetailPage() {
             totalTickets={raffle.totalTickets}
             minTickets={raffle.minTickets}
             bundles={raffle.bundles}
+            blessedNumbers={raffle.blessedNumbers}
           />
         </>
       )}

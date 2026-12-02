@@ -55,7 +55,8 @@ import {
   normalizeCheckoutFields,
   type CheckoutFields,
 } from "@/types/org";
-import type { TicketBundle } from "@/types/raffle";
+import type { BlessedNumber, TicketBundle } from "@/types/raffle";
+import { BlessedNumbers } from "@/components/BlessedNumbers";
 import { maxTicketsPerPurchase, priceForQuantity } from "@/lib/ticket-bundles";
 import { captureClientEvent, safeErrorMessage } from "@/lib/explore-analytics";
 import {
@@ -88,6 +89,11 @@ interface PurchaseDialogProps {
   minTickets?: number;
   bundles?: TicketBundle[];
   raffleTitle?: string;
+  /**
+   * Public blessed numbers already loaded for this raffle
+   * (`listPublicBlessedNumbers`, empty unless the org has a paid plan).
+   */
+  blessedNumbers?: BlessedNumber[];
   /** Override tenant `/api/accounts` (e.g. platform verified checkout). */
   accountsUrl?: string;
   /** Override tenant `/api/purchases/voucher`. */
@@ -180,6 +186,7 @@ export default function PurchaseDialog({
   minTickets = 1,
   bundles = [],
   raffleTitle,
+  blessedNumbers,
   accountsUrl = "/api/accounts",
   purchaseUrl = "/api/purchases/voucher",
   checkoutFieldsOverride,
@@ -615,7 +622,7 @@ export default function PurchaseDialog({
         style={keyboardDialog.style}
         className="max-w-[440px] max-h-[92dvh] overflow-y-auto overscroll-contain border-white/10 bg-[#101010] p-5 text-white sm:rounded-3xl [&>button]:right-4 [&>button]:top-4 [&>button]:rounded-lg [&>button]:text-white/80 [&>button]:hover:bg-white/10 [&>button]:hover:text-white [&_input]:scroll-mb-6 [&_input]:border-white/15 [&_input]:bg-[#1c1c1c] [&_input]:text-white [&_input]:placeholder:text-white/40"
       >
-        <DialogHeader className="space-y-1 pr-8 text-left">
+        <DialogHeader className="min-w-0 space-y-1 pr-8 text-left">
           {visibleBundles.length > 0 && (
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-secondary">
               Elige tu paquete
@@ -624,6 +631,7 @@ export default function PurchaseDialog({
           <DialogTitle className="text-left text-2xl font-bold uppercase leading-tight text-white">
             {raffleTitle || "Comprar boletos"}
           </DialogTitle>
+          <BlessedNumbers numbers={blessedNumbers} layout="strip" />
           <DialogDescription className="sr-only">
             Selecciona un paquete o una cantidad y envía el comprobante de
             transferencia

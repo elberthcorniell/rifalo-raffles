@@ -39,23 +39,175 @@ function ticketSurface(primary: string, secondary: string) {
   return { ink: 'white' as const, scrim: high }
 }
 
+function BlessedTicket({
+  number,
+  primary,
+  secondary,
+  scrim,
+  lightText,
+  compact,
+  holeClassName,
+}: {
+  number: BlessedNumber
+  primary: string
+  secondary: string
+  scrim: number
+  lightText: boolean
+  compact: boolean
+  holeClassName: string
+}) {
+  const open = number.status === 'disponible'
+  const pending = number.status === 'no_disponible'
+  const isWon = number.status === 'ganado'
+  const radius = compact ? 'rounded-lg' : 'rounded-xl'
+  const hole = compact ? 'h-2 w-2' : 'h-3 w-3'
+
+  return (
+    <>
+      <div
+        className={cn('relative', compact && 'w-[4.75rem]')}
+        aria-label={
+          compact
+            ? `${number.displayNumber}, ${number.prize}, ${STATUS_LABEL[number.status]}`
+            : undefined
+        }
+      >
+        <div
+          className={cn(
+            'absolute inset-0 ring-1 ring-black/10',
+            radius,
+            pending && 'grayscale',
+            isWon && 'opacity-55'
+          )}
+          style={{
+            backgroundImage: `linear-gradient(165deg, ${primary} 0%, ${secondary} 100%)`,
+          }}
+        />
+        {scrim > 0 && (
+          <div
+            className={cn('absolute inset-0', radius, isWon && 'opacity-55')}
+            style={{ backgroundColor: `rgba(0,0,0,${scrim})` }}
+          />
+        )}
+        {open && (
+          <div
+            className={cn(
+              'pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.32)_0%,transparent_46%)]',
+              radius
+            )}
+          />
+        )}
+        <div className={cn('relative z-10', compact ? 'pb-1 pt-1' : 'pb-2 pt-2.5')}>
+          <p
+            className={cn(
+              'text-center font-mono font-bold leading-none tabular-nums tracking-tight',
+              compact
+                ? 'px-1 text-[13px]'
+                : 'px-1.5 text-xl sm:text-2xl',
+              lightText ? 'text-white' : 'text-[#0A0A0A]',
+              isWon && 'opacity-55'
+            )}
+          >
+            {number.displayNumber}
+          </p>
+          <div className={cn('relative flex items-center', compact ? 'my-0.5 h-2' : 'my-1.5 h-3')}>
+            <span className={cn('absolute left-0 -translate-x-1/2 rounded-full', hole, holeClassName)} />
+            <span
+              className={cn(
+                'h-px flex-1 border-t border-dashed',
+                compact ? 'mx-2' : 'mx-3',
+                lightText ? 'border-white/65' : 'border-black/25',
+                isWon && 'opacity-55'
+              )}
+            />
+            <span className={cn('absolute right-0 translate-x-1/2 rounded-full', hole, holeClassName)} />
+          </div>
+          <p
+            className={cn(
+              'flex items-center justify-center text-center font-bold',
+              compact
+                ? 'gap-0.5 px-1 text-[8px] leading-none'
+                : 'min-h-8 gap-1 px-1.5 text-[11px] leading-tight',
+              lightText ? 'text-white' : 'text-[#0A0A0A]',
+              isWon && 'opacity-55'
+            )}
+          >
+            <Clover className={cn('shrink-0', compact ? 'h-2 w-2' : 'h-3 w-3')} aria-hidden />
+            <span className={cn('min-w-0', compact ? 'truncate' : 'line-clamp-2')}>{number.prize}</span>
+          </p>
+        </div>
+      </div>
+      {compact ? null : (
+        <p
+          className={cn(
+            'mt-1.5 flex items-center justify-center gap-1 text-[10px] font-semibold leading-none',
+            open && 'text-success',
+            pending && 'text-muted-foreground',
+            isWon && 'text-destructive'
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 shrink-0 rounded-full',
+              open && 'bg-success',
+              pending && 'bg-muted-foreground/55',
+              isWon && 'bg-destructive'
+            )}
+            aria-hidden
+          />
+          {STATUS_LABEL[number.status]}
+        </p>
+      )}
+    </>
+  )
+}
+
 export function BlessedNumbers({
   numbers,
   className,
+  layout = 'grid',
 }: {
   numbers: BlessedNumber[] | undefined
   className?: string
+  /** `strip` is the purchase dialog: label, then one scrolling row of small tickets. */
+  layout?: 'grid' | 'strip'
 }) {
   const brand = useOrgBrand()
   if (!numbers || numbers.length === 0) return null
+
+  const surface = ticketSurface(brand.primaryColor, brand.secondaryColor)
+  const lightText = surface.ink === 'white'
+  const compact = layout === 'strip'
+
+  if (layout === 'strip') {
+    return (
+      <div className={cn('w-full min-w-0 space-y-1.5', className)}>
+        <p className="text-[11px] font-medium leading-none text-white/45">Números bendecidos</p>
+        <div className="flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain whitespace-nowrap touch-pan-x [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <ul className="flex shrink-0 flex-nowrap items-center gap-1.5">
+            {numbers.map((number) => (
+              <li key={number.id} className="w-[4.75rem] shrink-0">
+                <BlessedTicket
+                  number={number}
+                  primary={brand.primaryColor}
+                  secondary={brand.secondaryColor}
+                  scrim={surface.scrim}
+                  lightText={lightText}
+                  compact
+                  holeClassName="bg-[#101010]"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    )
+  }
 
   let available = 0
   for (const number of numbers) {
     if (number.status === 'disponible') available += 1
   }
-
-  const surface = ticketSurface(brand.primaryColor, brand.secondaryColor)
-  const lightText = surface.ink === 'white'
 
   return (
     <section className={cn(className)}>
@@ -69,87 +221,19 @@ export function BlessedNumbers({
         </p>
       </div>
       <ul className="grid grid-cols-3 gap-x-2.5 gap-y-3.5 md:grid-cols-4">
-        {numbers.map((number) => {
-          const open = number.status === 'disponible'
-          const pending = number.status === 'no_disponible'
-          const isWon = number.status === 'ganado'
-          return (
-            <li key={number.id} className="min-w-0">
-              <div className="relative">
-                <div
-                  className={cn(
-                    'absolute inset-0 rounded-xl ring-1 ring-black/10',
-                    pending && 'grayscale',
-                    isWon && 'opacity-55'
-                  )}
-                  style={{
-                    backgroundImage: `linear-gradient(165deg, ${brand.primaryColor} 0%, ${brand.secondaryColor} 100%)`,
-                  }}
-                />
-                {surface.scrim > 0 && (
-                  <div
-                    className={cn('absolute inset-0 rounded-xl', isWon && 'opacity-55')}
-                    style={{ backgroundColor: `rgba(0,0,0,${surface.scrim})` }}
-                  />
-                )}
-                {open && (
-                  <div className="pointer-events-none absolute inset-0 rounded-xl bg-[linear-gradient(115deg,rgba(255,255,255,0.32)_0%,transparent_46%)]" />
-                )}
-                <div className="relative z-10 pb-2 pt-2.5">
-                  <p
-                    className={cn(
-                      'px-1.5 text-center font-mono text-xl font-bold leading-none tabular-nums tracking-tight sm:text-2xl',
-                      lightText ? 'text-white' : 'text-[#0A0A0A]',
-                      isWon && 'opacity-55'
-                    )}
-                  >
-                    {number.displayNumber}
-                  </p>
-                  <div className="relative my-1.5 flex h-3 items-center">
-                    <span className="absolute left-0 h-3 w-3 -translate-x-1/2 rounded-full bg-background" />
-                    <span
-                      className={cn(
-                        'mx-3 h-px flex-1 border-t border-dashed',
-                        lightText ? 'border-white/65' : 'border-black/25',
-                        isWon && 'opacity-55'
-                      )}
-                    />
-                    <span className="absolute right-0 h-3 w-3 translate-x-1/2 rounded-full bg-background" />
-                  </div>
-                  <p
-                    className={cn(
-                      'flex min-h-8 items-center justify-center gap-1 px-1.5 text-center text-[11px] font-bold leading-tight',
-                      lightText ? 'text-white' : 'text-[#0A0A0A]',
-                      isWon && 'opacity-55'
-                    )}
-                  >
-                    <Clover className="h-3 w-3 shrink-0" aria-hidden />
-                    <span className="line-clamp-2 min-w-0">{number.prize}</span>
-                  </p>
-                </div>
-              </div>
-              <p
-                className={cn(
-                  'mt-1.5 flex items-center justify-center gap-1 text-[10px] font-semibold leading-none',
-                  open && 'text-success',
-                  pending && 'text-muted-foreground',
-                  isWon && 'text-destructive'
-                )}
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 shrink-0 rounded-full',
-                    open && 'bg-success',
-                    pending && 'bg-muted-foreground/55',
-                    isWon && 'bg-destructive'
-                  )}
-                  aria-hidden
-                />
-                {STATUS_LABEL[number.status]}
-              </p>
-            </li>
-          )
-        })}
+        {numbers.map((number) => (
+          <li key={number.id} className="min-w-0">
+            <BlessedTicket
+              number={number}
+              primary={brand.primaryColor}
+              secondary={brand.secondaryColor}
+              scrim={surface.scrim}
+              lightText={lightText}
+              compact={compact}
+              holeClassName="bg-background"
+            />
+          </li>
+        ))}
       </ul>
     </section>
   )
