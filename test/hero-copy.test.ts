@@ -45,6 +45,18 @@ const COPY_4A = {
 
 const COPY_4A_IDS = ["4A-S1", "4A-M1"] as const;
 
+const COPY_5A = {
+  title: "Haz tu rifa y cobra a tu cuenta",
+  subtitle:
+    "Armas tu página con tu marca, tu gente te compra los boletos y te pagan por transferencia directo a tu cuenta. Tu primera rifa es gratis, sin tarjeta.",
+} as const;
+
+const COPY_5B = {
+  title: "¿Tienes algo que vender pero está muy caro? Rífalo entre tu gente",
+  subtitle:
+    "No esperes a un solo comprador. Tu gente te compra los boletos en tu página y te pagan a tu cuenta.",
+} as const;
+
 describe("heroCopyForUtms", () => {
   it("returns the paired copy for rifalo_manual_v3 and rifalo_motion_v1", () => {
     for (const campaign of CAMPAIGNS) {
@@ -69,6 +81,17 @@ describe("heroCopyForUtms", () => {
       heroCopyForUtms(["rifalo_manual_v3", "other"], ["2A", "1A"]),
       VARIANTS["2A"],
     );
+  });
+
+  it("returns 5A-S1 and 5B-S1 only for rifalo_manual_v4", () => {
+    assert.deepEqual(heroCopyForUtms("rifalo_manual_v4", "5A-S1"), COPY_5A);
+    assert.deepEqual(heroCopyForUtms("rifalo_manual_v4", "5B-S1"), COPY_5B);
+    assert.deepEqual(heroCopyForUtms("rifalo_manual_v3", "5A-S1"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("rifalo_motion_v1", "5A-S1"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("other_campaign", "5A-S1"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("rifalo_manual_v4", "1A"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("rifalo_manual_v4", "5a-s1"), DEFAULT_HERO_COPY);
+    assert.deepEqual(heroCopyForUtms("rifalo_manual_v4", undefined), DEFAULT_HERO_COPY);
   });
 
   it("ignores utm_content unless the campaign matches", () => {
