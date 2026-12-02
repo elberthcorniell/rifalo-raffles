@@ -49,19 +49,16 @@ export interface BlessedNumberRow {
 }
 
 /**
- * Same bucket as the public "Boletos vendidos" progress.
- * `superadmin_raffle_ticket_counts` counts `status <> 'available'` as taken,
- * and that total is what the progress bar renders. Reserved (comprobante
- * pendiente) and sold (compra confirmada) both count. A missing ticket does not.
+ * Public status of a blessed number. Ganado only after the purchase is
+ * approved (`sold`). A pending receipt (`reserved`) is No disponible.
+ * Available or a missing ticket stays Disponible. No buyer fields are read.
  */
-export function countsTowardSoldProgress(ticketStatus: string | null | undefined): boolean {
-  return ticketStatus != null && ticketStatus !== 'available'
-}
-
 export function blessedNumberStatus(
   ticketStatus: string | null | undefined
 ): BlessedNumberStatus {
-  return countsTowardSoldProgress(ticketStatus) ? 'ganado' : 'disponible'
+  if (ticketStatus === 'sold') return 'ganado'
+  if (ticketStatus === 'reserved') return 'no_disponible'
+  return 'disponible'
 }
 
 export function ticketPadWidth(maxNumber: number): number {

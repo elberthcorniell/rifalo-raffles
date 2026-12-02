@@ -1,7 +1,7 @@
 -- Instant prizes ("números bendecidos") chosen by the organizer.
 -- Public read is the number, the prize, and a derived status. There is no
--- buyer column: Ganado/Disponible comes from the ticket status, using the
--- same bucket as the public "Boletos vendidos" progress (status <> available).
+-- buyer column. Ganado is only a sold ticket (pago aprobado). Reserved
+-- (comprobante pendiente) is No disponible. Available or no ticket is Disponible.
 -- Writes are limited to the org owner. The Next.js admin uses the service
 -- role after checking membership and a paid plan.
 
@@ -156,7 +156,7 @@ CREATE POLICY blessed_numbers_owner_delete
   );
 
 -- Public status without buyer columns. security_invoker keeps the table RLS.
--- Ganado matches tickets.status <> 'available' (the sold-progress bucket).
+-- sold -> ganado, reserved -> no_disponible, anything else -> disponible.
 CREATE VIEW public.blessed_numbers_public
 WITH (security_invoker = true) AS
 SELECT
@@ -167,7 +167,8 @@ SELECT
   b.prize_amount,
   b.prize_text,
   CASE
-    WHEN t.status IS NOT NULL AND t.status <> 'available' THEN 'ganado'
+    WHEN t.status = 'sold' THEN 'ganado'
+    WHEN t.status = 'reserved' THEN 'no_disponible'
     ELSE 'disponible'
   END AS status
 FROM public.blessed_numbers b

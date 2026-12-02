@@ -5,7 +5,7 @@ export type PurchaseStatus = 'pending' | 'confirmed' | 'rejected'
 
 export type TicketBundleBadge = '' | 'best' | 'vip'
 
-export type BlessedNumberStatus = 'disponible' | 'ganado'
+export type BlessedNumberStatus = 'disponible' | 'no_disponible' | 'ganado'
 
 export interface BlessedNumber {
   id: string

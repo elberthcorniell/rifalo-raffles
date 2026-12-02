@@ -5,7 +5,6 @@ import {
   MAX_BLESSED_NUMBERS,
   blessedNumberStatus,
   blessedNumberToDraft,
-  countsTowardSoldProgress,
   formatBlessedPrize,
   formatTicketNumber,
   padWidthForSpans,
@@ -39,17 +38,11 @@ function decorated(
 }
 
 describe("blessed number status", () => {
-  it("uses the sold bucket of the Boletos vendidos progress", () => {
-    assert.equal(countsTowardSoldProgress("available"), false);
-    assert.equal(countsTowardSoldProgress(null), false);
-    assert.equal(countsTowardSoldProgress(undefined), false);
-    assert.equal(countsTowardSoldProgress("reserved"), true);
-    assert.equal(countsTowardSoldProgress("sold"), true);
-
+  it("is Ganado only after the payment is approved", () => {
     assert.equal(blessedNumberStatus("available"), "disponible");
     assert.equal(blessedNumberStatus(null), "disponible");
     assert.equal(blessedNumberStatus(undefined), "disponible");
-    assert.equal(blessedNumberStatus("reserved"), "ganado");
+    assert.equal(blessedNumberStatus("reserved"), "no_disponible");
     assert.equal(blessedNumberStatus("sold"), "ganado");
   });
 });
@@ -145,7 +138,7 @@ describe("blessed number validation", () => {
 });
 
 describe("decorating blessed numbers", () => {
-  it("marks Ganado from the ticket status and keeps the ticket's display number", () => {
+  it("marks Ganado only for a sold ticket and keeps the display number", () => {
     const rows = [
       { id: "a", number: 7, prize_kind: "amount", prize_amount: 500, prize_text: null },
       { id: "b", number: 8, prize_kind: "amount", prize_amount: 500, prize_text: null },
@@ -157,6 +150,7 @@ describe("decorating blessed numbers", () => {
       [
         { number: 7, status: "available", displayNumber: "0007" },
         { number: 8, status: "reserved", displayNumber: "0008" },
+        { number: 9, status: "sold", displayNumber: "0009" },
       ]
     );
 
@@ -169,8 +163,8 @@ describe("decorating blessed numbers", () => {
       })),
       [
         { number: 7, displayNumber: "0007", status: "disponible", inRange: true },
-        { number: 8, displayNumber: "0008", status: "ganado", inRange: true },
-        { number: 9, displayNumber: "0009", status: "disponible", inRange: true },
+        { number: 8, displayNumber: "0008", status: "no_disponible", inRange: true },
+        { number: 9, displayNumber: "0009", status: "ganado", inRange: true },
       ]
     );
     assert.equal(JSON.stringify(decorated).includes("purchase"), false);

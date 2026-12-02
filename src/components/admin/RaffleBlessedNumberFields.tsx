@@ -94,6 +94,7 @@ export default function RaffleBlessedNumberFields({
               <p className="text-xs font-medium text-muted-foreground">
                 {parsed == null ? `Número ${index + 1}` : formatTicketNumber(parsed, pad)}
                 {draft.status === 'ganado' ? ' · Ganado' : ''}
+                {draft.status === 'no_disponible' ? ' · No disponible' : ''}
                 {draft.status === 'disponible' ? ' · Disponible' : ''}
               </p>
               <Button
