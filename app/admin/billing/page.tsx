@@ -247,7 +247,7 @@ export default function AdminBillingPage() {
                 </div>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="text-3xl font-bold text-[#0B2447]">
-                    {plan.price === 0 ? 'Gratis' : `$${plan.price}`}
+                    {plan.price === 0 ? 'Gratis' : `US$${plan.price}`}
                   </span>
                   {plan.price > 0 && (
                     <span className="text-sm text-muted-foreground">/mes</span>
@@ -294,6 +294,11 @@ export default function AdminBillingPage() {
           )
         })}
       </div>
+
+      <p className="text-sm text-muted-foreground">
+        Los precios están en USD. Stripe puede mostrar el monto convertido a tu
+        moneda local.
+      </p>
 
       <p className="text-sm text-muted-foreground">
         ¿Necesitas dominio propio o varios admins?{' '}
