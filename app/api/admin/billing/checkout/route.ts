@@ -100,6 +100,12 @@ export async function POST(request: Request) {
       branding_settings: {
         display_name: 'Rifalo',
         logo: { type: 'url', url: CHECKOUT_BRAND_LOGO_URL },
+        // The shared account defaults to a black page, which hides this dark
+        // wordmark. The app canvas is white (--background).
+        background_color: '#FFFFFF',
+        button_color: '#1976D2',
+        border_style: 'rounded',
+        font_family: 'montserrat',
       },
       metadata,
       subscription_data: {
