@@ -8,6 +8,62 @@ import {
   purchasedOrgPlan,
 } from '@/lib/billing'
 import { orgAdminPath } from '@/lib/onboarding'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+type WhatsappContact = {
+  userId: string
+  role: string
+  name: string | null
+  whatsapp: string
+}
+
+async function whatsappContactsByOrg(
+  admin: SupabaseClient,
+  orgIds: string[]
+): Promise<Map<string, WhatsappContact[]>> {
+  const contactsByOrg = new Map<string, WhatsappContact[]>()
+  if (orgIds.length === 0) return contactsByOrg
+
+  const { data: memberRows, error: memberError } = await admin
+    .from('org_members')
+    .select('org_id, user_id, role')
+    .in('org_id', orgIds)
+  if (memberError || !memberRows?.length) return contactsByOrg
+
+  const userIds = [...new Set(memberRows.map((row) => row.user_id))]
+  const [{ data: profiles }, { data: numbers, error: numbersError }] = await Promise.all([
+    admin.from('profiles').select('id, display_name').in('id', userIds),
+    admin.from('profile_whatsapp').select('user_id, whatsapp').in('user_id', userIds),
+  ])
+  if (numbersError || !numbers) return contactsByOrg
+
+  const names = new Map((profiles || []).map((profile) => [profile.id, profile.display_name]))
+  const whatsappByUser = new Map(
+    numbers.map((row) => [row.user_id, (row.whatsapp || '').trim()])
+  )
+  for (const row of memberRows) {
+    const whatsapp = whatsappByUser.get(row.user_id)
+    if (!whatsapp) continue
+    const list = contactsByOrg.get(row.org_id) || []
+    list.push({
+      userId: row.user_id,
+      role: row.role,
+      name: names.get(row.user_id) || null,
+      whatsapp,
+    })
+    contactsByOrg.set(row.org_id, list)
+  }
+
+  for (const list of contactsByOrg.values()) {
+    list.sort((a, b) => {
+      if (a.role === 'owner' && b.role !== 'owner') return -1
+      if (b.role === 'owner' && a.role !== 'owner') return 1
+      return (a.name || '').localeCompare(b.name || '', 'es')
+    })
+  }
+
+  return contactsByOrg
+}
 
 const DEFAULT_PAGE_SIZE = 25
 const MAX_PAGE_SIZE = 100
@@ -59,6 +115,8 @@ export async function GET(request: Request) {
     { raffleCount: number; memberCount: number; ticketsUsed: number }
   >()
 
+  const contactsByOrg = await whatsappContactsByOrg(admin, ids)
+
   if (ids.length > 0) {
     const { data: stats, error: statsError } = await admin.rpc('superadmin_org_period_stats', {
       p_org_ids: ids,
@@ -103,6 +161,7 @@ export async function GET(request: Request) {
       },
       url: getTenantUrl(org.slug),
       adminUrl: getTenantUrl(org.slug, orgAdminPath(org)),
+      whatsappContacts: contactsByOrg.get(org.id) || [],
     }
   })
 

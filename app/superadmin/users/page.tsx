@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Loader2, LogIn, X } from 'lucide-react'
+import { WhatsappLink } from '@/components/superadmin/WhatsappLinks'
 import { requestOrgMemberSession } from '@/lib/open-org-as-member'
 import {
   Table,
@@ -52,6 +53,7 @@ interface SuperadminUser {
   createdAt: string | null
   lastSignInAt: string | null
   emailConfirmed: boolean
+  whatsapp: string | null
   orgs: UserOrg[]
 }
 
@@ -223,6 +225,7 @@ export default function SuperadminUsersPage() {
       const haystack = [
         u.email,
         u.displayName,
+        u.whatsapp,
         ...u.orgs.map((o) => `${o.name} ${o.slug}`),
       ]
         .join(' ')
@@ -241,7 +244,7 @@ export default function SuperadminUsersPage() {
           </p>
         </div>
         <Input
-          placeholder="Buscar por correo u organización"
+          placeholder="Buscar por correo, organización o WhatsApp"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="sm:max-w-xs bg-white"
@@ -264,6 +267,11 @@ export default function SuperadminUsersPage() {
             <div>
               <p className="font-medium break-all">{u.email || u.id}</p>
               {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
+              <p className="mt-1 text-sm">
+                {u.whatsapp ? <WhatsappLink whatsapp={u.whatsapp} /> : (
+                  <span className="text-muted-foreground">Sin WhatsApp</span>
+                )}
+              </p>
               {!u.emailConfirmed && (
                 <Badge variant="outline" className="mt-1">
                   Sin confirmar
@@ -291,6 +299,7 @@ export default function SuperadminUsersPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Usuario</TableHead>
+              <TableHead>WhatsApp</TableHead>
               <TableHead>Organizaciones</TableHead>
               <TableHead>Creado</TableHead>
               <TableHead>Último acceso</TableHead>
@@ -299,14 +308,14 @@ export default function SuperadminUsersPage() {
           <TableBody>
             {loading && (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                   Cargando...
                 </TableCell>
               </TableRow>
             )}
             {!loading && filtered.length === 0 && (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                   No hay usuarios.
                 </TableCell>
               </TableRow>
@@ -322,6 +331,13 @@ export default function SuperadminUsersPage() {
                     <Badge variant="outline" className="mt-1">
                       Sin confirmar
                     </Badge>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {u.whatsapp ? (
+                    <WhatsappLink whatsapp={u.whatsapp} />
+                  ) : (
+                    <span className="text-sm text-muted-foreground">—</span>
                   )}
                 </TableCell>
                 <TableCell>

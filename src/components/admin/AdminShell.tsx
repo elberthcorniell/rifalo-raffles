@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 import { useOrgBrand } from '@/components/OrgBrandProvider'
+import { WhatsappHelpPrompt } from '@/components/admin/WhatsappHelpPrompt'
 import type { OrgPlan, TicketQuota } from '@/lib/billing'
 
 const PLAN_LABEL: Record<OrgPlan, string> = {
@@ -50,10 +51,14 @@ export function AdminShell({
   children,
   initialQuota = null,
   email = null,
+  userId = null,
+  whatsappCollected = false,
 }: {
   children: React.ReactNode
   initialQuota?: TicketQuota | null
   email?: string | null
+  userId?: string | null
+  whatsappCollected?: boolean
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -174,6 +179,7 @@ export function AdminShell({
         </header>
         <main className="flex-1 p-4 md:p-8">{children}</main>
       </div>
+      <WhatsappHelpPrompt userId={userId} collected={whatsappCollected} />
     </div>
   )
 }

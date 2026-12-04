@@ -22,6 +22,10 @@ import {
 import type { OrgPlan } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { ChevronLeft, ChevronRight, Loader2, LogIn } from 'lucide-react'
+import {
+  WhatsappContactList,
+  type WhatsappContact,
+} from '@/components/superadmin/WhatsappLinks'
 
 const PLAN_LABEL: Record<OrgPlan, string> = {
   free: 'Gratis',
@@ -61,6 +65,7 @@ interface SuperadminOrg {
   usage: { used: number; limit: number | null; remaining: number | null }
   url: string
   adminUrl: string
+  whatsappContacts: WhatsappContact[]
 }
 
 function formatDate(value: string) {
@@ -276,6 +281,7 @@ export default function SuperadminOrgsPage() {
                   {org.customDomain ? ` · ${org.customDomain}` : ''}
                 </p>
                 {org.email && <p className="text-xs text-muted-foreground break-all">{org.email}</p>}
+                <WhatsappContactList contacts={org.whatsappContacts || []} />
                 {!org.onboardingCompleted && (
                   <Badge variant="outline" className="mt-1">
                     Onboarding pendiente
@@ -316,10 +322,11 @@ export default function SuperadminOrgsPage() {
       </div>
 
       <div className="hidden rounded-lg border bg-white min-w-0 max-h-[calc(100vh-14rem)] overflow-auto md:block">
-        <table className="w-full min-w-[1240px] caption-bottom text-sm">
+        <table className="w-full min-w-[1400px] caption-bottom text-sm">
           <TableHeader className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_hsl(var(--border))]">
             <TableRow>
               <TableHead>Organización</TableHead>
+              <TableHead>WhatsApp</TableHead>
               <TableHead>Plan / overwrite</TableHead>
               <TableHead>Uso del mes</TableHead>
               <TableHead>Stripe</TableHead>
@@ -332,14 +339,14 @@ export default function SuperadminOrgsPage() {
           <TableBody>
             {loading && (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   Cargando...
                 </TableCell>
               </TableRow>
             )}
             {!loading && orgs.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   No hay organizaciones.
                 </TableCell>
               </TableRow>
@@ -366,6 +373,9 @@ export default function SuperadminOrgsPage() {
                         Onboarding pendiente
                       </Badge>
                     )}
+                  </TableCell>
+                  <TableCell className="min-w-[11rem]">
+                    <WhatsappContactList contacts={org.whatsappContacts || []} />
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     <div className="flex flex-col gap-1 min-w-[10.5rem]">
