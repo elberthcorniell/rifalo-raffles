@@ -110,7 +110,7 @@ export function WhatsappHelpPrompt({
               Rifalo
             </p>
             <DialogTitle className="mt-2 text-left text-[1.35rem] font-semibold leading-snug tracking-tight text-[#0B2447]">
-              Te ayudamos a vender todos tus boletos
+              Te ayudamos a vender más boletos
             </DialogTitle>
             <DialogDescription className="mt-2 text-left text-sm leading-relaxed text-slate-600">
               Nuestro equipo revisa tu rifa contigo por WhatsApp y te dice qué cambiar para vender
