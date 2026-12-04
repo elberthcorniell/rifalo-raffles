@@ -239,7 +239,8 @@ export function parseBlogSource(raw: string, filename = 'post.md'): BlogPost {
     metaDescription,
     date,
     updated: updatedRaw || null,
-    published: data.published === true || data.published === 'true',
+    // A published post stays hidden until its date (Santo Domingo, UTC-4).
+    published: (data.published === true || data.published === 'true') && date <= blogToday(),
     coverImage: asString(data.coverImage) || null,
     coverAlt: asString(data.coverAlt) || h1,
     faq,
@@ -255,6 +256,10 @@ export function parseBlogSource(raw: string, filename = 'post.md'): BlogPost {
     body: markdown,
     intro: blogIntro(markdown),
   }
+}
+
+function blogToday(): string {
+  return new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
 
 function safePath(value: string): string {
