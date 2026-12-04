@@ -194,6 +194,7 @@ const Hero = ({
           totalTickets={firstRaffle.totalTickets}
           minTickets={firstRaffle.minTickets}
           bundles={firstRaffle.bundles}
+          blessedNumbers={firstRaffle.blessedNumbers}
         />
       )}
     </section>

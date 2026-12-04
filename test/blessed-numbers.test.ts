@@ -423,3 +423,62 @@ describe("replaceBlessedNumbers", () => {
     ]);
   });
 });
+
+describe("purchase dialog blessed numbers", () => {
+  it("shows one quiet scrolling line of the same tickets", () => {
+    const dialog = readFileSync(
+      new URL("../src/components/PurchaseDialog.tsx", import.meta.url),
+      "utf8"
+    );
+    const blessed = readFileSync(
+      new URL("../src/components/BlessedNumbers.tsx", import.meta.url),
+      "utf8"
+    );
+    const page = readFileSync(
+      new URL("../app/raffles/[id]/page.tsx", import.meta.url),
+      "utf8"
+    );
+    const explore = readFileSync(
+      new URL("../src/components/platform/ExploreRaffleView.tsx", import.meta.url),
+      "utf8"
+    );
+    const raffles = readFileSync(new URL("../src/lib/raffles.ts", import.meta.url), "utf8");
+    const platform = readFileSync(
+      new URL("../src/lib/platform-raffle.ts", import.meta.url),
+      "utf8"
+    );
+
+    const titleAt = dialog.indexOf("<DialogTitle");
+    const stripAt = dialog.indexOf('<BlessedNumbers numbers={blessedNumbers} layout="strip" />');
+    assert.ok(titleAt >= 0 && stripAt > titleAt);
+    assert.equal(dialog.includes("BlessedNumberStrip"), false);
+    assert.equal(dialog.includes("rounded-full border px-1.5"), false);
+
+    const stripStart = blessed.indexOf("if (layout === 'strip')");
+    const stripEnd = blessed.indexOf("let available = 0");
+    assert.ok(stripStart >= 0 && stripEnd > stripStart);
+    const strip = blessed.slice(stripStart, stripEnd);
+
+    assert.match(blessed, /if \(!numbers \|\| numbers\.length === 0\) return null/);
+    assert.match(strip, /Números bendecidos/);
+    assert.ok(strip.indexOf("Números bendecidos") < strip.indexOf("overflow-x-auto"));
+    assert.match(strip, /min-w-0/);
+    assert.match(strip, /overflow-x-auto/);
+    assert.match(strip, /flex-nowrap/);
+    assert.match(strip, /whitespace-nowrap/);
+    assert.match(strip, /\[scrollbar-width:none\]/);
+    assert.match(strip, /\[&::-webkit-scrollbar\]:hidden/);
+    assert.match(strip, /<BlessedTicket/);
+    assert.equal(strip.includes("flex-wrap"), false);
+    assert.equal(strip.includes("rounded-full"), false);
+    assert.equal(strip.includes("fetch("), false);
+    assert.equal(blessed.split("linear-gradient(165deg").length - 1, 1);
+
+    assert.match(page, /<BlessedNumbers numbers=\{raffle\.blessedNumbers\} \/>/);
+    assert.match(page, /blessedNumbers=\{raffle\.blessedNumbers\}/);
+    assert.match(explore, /<BlessedNumbers numbers=\{raffle\.blessedNumbers\} \/>/);
+    assert.match(explore, /blessedNumbers=\{raffle\.blessedNumbers\}/);
+    assert.match(raffles, /listPublicBlessedNumbers\(supabase, id, plan\)/);
+    assert.match(platform, /listPublicBlessedNumbers\(supabase, id, plan\)/);
+  });
+});

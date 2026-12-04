@@ -293,6 +293,7 @@ export function ExploreRaffleView({
               totalTickets={raffle.totalTickets}
               minTickets={raffle.minTickets}
               bundles={raffle.bundles}
+              blessedNumbers={raffle.blessedNumbers}
               accountsUrl={`/api/platform/raffles/${raffle.id}/accounts`}
               purchaseUrl="/api/platform/purchases/voucher"
               checkoutFieldsOverride={org.checkoutFields}
