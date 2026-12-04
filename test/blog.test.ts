@@ -55,16 +55,23 @@ describe("blog publish filter and sitemap", () => {
   });
 
   it("lists the marketing home and signup, and leaves drafts and tenant legal pages out", () => {
-    assert.deepEqual(sitemapBlogPaths(posts), [
-      "/",
-      "/signup",
-      "/blog",
-      "/blog/como-dar-confianza-en-tu-rifa",
-      "/blog/como-hacer-una-rifa-online",
-      "/blog/como-promocionar-una-rifa-por-whatsapp-e-instagram",
-      "/blog/mejor-hora-y-dia-para-vender-boletos-de-rifa",
-      "/blog/como-vender-boletos-de-rifa",
-    ]);
+    // Posts go live on their date, so check the always-live ones instead of an exact list.
+    const paths = sitemapBlogPaths(posts);
+    assert.deepEqual(paths.slice(0, 3), ["/", "/signup", "/blog"]);
+    for (const slug of [
+      "como-dar-confianza-en-tu-rifa",
+      "como-hacer-una-rifa-online",
+      "como-promocionar-una-rifa-por-whatsapp-e-instagram",
+      "mejor-hora-y-dia-para-vender-boletos-de-rifa",
+      "como-vender-boletos-de-rifa",
+      "paquetes-de-boletos-de-rifa",
+    ]) {
+      assert.ok(paths.includes(`/blog/${slug}`), slug);
+    }
+    assert.deepEqual(
+      paths.slice(3),
+      posts.filter((post) => post.published).map((post) => `/blog/${post.slug}`),
+    );
     assert.deepEqual(
       sitemapBlogPaths([
         { slug: "publicado", published: true, date: "2026-11-01", updated: "2026-11-20" },
@@ -295,5 +302,14 @@ describe("marketing paths", () => {
     assert.equal(isBlogUnsubscribePath("/baja"), true);
     assert.equal(isBlogUnsubscribePath("/api/blog/unsubscribe"), true);
     assert.equal(isBlogUnsubscribePath("/signup"), false);
+  });
+});
+
+describe("future-dated posts", () => {
+  it("stay unpublished until their date", () => {
+    const src = (date: string) =>
+      ["---", "slug: futuro", "seoTitle: T", "h1: H", "metaDescription: M", `date: ${date}`, "published: true", "---", "", "Hola"].join("\n");
+    assert.equal(parseBlogSource(src("2099-12-31")).published, false);
+    assert.equal(parseBlogSource(src("2026-01-01")).published, true);
   });
 });
