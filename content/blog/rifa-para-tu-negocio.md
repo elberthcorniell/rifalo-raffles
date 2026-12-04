@@ -3,7 +3,7 @@ slug: rifa-para-tu-negocio
 seoTitle: Rifa para tu negocio: cómo hacerla paso a paso
 h1: Cómo hacer una rifa para tu negocio sin perder clientes en WhatsApp
 metaDescription: Cómo hacer una rifa para tu negocio: para qué hacerla, qué premio escoger, cómo cobrar sin capturas en el chat y cómo anunciar al ganador.
-date: 2026-12-13
+date: 2026-12-08
 published: true
 coverImage: /blog/rifa-para-tu-negocio/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.

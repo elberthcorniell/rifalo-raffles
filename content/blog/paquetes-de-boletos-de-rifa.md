@@ -3,7 +3,7 @@ slug: paquetes-de-boletos-de-rifa
 seoTitle: Paquetes de boletos de rifa: cómo vender más en cada compra
 h1: Paquetes de boletos: cómo vender más en cada compra de tu rifa
 metaDescription: Cómo armar paquetes de boletos para tu rifa y cuidar al comprador que vuelve, con datos reales de la rifa que más ha vendido en Rifalo hasta hoy.
-date: 2026-12-09
+date: 2026-12-04
 published: true
 coverImage: /blog/paquetes-de-boletos-de-rifa/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.

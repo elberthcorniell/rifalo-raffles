@@ -3,7 +3,7 @@ slug: como-verificar-comprobantes-de-transferencia-rifa
 seoTitle: Cómo verificar comprobantes de transferencia en tu rifa
 h1: Cómo revisar y aprobar los comprobantes de transferencia de tu rifa
 metaDescription: Qué revisar en cada comprobante de transferencia, cómo evitar uno falso y cuándo aprobarlo, con datos de la rifa que más ha vendido en Rifalo.
-date: 2026-12-11
+date: 2026-12-06
 published: true
 coverImage: /blog/como-verificar-comprobantes-de-transferencia-rifa/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
