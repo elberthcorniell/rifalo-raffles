@@ -4,10 +4,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { getSessionHandoffUrl } from '@/lib/auth-handoff'
+import { CONFIRM_ERROR_CODE, CONFIRM_ERROR_MESSAGE, signupEmailRedirectTo } from '@/lib/auth-confirm'
 import { authErrorMessage } from '@/lib/auth-errors'
 import { requestWelcomeEmail } from '@/lib/emails/request-welcome'
 import { reportSignupCompleted } from '@/lib/signup-completed'
 import { isNewlyCreatedAuthUser } from '@/lib/signup-user'
+import { clearPendingWelcome, hasPendingWelcome, markPendingWelcome } from '@/lib/signup-account'
+import {
+  clearSignupDraft,
+  fileFromStored,
+  loadSignupDraft,
+  saveSignupDraft,
+  signupSetupForm,
+  type SignupDraft,
+} from '@/lib/signup-draft'
 import { getRootDomain, slugifyOrgName, isValidSlug } from '@/lib/constants'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -76,6 +86,23 @@ type Published = {
   raffleTitle: string
 }
 
+function readConfirmError(): string | null {
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('error') !== CONFIRM_ERROR_CODE) return null
+  window.history.replaceState(null, '', '/signup')
+  return CONFIRM_ERROR_MESSAGE
+}
+
+async function redirectToFinishedOrg(tokens: SessionTokens): Promise<boolean> {
+  const res = await fetch('/api/platform/me/orgs')
+  const json = await res.json()
+  if (json.success && json.data?.length && json.data[0].onboardingCompleted) {
+    window.location.href = getSessionHandoffUrl(json.data[0].adminUrl as string, tokens)
+    return true
+  }
+  return false
+}
+
 function formatRd(amount: number) {
   return `RD$ ${amount.toLocaleString('es-DO', {
     minimumFractionDigits: 0,
@@ -87,8 +114,10 @@ export function CreateRaffleWizard() {
   const [bootLoading, setBootLoading] = useState(true)
   const [step, setStep] = useState(1)
   const [error, setError] = useState<string | null>(null)
-  const [info, setInfo] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [pendingConfirm, setPendingConfirm] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resent, setResent] = useState(false)
   const [session, setSession] = useState<SessionTokens | null>(null)
   const [published, setPublished] = useState<Published | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
@@ -128,21 +157,122 @@ export function CreateRaffleWizard() {
   const ticketCount = Math.max(1, parseInt(rangeEnd, 10) || 0)
   const priceNum = parseFloat(ticketPrice)
 
+  const currentDraft = (): SignupDraft => ({
+    version: 1,
+    awaitingConfirm: true,
+    raffleTitle,
+    raffleDescription,
+    ticketPrice,
+    rangeEnd,
+    endDate,
+    orgName,
+    slug: effectiveSlug,
+    slugTouched,
+    primaryColor,
+    secondaryColor,
+    theme,
+    bank,
+    customBank,
+    accountNumber,
+    accountType,
+    holderName,
+    email,
+    logo: logoFile,
+    logoName: logoFile?.name || '',
+    raffleImage,
+    raffleImageName: raffleImage?.name || '',
+  })
+
+  const applyDraft = (draft: SignupDraft) => {
+    setRaffleTitle(draft.raffleTitle)
+    setRaffleDescription(draft.raffleDescription)
+    setTicketPrice(draft.ticketPrice)
+    setRangeEnd(draft.rangeEnd)
+    setEndDate(draft.endDate)
+    setOrgName(draft.orgName)
+    setSlug(draft.slug)
+    setSlugTouched(draft.slugTouched)
+    setPrimaryColor(draft.primaryColor)
+    setSecondaryColor(draft.secondaryColor)
+    setTheme(draft.theme)
+    setBank(draft.bank)
+    setCustomBank(draft.customBank)
+    setAccountNumber(draft.accountNumber)
+    setAccountType(draft.accountType)
+    setHolderName(draft.holderName)
+    setEmail(draft.email)
+    const logo = fileFromStored(draft.logo, draft.logoName)
+    const image = fileFromStored(draft.raffleImage, draft.raffleImageName)
+    if (logo) {
+      const objectUrl = URL.createObjectURL(logo)
+      if (logoPreviewRef.current) URL.revokeObjectURL(logoPreviewRef.current)
+      logoPreviewRef.current = objectUrl
+      setLogoFile(logo)
+      setLogoPreview(objectUrl)
+    }
+    if (image) setRaffleImage(image)
+  }
+
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       let redirecting = false
+      const confirmError = readConfirmError()
+      let saved: SignupDraft | null = null
+      try {
+        saved = await loadSignupDraft()
+      } catch {
+        saved = null
+      }
       try {
         const supabase = createClient()
         const { data } = await supabase.auth.getSession()
         const current = data.session
-        if (!current) return
+        if (!current) {
+          if (confirmError) setError(confirmError)
+          if (saved?.awaitingConfirm) {
+            applyDraft(saved)
+            setPendingConfirm(true)
+            setStep(5)
+          }
+          return
+        }
         if (cancelled) return
-        setSession({
+        const tokens = {
           access_token: current.access_token,
           refresh_token: current.refresh_token,
-        })
-        setEmail(current.user.email || '')
+        }
+        setSession(tokens)
+        setEmail(current.user.email || saved?.email || '')
+        if (hasPendingWelcome(window.localStorage, current.user.id)) {
+          justSignedUp.current = true
+        }
+
+        if (saved?.awaitingConfirm) {
+          applyDraft(saved)
+          if (await redirectToFinishedOrg(tokens)) {
+            redirecting = true
+            await clearSignupDraft()
+            return
+          }
+          const res = await fetch('/api/platform/setup', { method: 'POST', body: signupSetupForm(saved) })
+          const json = await res.json()
+          if (cancelled) return
+          if (!json.success) {
+            setError(json.error || 'No se pudo publicar la rifa')
+            setStep(5)
+            return
+          }
+          await clearSignupDraft()
+          setPublished(json.data as Published)
+          setStep(6)
+          if (justSignedUp.current) {
+            justSignedUp.current = false
+            requestWelcomeEmail()
+          }
+          clearPendingWelcome(window.localStorage)
+          return
+        }
 
         const res = await fetch('/api/platform/me/orgs')
         const json = await res.json()
@@ -150,13 +280,15 @@ export function CreateRaffleWizard() {
         if (json.success && json.data?.length) {
           redirecting = true
           const adminUrl = json.data[0].adminUrl as string
-          window.location.href = getSessionHandoffUrl(adminUrl, {
-            access_token: current.access_token,
-            refresh_token: current.refresh_token,
-          })
+          window.location.href = getSessionHandoffUrl(adminUrl, tokens)
         }
       } catch {
-        // Guest flow continues.
+        if (confirmError) setError(confirmError)
+        if (saved?.awaitingConfirm) {
+          applyDraft(saved)
+          setPendingConfirm(true)
+          setStep(5)
+        }
       } finally {
         if (!cancelled && !redirecting) setBootLoading(false)
       }
@@ -164,6 +296,8 @@ export function CreateRaffleWizard() {
     return () => {
       cancelled = true
     }
+    // Restore once. Draft fields are applied from IndexedDB, not from this render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -186,6 +320,7 @@ export function CreateRaffleWizard() {
     const { data: signData, error: signError } = await supabase.auth.signUp({
       email,
       password,
+      options: { emailRedirectTo: signupEmailRedirectTo(window.location.origin) },
     })
 
     if (signError) {
@@ -209,18 +344,48 @@ export function CreateRaffleWizard() {
     // The "already registered" branch above signs in and does not get here.
     if (signData.user && isNewlyCreatedAuthUser(signData.user)) {
       justSignedUp.current = true
+      markPendingWelcome(window.localStorage, signData.user.id)
       reportSignupCompleted({ userId: signData.user.id, email })
     }
 
     if (signData.user && !signData.session) {
-      setInfo('Revisa tu correo para confirmar la cuenta. Luego vuelve a publicar tu rifa.')
+      try {
+        await saveSignupDraft(currentDraft())
+      } catch {
+        setError('No se pudo guardar tu rifa en este navegador. No cierres esta página antes de confirmar el correo.')
+        return null
+      }
+      setPendingConfirm(true)
+      setStep(5)
       return null
     }
 
     return rememberSession(signData.session)
   }
 
-  const publish = async (e: React.FormEvent) => {
+  const resendConfirmation = async () => {
+    setResending(true)
+    setError(null)
+    try {
+      const supabase = createClient()
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: signupEmailRedirectTo(window.location.origin) },
+      })
+      if (resendError) {
+        setError(authErrorMessage(resendError, 'No se pudo reenviar el correo'))
+        return
+      }
+      setResent(true)
+    } catch {
+      setError('No se pudo reenviar el correo')
+    } finally {
+      setResending(false)
+    }
+  }
+
+  const publish = async (e: React.FormEvent, existing?: SessionTokens | null) => {
     e.preventDefault()
     const endDateError = pastEndDateError(endDate)
     if (endDateError) {
@@ -230,53 +395,62 @@ export function CreateRaffleWizard() {
     }
     setSaving(true)
     setError(null)
-    setInfo(null)
 
     try {
-      const tokens = await ensureAccount()
+      const tokens = existing || (await ensureAccount())
       if (!tokens) return
 
-      const orgsRes = await fetch('/api/platform/me/orgs')
-      const orgsJson = await orgsRes.json()
-      if (orgsJson.success && orgsJson.data?.length && orgsJson.data[0].onboardingCompleted) {
-        window.location.href = getSessionHandoffUrl(orgsJson.data[0].adminUrl, tokens)
-        return
-      }
+      if (await redirectToFinishedOrg(tokens)) return
 
-      const bankName = bank === 'Otro' ? customBank.trim() : bank
-      const form = new FormData()
-      form.set('name', orgName.trim())
-      form.set('slug', effectiveSlug)
-      form.set('primaryColor', primaryColor)
-      form.set('secondaryColor', secondaryColor)
-      form.set('theme', theme)
-      form.set('bankName', bankName)
-      form.set('accountNumber', accountNumber.trim())
-      form.set('accountType', accountType)
-      form.set('holderName', holderName.trim())
-      form.set('raffleTitle', raffleTitle.trim())
-      form.set('raffleDescription', raffleDescription)
-      form.set('ticketPrice', ticketPrice)
-      form.set('rangeEnd', String(Math.max(1, parseInt(rangeEnd, 10) || 1)))
-      if (endDate) form.set('endDate', endDate)
-      if (logoFile) form.set('logo', logoFile)
-      if (raffleImage) form.set('raffleImage', raffleImage)
-
-      const res = await fetch('/api/platform/setup', { method: 'POST', body: form })
+      const res = await fetch('/api/platform/setup', {
+        method: 'POST',
+        body: signupSetupForm(currentDraft()),
+      })
       const json = await res.json()
       if (!json.success) {
         setError(json.error || 'No se pudo publicar la rifa')
         return
       }
 
+      await clearSignupDraft()
       setPublished(json.data as Published)
       setStep(6)
+      setPendingConfirm(false)
       if (justSignedUp.current) {
         justSignedUp.current = false
         requestWelcomeEmail()
       }
+      clearPendingWelcome(window.localStorage)
     } catch {
       setError('No se pudo publicar la rifa')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const signInConfirmed = async () => {
+    if (!password) {
+      setError('Abre el enlace del correo para publicar tu rifa. Si ya lo confirmaste, inicia sesión.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      const supabase = createClient()
+      const { data, error: signError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+      if (signError || !data.session) {
+        setError(authErrorMessage(signError, 'No se pudo iniciar sesión'))
+        return
+      }
+      const tokens = rememberSession(data.session)
+      if (!tokens) return
+      setPendingConfirm(false)
+      await publish({ preventDefault() {} } as React.FormEvent, tokens)
+    } catch {
+      setError('No se pudo iniciar sesión')
     } finally {
       setSaving(false)
     }
@@ -338,7 +512,56 @@ export function CreateRaffleWizard() {
 
   return (
     <OnboardingShell currentStep={step} steps={STEPS} orgName={orgName}>
-      {step === 1 && (
+      {pendingConfirm ? (
+        <Card className="p-6 sm:p-8 space-y-6">
+          <div>
+            <h1 className="text-2xl font-bold text-[#111111]">Revisa tu correo</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Te enviamos un enlace a{' '}
+              <span className="font-medium text-[#111111]">{email}</span>. Ábrelo y publicamos{' '}
+              {raffleTitle || 'tu rifa'} con lo que ya llenaste, incluyendo las imágenes.
+            </p>
+          </div>
+          {error && <ErrorBox message={error} />}
+          {resent && (
+            <p className="text-sm text-[#0B2447] bg-slate-50 rounded-md px-3 py-2">
+              Te enviamos otro correo.
+            </p>
+          )}
+          <div className="space-y-2">
+            <Button
+              type="button"
+              onClick={resendConfirmation}
+              className="w-full bg-[#FFD000] text-black hover:bg-[#F0C400]"
+              disabled={resending || saving}
+            >
+              {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Reenviar correo'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={signInConfirmed}
+              disabled={saving || resending}
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Ya confirmé, iniciar sesión'}
+            </Button>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPendingConfirm(false)
+              setResent(false)
+              setError(null)
+              setStep(5)
+            }}
+            className="w-full text-sm text-muted-foreground hover:text-black"
+          >
+            Corregir correo
+          </button>
+        </Card>
+      ) : null}
+      {!pendingConfirm && step === 1 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">Tu rifa</h1>
@@ -451,7 +674,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 2 && (
+      {!pendingConfirm && step === 2 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">Tu organización</h1>
@@ -527,7 +750,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 3 && (
+      {!pendingConfirm && step === 3 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">Tu marca</h1>
@@ -650,7 +873,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 4 && (
+      {!pendingConfirm && step === 4 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">Cuenta para cobrar</h1>
@@ -747,7 +970,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 5 && (
+      {!pendingConfirm && step === 5 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">
@@ -789,9 +1012,6 @@ export function CreateRaffleWizard() {
               </>
             )}
             {error && <ErrorBox message={error} />}
-            {info && (
-              <p className="text-sm text-blue-700 bg-blue-50 rounded-md px-3 py-2">{info}</p>
-            )}
             <div className="flex flex-col-reverse sm:flex-row gap-2">
               <Button type="button" variant="ghost" onClick={() => setStep(4)} disabled={saving}>
                 Atrás
@@ -822,7 +1042,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 6 && published && (
+      {!pendingConfirm && step === 6 && published && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div className="text-center space-y-2">
             <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />

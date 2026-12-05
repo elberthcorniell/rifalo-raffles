@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { effectiveOrgPlan } from '@/lib/billing'
+import { INVITE_CONFIRM_PATH } from '@/lib/auth-confirm'
+import { getPlatformUrl } from '@/lib/constants'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -20,7 +22,8 @@ async function findUserIdByEmail(
           error: Error | null
         }>
         inviteUserByEmail: (
-          email: string
+          email: string,
+          options?: { redirectTo?: string }
         ) => Promise<{ data: { user: { id: string } | null }; error: Error | null }>
       }
     }
@@ -39,7 +42,9 @@ async function findUserIdByEmail(
     if (data.users.length < 200) break
   }
 
-  const invited = await anyAdmin.auth.admin.inviteUserByEmail(normalized)
+  const invited = await anyAdmin.auth.admin.inviteUserByEmail(normalized, {
+    redirectTo: getPlatformUrl(INVITE_CONFIRM_PATH),
+  })
   if (invited.error || !invited.data.user?.id) return null
   return invited.data.user.id
 }

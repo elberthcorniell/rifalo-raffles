@@ -24,23 +24,30 @@ export default function ResetPasswordPage() {
     const accessToken = hash.get('access_token')
     const refreshToken = hash.get('refresh_token')
     const type = hash.get('type')
+    const supabase = createClient()
 
-    if (!accessToken || !refreshToken || (type !== 'recovery' && type !== 'invite')) {
-      setError('Este enlace no es válido o ya expiró. Pide uno nuevo.')
+    if (accessToken && refreshToken && (type === 'recovery' || type === 'invite')) {
+      void supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }).then(
+        ({ error: sessionError }) => {
+          if (sessionError) {
+            setError(authErrorMessage(sessionError, 'Este enlace no es válido o ya expiró. Pide uno nuevo.'))
+            return
+          }
+          window.history.replaceState(null, '', '/auth/reset-password')
+          setReady(true)
+        }
+      )
       return
     }
 
-    const supabase = createClient()
-    void supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }).then(
-      ({ error: sessionError }) => {
-        if (sessionError) {
-          setError(authErrorMessage(sessionError, 'Este enlace no es válido o ya expiró. Pide uno nuevo.'))
-          return
-        }
-        window.history.replaceState(null, '', '/auth/reset-password')
-        setReady(true)
+    // /auth/confirm already stored the session for token_hash invite and recovery links.
+    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (sessionError || !data.session) {
+        setError('Este enlace no es válido o ya expiró. Pide uno nuevo.')
+        return
       }
-    )
+      setReady(true)
+    })
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
