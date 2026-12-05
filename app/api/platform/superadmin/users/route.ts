@@ -2,6 +2,29 @@ import { NextResponse } from 'next/server'
 import { requirePlatformAdmin } from '@/lib/supabase/require-platform-admin'
 import { getTenantUrl } from '@/lib/constants'
 import { effectiveOrgPlan } from '@/lib/billing'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+type ProfileContact = {
+  id: string
+  display_name: string | null
+  whatsapp: string | null
+}
+
+/** Names stay on profiles. WhatsApp is optional until the migration is applied. */
+async function loadProfileContacts(admin: SupabaseClient): Promise<ProfileContact[]> {
+  const [{ data: profiles }, whatsapp] = await Promise.all([
+    admin.from('profiles').select('id, display_name'),
+    admin.from('profile_whatsapp').select('user_id, whatsapp'),
+  ])
+  const numbers = new Map(
+    (whatsapp.error ? [] : whatsapp.data || []).map((row) => [row.user_id, row.whatsapp as string])
+  )
+  return (profiles || []).map((row) => ({
+    id: row.id,
+    display_name: row.display_name,
+    whatsapp: numbers.get(row.id) || null,
+  }))
+}
 
 type OrgMembership = {
   orgId: string
@@ -36,18 +59,26 @@ export async function GET() {
       if (data.users.length < 200) break
     }
 
-    const [{ data: profiles }, { data: members, error: membersError }] = await Promise.all([
-      admin.from('profiles').select('id, display_name'),
+    const [{ data: members, error: membersError }, profiles] = await Promise.all([
       admin
         .from('org_members')
         .select('user_id, role, organizations ( id, name, slug, plan, plan_override )'),
+      loadProfileContacts(admin),
     ])
 
     if (membersError) {
       return NextResponse.json({ success: false, error: membersError.message }, { status: 500 })
     }
 
-    const names = new Map((profiles || []).map((p) => [p.id, p.display_name as string | null]))
+    const names = new Map(
+      profiles.map((p) => [
+        p.id,
+        {
+          displayName: p.display_name,
+          whatsapp: p.whatsapp,
+        },
+      ])
+    )
     const orgsByUser = new Map<string, OrgMembership[]>()
 
     for (const row of members || []) {
@@ -69,7 +100,8 @@ export async function GET() {
       .map((u) => ({
         id: u.id,
         email: u.email || null,
-        displayName: names.get(u.id) || null,
+        displayName: names.get(u.id)?.displayName || null,
+        whatsapp: names.get(u.id)?.whatsapp || null,
         createdAt: u.created_at || null,
         lastSignInAt: u.last_sign_in_at || null,
         emailConfirmed: Boolean(u.email_confirmed_at),
