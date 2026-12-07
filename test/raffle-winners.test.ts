@@ -11,7 +11,7 @@ import {
   ticketRecordFromRow,
   type PaidTicketRecord,
 } from "../src/lib/raffle-winners.ts";
-import { publishedWinnerFromRow } from "../src/lib/winners.ts";
+import { orderPublishedWinners, publishedWinnerFromRow, type PublishedWinner } from "../src/lib/winners.ts";
 
 const RAFFLE = "raffle-1";
 
@@ -170,7 +170,31 @@ describe("winner input", () => {
   });
 });
 
+function row(id: string, raffleTitle: string, place: number): PublishedWinner {
+  return {
+    id,
+    name: "Ana",
+    raffleTitle,
+    ticketLabel: "0001",
+    announcedAt: null,
+    place,
+    prize: "Premio",
+  };
+}
+
 describe("published winners", () => {
+  it("orders by raffle and then by place", () => {
+    const rows: PublishedWinner[] = [
+      row("b", "Rifa B", 2),
+      row("a2", "Rifa A", 2),
+      row("a1", "Rifa A", 1),
+    ];
+    assert.deepEqual(
+      orderPublishedWinners(rows).map((winner) => winner.id),
+      ["a1", "a2", "b"]
+    );
+  });
+
   it("hides drafts and never returns the buyer contact", () => {
     const winner = publishedWinnerFromRow({
       id: "w1",

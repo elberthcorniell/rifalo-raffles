@@ -3,13 +3,37 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2, MoreHorizontal } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 import { useToast } from '@/hooks/use-toast'
 
 type Winner = {
@@ -27,8 +51,6 @@ type Winner = {
   pickedAt: string
   createdAt: string
 }
-
-type Draft = { prize: string; note: string }
 
 function formatWhen(iso: string | null) {
   if (!iso) return null
@@ -50,22 +72,24 @@ export default function RaffleWinnersPage() {
   const [error, setError] = useState<string | null>(null)
   const [title, setTitle] = useState('')
   const [winners, setWinners] = useState<Winner[]>([])
+  const [nextPlace, setNextPlace] = useState(1)
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<Winner | null>(null)
   const [place, setPlace] = useState('1')
   const [prize, setPrize] = useState('')
   const [note, setNote] = useState('')
+  const [method, setMethod] = useState<'random' | 'manual'>('random')
   const [ticketNumber, setTicketNumber] = useState('')
-  const [pending, setPending] = useState<'random' | 'manual' | null>(null)
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [pending, setPending] = useState<'random' | 'manual' | 'edit' | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [removeTarget, setRemoveTarget] = useState<Winner | null>(null)
 
   const applyPayload = useCallback((data: { raffleTitle?: string; winners?: Winner[]; nextPlace?: number }) => {
     const nextWinners = data.winners || []
     setTitle(data.raffleTitle || '')
     setWinners(nextWinners)
-    setPlace(String(data.nextPlace || nextWinners.reduce((max, winner) => Math.max(max, winner.place), 0) + 1))
-    setDrafts({})
-    setConfirmId(null)
+    setNextPlace(data.nextPlace || nextWinners.reduce((max, winner) => Math.max(max, winner.place), 0) + 1)
   }, [])
 
   const load = useCallback(async () => {
@@ -91,8 +115,42 @@ export default function RaffleWinnersPage() {
     }
   }, [load])
 
-  const register = async (method: 'random' | 'manual') => {
-    setPending(method)
+  const openAdd = () => {
+    setEditing(null)
+    setPlace(String(nextPlace))
+    setPrize('')
+    setNote('')
+    setMethod('random')
+    setTicketNumber('')
+    setFormError(null)
+    setOpen(true)
+  }
+
+  const openEdit = (winner: Winner) => {
+    setEditing(winner)
+    setPrize(winner.prize)
+    setNote(winner.note || '')
+    setFormError(null)
+    setOpen(true)
+  }
+
+  const closeDialog = (next: boolean) => {
+    if (pending) return
+    setOpen(next)
+    if (!next) setFormError(null)
+  }
+
+  const remember = (winner: Winner) => {
+    setWinners((current) => {
+      const without = current.filter((item) => item.id !== winner.id)
+      return [...without, winner].sort((a, b) => a.place - b.place)
+    })
+    setNextPlace((current) => Math.max(current, winner.place + 1))
+  }
+
+  const register = async (pick: 'random' | 'manual') => {
+    setPending(pick)
+    setFormError(null)
     try {
       const res = await fetch(`/api/admin/raffles/${id}/winners`, {
         method: 'POST',
@@ -101,61 +159,39 @@ export default function RaffleWinnersPage() {
           place,
           prize,
           note,
-          method,
-          ticketNumber: method === 'manual' ? ticketNumber : undefined,
+          method: pick,
+          ticketNumber: pick === 'manual' ? ticketNumber : undefined,
         }),
       })
       const json = await res.json()
       if (!json.success) throw new Error(json.error || 'No se pudo registrar el ganador')
-      toast({
-        title: method === 'random' ? 'Boleto sorteado' : 'Ganador registrado',
-        description: `Lugar ${json.data.place} · boleto ${json.data.displayNumber}`,
-      })
-      setPrize('')
-      setNote('')
-      setTicketNumber('')
-      await load()
+      remember(json.data)
+      setPending(null)
+      setOpen(false)
     } catch (err: any) {
-      toast({
-        title: 'No se pudo registrar',
-        description: err.message,
-        variant: 'destructive',
-      })
-    } finally {
+      setFormError(err.message || 'No se pudo registrar el ganador')
       setPending(null)
     }
   }
 
-  const draftFor = (winner: Winner): Draft =>
-    drafts[winner.id] || { prize: winner.prize, note: winner.note || '' }
-
-  const dirty = (winner: Winner) => {
-    const draft = draftFor(winner)
-    return draft.prize !== winner.prize || draft.note !== (winner.note || '')
-  }
-
-  const saveWinner = async (winner: Winner) => {
-    const draft = draftFor(winner)
-    setBusyId(winner.id)
+  const saveEdit = async () => {
+    if (!editing) return
+    setPending('edit')
+    setFormError(null)
     try {
-      const res = await fetch(`/api/admin/raffles/${id}/winners/${winner.id}`, {
+      const res = await fetch(`/api/admin/raffles/${id}/winners/${editing.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prize: draft.prize, note: draft.note }),
+        body: JSON.stringify({ prize, note }),
       })
       const json = await res.json()
       if (!json.success) throw new Error(json.error || 'No se pudo guardar')
-      setWinners((current) => current.map((item) => (item.id === winner.id ? json.data : item)))
-      setDrafts((current) => {
-        const next = { ...current }
-        delete next[winner.id]
-        return next
-      })
-      toast({ title: 'Cambios guardados' })
+      remember(json.data)
+      setPending(null)
+      setOpen(false)
     } catch (err: any) {
-      toast({ title: 'No se pudo guardar', description: err.message, variant: 'destructive' })
-    } finally {
-      setBusyId(null)
+      setFormError(err.message || 'No se pudo guardar')
+      setPending(null)
     }
   }
 
@@ -169,7 +205,7 @@ export default function RaffleWinnersPage() {
       })
       const json = await res.json()
       if (!json.success) throw new Error(json.error || 'No se pudo actualizar la entrega')
-      setWinners((current) => current.map((item) => (item.id === winner.id ? json.data : item)))
+      remember(json.data)
     } catch (err: any) {
       toast({ title: 'No se pudo actualizar', description: err.message, variant: 'destructive' })
     } finally {
@@ -177,7 +213,9 @@ export default function RaffleWinnersPage() {
     }
   }
 
-  const removeWinner = async (winner: Winner) => {
+  const removeWinner = async () => {
+    const winner = removeTarget
+    if (!winner) return
     setBusyId(winner.id)
     try {
       const res = await fetch(`/api/admin/raffles/${id}/winners/${winner.id}`, { method: 'DELETE' })
@@ -185,9 +223,8 @@ export default function RaffleWinnersPage() {
       if (!json.success) throw new Error(json.error || 'No se pudo quitar el ganador')
       const remaining = winners.filter((item) => item.id !== winner.id)
       setWinners(remaining)
-      setPlace(String(remaining.reduce((max, item) => Math.max(max, item.place), 0) + 1))
-      setConfirmId(null)
-      toast({ title: 'Ganador quitado' })
+      setNextPlace(remaining.reduce((max, item) => Math.max(max, item.place), 0) + 1)
+      setRemoveTarget(null)
     } catch (err: any) {
       toast({ title: 'No se pudo quitar', description: err.message, variant: 'destructive' })
     } finally {
@@ -216,202 +253,220 @@ export default function RaffleWinnersPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-10">
-      <div>
-        <Link
-          href={`/admin/raffles/${id}/edit`}
-          className="mb-3 inline-flex items-center text-sm text-muted-foreground hover:text-[#0B2447]"
-        >
-          <ArrowLeft className="mr-1.5 h-4 w-4" />
-          Volver a la rifa
-        </Link>
-        <h1 className="text-2xl font-bold text-[#0B2447]">Ganadores</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{title}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <Link
+            href={`/admin/raffles/${id}/edit`}
+            className="mb-3 inline-flex items-center text-sm text-muted-foreground hover:text-[#0B2447]"
+          >
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            Volver a la rifa
+          </Link>
+          <h1 className="text-2xl font-bold text-[#0B2447]">Ganadores</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{title}</p>
+        </div>
+        <Button className="w-full sm:w-auto" onClick={openAdd}>
+          Agregar ganador
+        </Button>
       </div>
 
-      <section className="space-y-4 rounded-lg border bg-white p-5 md:p-6">
-        <div>
-          <h2 className="text-base font-semibold text-[#0B2447]">Registrar un lugar</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Un ganador por lugar. El sorteo usa solo boletos pagados de esta rifa que todavía no
-            ganaron. Si la rifa está activa o finalizada, el nombre y el boleto se publican. El
-            contacto queda solo aquí.
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="winner-place">Lugar</Label>
-            <Input
-              id="winner-place"
-              type="number"
-              min={1}
-              max={100}
-              inputMode="numeric"
-              value={place}
-              onChange={(event) => setPlace(event.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="winner-prize">Premio de este lugar</Label>
-            <Input
-              id="winner-prize"
-              value={prize}
-              maxLength={200}
-              placeholder="Por ejemplo, una moto"
-              onChange={(event) => setPrize(event.target.value)}
-            />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="winner-note">Nota (opcional)</Label>
-          <Textarea
-            id="winner-note"
-            rows={2}
-            maxLength={500}
-            value={note}
-            placeholder="Solo la ves tú"
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="winner-ticket">Número de boleto</Label>
-          <Input
-            id="winner-ticket"
-            inputMode="numeric"
-            value={ticketNumber}
-            placeholder="0042"
-            onChange={(event) => setTicketNumber(event.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">
-            Sortear ignora este número. Registrar lo usa solo si la compra está pagada.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button className="w-full sm:w-auto" disabled={pending != null} onClick={() => register('random')}>
-            {pending === 'random' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Sortear al azar
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto"
-            disabled={pending != null}
-            onClick={() => register('manual')}
-          >
-            {pending === 'manual' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-            Registrar boleto
-          </Button>
-        </div>
-      </section>
-
       {winners.length === 0 ? (
-        <p className="rounded-lg border border-dashed bg-white px-4 py-8 text-center text-sm text-muted-foreground">
-          Aún no hay ganadores. Empieza por el lugar 1.
-        </p>
+        <div className="rounded-lg border border-dashed bg-white px-6 py-14 text-center">
+          <p className="text-base font-medium text-[#0B2447]">Aún no hay ganadores</p>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+            Registra el primer lugar cuando quieras. El contacto no se publica.
+          </p>
+          <Button className="mt-6 w-full sm:w-auto" onClick={openAdd}>
+            Agregar ganador
+          </Button>
+        </div>
       ) : (
         <div className="space-y-3">
           {winners.map((winner) => {
-            const draft = draftFor(winner)
-            const picked = formatWhen(winner.pickedAt)
             const deliveredOn = formatWhen(winner.deliveredAt)
             return (
-              <article key={winner.id} className="space-y-3 rounded-lg border bg-white p-4 md:p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#0B2447]">Lugar {winner.place}</p>
-                    <p className="mt-1 text-base font-medium text-[#0B2447]">
-                      Boleto {winner.displayNumber}
-                    </p>
-                  </div>
-                  <Badge variant="outline">
-                    {winner.pickMethod === 'random' ? 'Al azar' : 'Elegido a mano'}
-                  </Badge>
-                </div>
-                <p className="text-sm text-[#0B2447]">
-                  {winner.buyerName}
-                  {winner.buyerContact ? (
-                    <span className="break-all text-muted-foreground"> · {winner.buyerContact}</span>
-                  ) : null}
-                </p>
-                <div className="space-y-2">
-                  <Label htmlFor={`prize-${winner.id}`}>Premio</Label>
-                  <Input
-                    id={`prize-${winner.id}`}
-                    value={draft.prize}
-                    maxLength={200}
-                    onChange={(event) =>
-                      setDrafts((current) => ({
-                        ...current,
-                        [winner.id]: { prize: event.target.value, note: draft.note },
-                      }))
-                    }
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`note-${winner.id}`}>Nota</Label>
-                  <Textarea
-                    id={`note-${winner.id}`}
-                    rows={2}
-                    maxLength={500}
-                    value={draft.note}
-                    onChange={(event) =>
-                      setDrafts((current) => ({
-                        ...current,
-                        [winner.id]: { prize: draft.prize, note: event.target.value },
-                      }))
-                    }
-                  />
-                </div>
-                {dirty(winner) ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={busyId === winner.id}
-                    onClick={() => saveWinner(winner)}
-                  >
-                    {busyId === winner.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                    Guardar cambios
-                  </Button>
-                ) : null}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <Switch
-                      id={`delivered-${winner.id}`}
-                      checked={winner.delivered}
-                      disabled={busyId === winner.id}
-                      onCheckedChange={(checked) => setDelivered(winner, checked)}
-                    />
-                    <Label htmlFor={`delivered-${winner.id}`} className="font-normal">
-                      Premio entregado
-                      {winner.delivered && deliveredOn ? (
-                        <span className="mt-0.5 block text-xs text-muted-foreground">{deliveredOn}</span>
-                      ) : null}
-                    </Label>
-                  </div>
-                  {confirmId === winner.id ? (
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setConfirmId(null)}>
-                        Cancelar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={busyId === winner.id}
-                        onClick={() => removeWinner(winner)}
-                      >
-                        Quitar
-                      </Button>
+              <article key={winner.id} className="rounded-lg border bg-white p-4 md:p-5">
+                <div className="flex items-start gap-4">
+                  <p className="w-12 shrink-0 pt-0.5 text-2xl font-semibold tracking-tight text-[#0B2447]">
+                    {winner.place}º
+                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="text-base font-semibold text-[#0B2447]">{winner.prize}</h2>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0"
+                            aria-label={`Acciones del lugar ${winner.place}`}
+                            disabled={busyId === winner.id}
+                          >
+                            {busyId === winner.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <MoreHorizontal className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => setDelivered(winner, !winner.delivered)}>
+                            {winner.delivered ? 'Marcar pendiente' : 'Marcar entregado'}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => openEdit(winner)}>Editar</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setRemoveTarget(winner)}>Quitar</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
-                  ) : (
-                    <Button variant="ghost" size="sm" onClick={() => setConfirmId(winner.id)}>
-                      Quitar ganador
-                    </Button>
-                  )}
+                    <p className="mt-1 text-sm text-muted-foreground">Boleto {winner.displayNumber}</p>
+                    <p className="mt-3 text-sm text-[#0B2447]">{winner.buyerName}</p>
+                    {winner.buyerContact ? (
+                      <p className="truncate text-sm text-muted-foreground" title={winner.buyerContact}>
+                        {winner.buyerContact}
+                      </p>
+                    ) : null}
+                    {winner.note ? (
+                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{winner.note}</p>
+                    ) : null}
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">
+                        {winner.pickMethod === 'random' ? 'Al azar' : 'Elegido a mano'}
+                      </Badge>
+                      <Badge variant="outline">
+                        {winner.delivered
+                          ? deliveredOn
+                            ? `Entregado · ${deliveredOn}`
+                            : 'Entregado'
+                          : 'Pendiente'}
+                      </Badge>
+                    </div>
+                  </div>
                 </div>
-                {picked ? <p className="text-xs text-muted-foreground">Registrado el {picked}</p> : null}
               </article>
             )
           })}
         </div>
       )}
+
+      <Dialog open={open} onOpenChange={closeDialog}>
+        <DialogContent className="bottom-0 top-auto max-h-[min(92vh,640px)] w-[calc(100%-1rem)] translate-y-0 overflow-y-auto rounded-b-none rounded-t-2xl sm:bottom-auto sm:top-[50%] sm:w-full sm:max-w-md sm:translate-y-[-50%] sm:rounded-lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Editar ganador' : 'Agregar ganador'}</DialogTitle>
+            <DialogDescription>
+              {editing
+                ? 'Puedes cambiar el premio y la nota.'
+                : 'El sorteo usa boletos pagados que todavía no ganaron. El contacto no se publica.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {editing ? null : (
+              <div className="space-y-2">
+                <Label htmlFor="winner-place">Lugar</Label>
+                <Input
+                  id="winner-place"
+                  type="number"
+                  min={1}
+                  max={100}
+                  inputMode="numeric"
+                  value={place}
+                  onChange={(event) => setPlace(event.target.value)}
+                />
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="winner-prize">Premio</Label>
+              <Input
+                id="winner-prize"
+                value={prize}
+                maxLength={200}
+                placeholder="Por ejemplo, una moto"
+                onChange={(event) => setPrize(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="winner-note">Nota</Label>
+              <Textarea
+                id="winner-note"
+                rows={2}
+                maxLength={500}
+                value={note}
+                placeholder="Opcional. Solo la ves tú"
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </div>
+
+            {editing ? (
+              <Button className="w-full" disabled={pending != null} onClick={saveEdit}>
+                {pending === 'edit' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Guardar
+              </Button>
+            ) : (
+              <Tabs value={method} onValueChange={(value) => setMethod(value as 'random' | 'manual')}>
+                <TabsList className="grid h-10 w-full grid-cols-2">
+                  <TabsTrigger value="random">Al azar</TabsTrigger>
+                  <TabsTrigger value="manual">Elegir boleto</TabsTrigger>
+                </TabsList>
+                <TabsContent value="random" className="mt-4">
+                  <Button className="w-full" disabled={pending != null} onClick={() => register('random')}>
+                    {pending === 'random' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Sortear
+                  </Button>
+                </TabsContent>
+                <TabsContent value="manual" className="mt-4 space-y-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="winner-ticket">Número de boleto</Label>
+                    <Input
+                      id="winner-ticket"
+                      inputMode="numeric"
+                      value={ticketNumber}
+                      placeholder="0042"
+                      onChange={(event) => setTicketNumber(event.target.value)}
+                    />
+                  </div>
+                  <Button className="w-full" disabled={pending != null} onClick={() => register('manual')}>
+                    {pending === 'manual' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Registrar boleto
+                  </Button>
+                </TabsContent>
+              </Tabs>
+            )}
+
+            {formError ? (
+              <p className="text-sm text-destructive" role="alert">
+                {formError}
+              </p>
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={removeTarget != null} onOpenChange={(next) => !next && setRemoveTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Quitar este ganador</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeTarget
+                ? `El lugar ${removeTarget.place}º y el boleto ${removeTarget.displayNumber} dejan de estar registrados.`
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busyId != null}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className={cn(buttonVariants({ variant: 'destructive' }))}
+              disabled={busyId != null}
+              onClick={(event) => {
+                event.preventDefault()
+                removeWinner()
+              }}
+            >
+              {busyId ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Quitar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -52,12 +52,11 @@ export async function listPublishedWinners(orgId: string): Promise<PublishedWinn
       .from('raffle_winners')
       .select('id, buyer_name, display_number, picked_at, place, prize, raffles!inner(title, status)')
       .eq('org_id', orgId)
-      .order('picked_at', { ascending: false })
       .limit(200)
 
     if (error || !data) return []
 
-    return data.flatMap((row) => {
+    const winners = data.flatMap((row) => {
       const raffle = firstRelation(row.raffles as { title?: string; status?: string } | { title?: string; status?: string }[] | null)
       const winner = publishedWinnerFromRow({
         id: row.id,
@@ -71,9 +70,18 @@ export async function listPublishedWinners(orgId: string): Promise<PublishedWinn
       })
       return winner ? [winner] : []
     })
+    return orderPublishedWinners(winners)
   } catch {
     return []
   }
+}
+
+export function orderPublishedWinners(winners: PublishedWinner[]): PublishedWinner[] {
+  return winners.slice().sort((a, b) => {
+    const byRaffle = a.raffleTitle.localeCompare(b.raffleTitle, 'es')
+    if (byRaffle !== 0) return byRaffle
+    return a.place - b.place
+  })
 }
 
 export function formatWinnerDate(iso: string | null | undefined): string | null {
