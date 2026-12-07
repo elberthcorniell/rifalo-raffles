@@ -17,11 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 function groupWinners(winners: PublishedWinner[]) {
-  const groups: { title: string; items: PublishedWinner[] }[] = []
+  const groups: { id: string; title: string; items: PublishedWinner[] }[] = []
   for (const winner of winners) {
     const current = groups[groups.length - 1]
-    if (current && current.title === winner.raffleTitle) current.items.push(winner)
-    else groups.push({ title: winner.raffleTitle, items: [winner] })
+    if (current && current.id === winner.raffleId) current.items.push(winner)
+    else groups.push({ id: winner.raffleId, title: winner.raffleTitle, items: [winner] })
   }
   return groups
 }
@@ -51,7 +51,7 @@ export default async function GanadoresPage() {
       ) : (
         <div className="space-y-10">
           {groupWinners(winners).map((group) => (
-            <section key={group.title}>
+            <section key={group.id}>
               <h2 className="text-lg font-semibold text-foreground">{group.title}</h2>
               <div className="mt-3 space-y-3">
                 {group.items.map((winner) => {

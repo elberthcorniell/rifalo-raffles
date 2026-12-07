@@ -232,11 +232,11 @@ export default function AdminRafflesPage() {
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex flex-wrap items-center justify-end gap-2">
+                  <div className="flex flex-nowrap items-center justify-end gap-1.5">
                     <Button variant="ghost" size="sm" className="px-2" asChild>
                       <Link href={`/admin/raffles/${r.id}/ganadores`}>Ganadores</Link>
                     </Button>
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="outline" size="sm" className="px-2" asChild>
                       <Link href={`/admin/raffles/${r.id}/edit`}>Editar</Link>
                     </Button>
                     {r.status === 'active' &&
@@ -245,6 +245,7 @@ export default function AdminRafflesPage() {
                         !r.verificationStatus) && (
                         <Button
                           size="sm"
+                          className="whitespace-nowrap px-2"
                           disabled={requestingId === r.id}
                           onClick={() => handleRequestVerification(r.id)}
                         >

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft, Loader2, MoreHorizontal } from 'lucide-react'
@@ -84,6 +84,12 @@ export default function RaffleWinnersPage() {
   const [pending, setPending] = useState<'random' | 'manual' | 'edit' | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [removeTarget, setRemoveTarget] = useState<Winner | null>(null)
+  const formErrorRef = useRef<HTMLParagraphElement>(null)
+
+  useEffect(() => {
+    if (!formError) return
+    formErrorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [formError])
 
   const applyPayload = useCallback((data: { raffleTitle?: string; winners?: Winner[]; nextPlace?: number }) => {
     const nextWinners = data.winners || []
@@ -276,9 +282,6 @@ export default function RaffleWinnersPage() {
           <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
             Registra el primer lugar cuando quieras. El contacto no se publica.
           </p>
-          <Button className="mt-6 w-full sm:w-auto" onClick={openAdd}>
-            Agregar ganador
-          </Button>
         </div>
       ) : (
         <div className="space-y-3">
@@ -314,7 +317,12 @@ export default function RaffleWinnersPage() {
                             {winner.delivered ? 'Marcar pendiente' : 'Marcar entregado'}
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => openEdit(winner)}>Editar</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setRemoveTarget(winner)}>Quitar</DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onSelect={() => setRemoveTarget(winner)}
+                          >
+                            Quitar
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -349,8 +357,8 @@ export default function RaffleWinnersPage() {
       )}
 
       <Dialog open={open} onOpenChange={closeDialog}>
-        <DialogContent className="bottom-0 top-auto max-h-[min(92vh,640px)] w-[calc(100%-1rem)] translate-y-0 overflow-y-auto rounded-b-none rounded-t-2xl sm:bottom-auto sm:top-[50%] sm:w-full sm:max-w-md sm:translate-y-[-50%] sm:rounded-lg">
-          <DialogHeader>
+        <DialogContent className="bottom-0 top-auto flex max-h-[min(92vh,640px)] w-[calc(100%-1rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-b-none rounded-t-2xl p-0 sm:bottom-auto sm:top-[50%] sm:w-full sm:max-w-md sm:translate-y-[-50%] sm:rounded-lg">
+          <DialogHeader className="shrink-0 space-y-1.5 px-6 pb-2 pr-12 pt-6 text-left">
             <DialogTitle>{editing ? 'Editar ganador' : 'Agregar ganador'}</DialogTitle>
             <DialogDescription>
               {editing
@@ -359,7 +367,7 @@ export default function RaffleWinnersPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6">
             {editing ? null : (
               <div className="space-y-2">
                 <Label htmlFor="winner-place">Lugar</Label>
@@ -397,17 +405,29 @@ export default function RaffleWinnersPage() {
             </div>
 
             {editing ? (
-              <Button className="w-full" disabled={pending != null} onClick={saveEdit}>
-                {pending === 'edit' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Guardar
-              </Button>
+              <div className="space-y-3">
+                {formError ? (
+                  <p ref={formErrorRef} className="text-sm text-destructive" role="alert">
+                    {formError}
+                  </p>
+                ) : null}
+                <Button className="w-full" disabled={pending != null} onClick={saveEdit}>
+                  {pending === 'edit' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Guardar
+                </Button>
+              </div>
             ) : (
               <Tabs value={method} onValueChange={(value) => setMethod(value as 'random' | 'manual')}>
                 <TabsList className="grid h-10 w-full grid-cols-2">
                   <TabsTrigger value="random">Al azar</TabsTrigger>
                   <TabsTrigger value="manual">Elegir boleto</TabsTrigger>
                 </TabsList>
-                <TabsContent value="random" className="mt-4">
+                <TabsContent value="random" className="mt-4 space-y-3">
+                  {formError ? (
+                    <p ref={formErrorRef} className="text-sm text-destructive" role="alert">
+                      {formError}
+                    </p>
+                  ) : null}
                   <Button className="w-full" disabled={pending != null} onClick={() => register('random')}>
                     {pending === 'random' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     Sortear
@@ -424,6 +444,11 @@ export default function RaffleWinnersPage() {
                       onChange={(event) => setTicketNumber(event.target.value)}
                     />
                   </div>
+                  {formError ? (
+                    <p ref={formErrorRef} className="text-sm text-destructive" role="alert">
+                      {formError}
+                    </p>
+                  ) : null}
                   <Button className="w-full" disabled={pending != null} onClick={() => register('manual')}>
                     {pending === 'manual' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                     Registrar boleto
@@ -431,12 +456,6 @@ export default function RaffleWinnersPage() {
                 </TabsContent>
               </Tabs>
             )}
-
-            {formError ? (
-              <p className="text-sm text-destructive" role="alert">
-                {formError}
-              </p>
-            ) : null}
           </div>
         </DialogContent>
       </Dialog>
