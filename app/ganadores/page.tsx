@@ -45,11 +45,17 @@ export default async function GanadoresPage() {
             return (
               <Card key={winner.id} className="border-card-border bg-gradient-card p-5 md:p-6">
                 <p className="text-sm text-muted-foreground">{winner.raffleTitle}</p>
+                <p className="mt-1 text-xs font-medium tracking-wide text-muted-foreground">
+                  Lugar {winner.place}
+                </p>
                 <p className="mt-1 text-lg font-semibold text-foreground">{winner.name}</p>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   {winner.ticketLabel ? <span>Boleto {winner.ticketLabel}</span> : null}
                   {announced ? <span>{announced}</span> : null}
                 </div>
+                {winner.prize ? (
+                  <p className="mt-3 text-sm text-foreground">{winner.prize}</p>
+                ) : null}
               </Card>
             )
           })}
