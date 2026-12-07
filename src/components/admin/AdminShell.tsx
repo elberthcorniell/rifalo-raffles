@@ -90,11 +90,11 @@ export function AdminShell({
     <div className="min-h-screen bg-slate-50 flex">
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 w-64 bg-[#0B2447] text-white flex flex-col transition-transform lg:translate-x-0 lg:static',
+          'fixed inset-y-0 left-0 z-40 w-64 bg-[#0B2447] text-white flex flex-col transition-transform lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:shrink-0',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        <div className="p-6 border-b border-white/10">
+        <div className="shrink-0 p-6 border-b border-white/10">
           <p className="text-xs uppercase tracking-wider text-white/60">Admin</p>
           <h1>
             {brand.logo ? (
@@ -108,7 +108,7 @@ export function AdminShell({
             )}
           </h1>
         </div>
-        <nav className="flex-1 p-4 space-y-1 flex flex-col">
+        <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-1 flex flex-col">
           <div className="space-y-1">
             {nav.map((item) => {
               const Icon = item.icon
@@ -134,7 +134,7 @@ export function AdminShell({
             <SidebarQuota quota={quota} onNavigate={() => setOpen(false)} />
           )}
         </nav>
-        <div className="p-4 border-t border-white/10 space-y-1">
+        <div className="shrink-0 p-4 border-t border-white/10 space-y-1">
           <SupportHelpLink
             onClick={() => setOpen(false)}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
