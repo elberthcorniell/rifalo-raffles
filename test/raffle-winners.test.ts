@@ -170,34 +170,49 @@ describe("winner input", () => {
   });
 });
 
-function row(id: string, raffleTitle: string, place: number): PublishedWinner {
+function row(
+  id: string,
+  raffleId: string,
+  place: number,
+  announcedAt: string,
+  raffleTitle = "Misma rifa"
+): PublishedWinner {
   return {
     id,
+    raffleId,
     name: "Ana",
     raffleTitle,
     ticketLabel: "0001",
-    announcedAt: null,
+    announcedAt,
     place,
     prize: "Premio",
   };
 }
 
 describe("published winners", () => {
-  it("orders by raffle and then by place", () => {
+  it("groups by raffle id, newest draw first, and place ascending", () => {
     const rows: PublishedWinner[] = [
-      row("b", "Rifa B", 2),
-      row("a2", "Rifa A", 2),
-      row("a1", "Rifa A", 1),
+      row("old-2", "raffle-old", 2, "2026-01-02T00:00:00.000Z", "Copia"),
+      row("new-2", "raffle-new", 2, "2026-06-02T00:00:00.000Z", "Copia"),
+      row("old-1", "raffle-old", 1, "2026-03-01T00:00:00.000Z", "Copia"),
+      row("new-1", "raffle-new", 1, "2026-06-01T00:00:00.000Z", "Copia"),
     ];
     assert.deepEqual(
-      orderPublishedWinners(rows).map((winner) => winner.id),
-      ["a1", "a2", "b"]
+      orderPublishedWinners(rows).map((winner) => `${winner.raffleId}:${winner.place}`),
+      ["raffle-new:1", "raffle-new:2", "raffle-old:1", "raffle-old:2"]
     );
+  });
+
+  it("loads the newest draws before applying the public limit", () => {
+    const source = readFileSync(new URL("../src/lib/winners.ts", import.meta.url), "utf8");
+    assert.match(source, /order\('picked_at', \{ ascending: false \}\)/);
+    assert.match(source, /\.limit\(200\)/);
   });
 
   it("hides drafts and never returns the buyer contact", () => {
     const winner = publishedWinnerFromRow({
       id: "w1",
+      raffleId: "raffle-1",
       buyerName: "Ana",
       displayNumber: "0007",
       pickedAt: "2026-12-01T15:00:00.000Z",
@@ -212,6 +227,7 @@ describe("published winners", () => {
     assert.equal(
       publishedWinnerFromRow({
         id: "w2",
+        raffleId: "raffle-2",
         buyerName: "Ana",
         displayNumber: "0008",
         pickedAt: null,
@@ -225,6 +241,7 @@ describe("published winners", () => {
     assert.equal(
       publishedWinnerFromRow({
         id: "w3",
+        raffleId: "raffle-3",
         buyerName: "Ana",
         displayNumber: "0009",
         pickedAt: null,

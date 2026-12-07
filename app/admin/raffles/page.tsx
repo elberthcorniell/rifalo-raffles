@@ -147,7 +147,7 @@ export default function AdminRafflesPage() {
         ))}
       </div>
 
-      <div className="hidden rounded-lg border bg-white overflow-x-auto md:block">
+      <div className="hidden rounded-lg border bg-white md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -231,12 +231,12 @@ export default function AdminRafflesPage() {
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex flex-wrap items-center justify-end gap-2">
+                <TableCell>
+                  <div className="flex max-w-[15rem] flex-wrap items-center justify-start gap-1.5 min-[1440px]:max-w-none min-[1440px]:flex-nowrap">
                     <Button variant="ghost" size="sm" className="px-2" asChild>
                       <Link href={`/admin/raffles/${r.id}/ganadores`}>Ganadores</Link>
                     </Button>
-                    <Button variant="outline" size="sm" asChild>
+                    <Button variant="outline" size="sm" className="px-2" asChild>
                       <Link href={`/admin/raffles/${r.id}/edit`}>Editar</Link>
                     </Button>
                     {r.status === 'active' &&
@@ -245,6 +245,7 @@ export default function AdminRafflesPage() {
                         !r.verificationStatus) && (
                         <Button
                           size="sm"
+                          className="px-2"
                           disabled={requestingId === r.id}
                           onClick={() => handleRequestVerification(r.id)}
                         >
