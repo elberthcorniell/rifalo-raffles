@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import RaffleAvailableNumbers from '@/components/admin/RaffleAvailableNumbers'
 import RaffleBlessedNumberFields from '@/components/admin/RaffleBlessedNumberFields'
 import RaffleBundleFields from '@/components/admin/RaffleBundleFields'
 import RaffleReferralFields from '@/components/admin/RaffleReferralFields'
@@ -309,6 +310,10 @@ export default function EditRafflePage() {
         <p className="mt-1 text-sm text-muted-foreground">
           Disponibles: {available.toLocaleString('es-DO')} · Tomados:{' '}
           {counts.taken.toLocaleString('es-DO')} · Total: {(parseInt(form.total, 10) || 0).toLocaleString('es-DO')}
+          {' · '}
+          <a href="#numeros-disponibles" className="font-medium text-[#0B2447] underline-offset-2 hover:underline">
+            Ver números disponibles
+          </a>
         </p>
       </div>
 
@@ -464,6 +469,10 @@ export default function EditRafflePage() {
           onChange={(blessedNumbers) => setForm({ ...form, blessedNumbers })}
         />
       </form>
+
+      <div id="numeros-disponibles" className="mt-6 scroll-mt-6">
+        <RaffleAvailableNumbers raffleId={id} />
+      </div>
 
       <RaffleSaveBar saving={saving} submitLabel="Guardar" onCancel={goToList} />
     </div>
