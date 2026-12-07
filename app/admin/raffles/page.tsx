@@ -109,8 +109,7 @@ export default function AdminRafflesPage() {
                 RD$ {r.ticketPrice.toLocaleString('es-DO')} · {r.soldTickets} / {r.totalTickets} · {r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}
               </p>
               {r.featured && <Badge variant="secondary">Destacada</Badge>}
-              {(r.verificationStatus === 'pending' ||
-                r.verificationStatus === 'verified' ||
+              {(r.verificationStatus === 'verified' ||
                 r.verificationStatus === 'rejected') && (
                 <Badge
                   variant={r.verificationStatus === 'verified' ? 'default' : 'outline'}
@@ -218,7 +217,7 @@ export default function AdminRafflesPage() {
                 <TableCell>{r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}</TableCell>
                 <TableCell>
                   <div className="space-y-1">
-                    {r.verificationStatus === 'none' || !r.verificationStatus ? (
+                    {r.verificationStatus === 'none' || r.verificationStatus === 'pending' || !r.verificationStatus ? (
                       <span className="text-xs text-muted-foreground">—</span>
                     ) : (
                       <Badge
