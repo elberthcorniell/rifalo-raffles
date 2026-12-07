@@ -357,7 +357,7 @@ export default function RaffleWinnersPage() {
       )}
 
       <Dialog open={open} onOpenChange={closeDialog}>
-        <DialogContent className="bottom-0 top-auto flex max-h-[min(92vh,640px)] w-[calc(100%-1rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-b-none rounded-t-2xl p-0 sm:bottom-auto sm:top-[50%] sm:w-full sm:max-w-md sm:translate-y-[-50%] sm:rounded-lg">
+        <DialogContent className="bottom-0 top-auto flex max-h-[min(92vh,640px)] w-[calc(100%-1rem)] translate-y-0 flex-col gap-0 overflow-hidden rounded-b-none rounded-t-2xl p-0 pb-6 sm:bottom-auto sm:top-[50%] sm:w-full sm:max-w-md sm:translate-y-[-50%] sm:rounded-lg">
           <DialogHeader className="shrink-0 space-y-1.5 px-6 pb-2 pr-12 pt-6 text-left">
             <DialogTitle>{editing ? 'Editar ganador' : 'Agregar ganador'}</DialogTitle>
             <DialogDescription>
@@ -367,7 +367,7 @@ export default function RaffleWinnersPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pt-2">
             {editing ? null : (
               <div className="space-y-2">
                 <Label htmlFor="winner-place">Lugar</Label>
@@ -417,7 +417,13 @@ export default function RaffleWinnersPage() {
                 </Button>
               </div>
             ) : (
-              <Tabs value={method} onValueChange={(value) => setMethod(value as 'random' | 'manual')}>
+              <Tabs
+                value={method}
+                onValueChange={(value) => {
+                  setMethod(value as 'random' | 'manual')
+                  setFormError(null)
+                }}
+              >
                 <TabsList className="grid h-10 w-full grid-cols-2">
                   <TabsTrigger value="random">Al azar</TabsTrigger>
                   <TabsTrigger value="manual">Elegir boleto</TabsTrigger>
