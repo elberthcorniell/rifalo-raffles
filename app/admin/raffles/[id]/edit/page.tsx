@@ -306,7 +306,12 @@ export default function EditRafflePage() {
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           Rifas
         </Link>
-        <h1 className="text-2xl font-bold text-[#0B2447]">Editar rifa</h1>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <h1 className="text-2xl font-bold text-[#0B2447]">Editar rifa</h1>
+          <Button variant="outline" size="sm" className="self-start sm:self-auto" asChild>
+            <Link href={`/admin/raffles/${id}/ganadores`}>Ganadores</Link>
+          </Button>
+        </div>
         <p className="mt-1 text-sm text-muted-foreground">
           Disponibles: {available.toLocaleString('es-DO')} · Tomados:{' '}
           {counts.taken.toLocaleString('es-DO')} · Total: {(parseInt(form.total, 10) || 0).toLocaleString('es-DO')}

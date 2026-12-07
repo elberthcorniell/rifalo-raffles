@@ -120,6 +120,9 @@ export default function AdminRafflesPage() {
               )}
               <div className="flex flex-col gap-2">
                 <Button variant="outline" size="sm" className="w-full" asChild>
+                  <Link href={`/admin/raffles/${r.id}/ganadores`}>Ganadores</Link>
+                </Button>
+                <Button variant="outline" size="sm" className="w-full" asChild>
                   <Link href={`/admin/raffles/${r.id}/edit`}>Editar</Link>
                 </Button>
                 {r.status === 'active' &&
@@ -229,7 +232,10 @@ export default function AdminRafflesPage() {
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex flex-col items-end gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button variant="ghost" size="sm" className="px-2" asChild>
+                      <Link href={`/admin/raffles/${r.id}/ganadores`}>Ganadores</Link>
+                    </Button>
                     <Button variant="outline" size="sm" asChild>
                       <Link href={`/admin/raffles/${r.id}/edit`}>Editar</Link>
                     </Button>

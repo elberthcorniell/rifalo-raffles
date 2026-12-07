@@ -4,7 +4,7 @@ import { Trophy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { StorefrontDocument } from '@/components/storefront/StorefrontDocument'
 import { getOrgFromHeaders } from '@/lib/tenant'
-import { formatWinnerDate, listPublishedWinners } from '@/lib/winners'
+import { formatWinnerDate, listPublishedWinners, type PublishedWinner } from '@/lib/winners'
 import { plainLegalText } from '@/lib/legal-markdown'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,6 +14,16 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `Ganadores | ${org.name}`,
     description: `Resultados publicados por ${org.name}.`,
   }
+}
+
+function groupWinners(winners: PublishedWinner[]) {
+  const groups: { title: string; items: PublishedWinner[] }[] = []
+  for (const winner of winners) {
+    const current = groups[groups.length - 1]
+    if (current && current.title === winner.raffleTitle) current.items.push(winner)
+    else groups.push({ title: winner.raffleTitle, items: [winner] })
+  }
+  return groups
 }
 
 export default async function GanadoresPage() {
@@ -39,20 +49,30 @@ export default async function GanadoresPage() {
           </p>
         </Card>
       ) : (
-        <div className="space-y-4">
-          {winners.map((winner) => {
-            const announced = formatWinnerDate(winner.announcedAt)
-            return (
-              <Card key={winner.id} className="border-card-border bg-gradient-card p-5 md:p-6">
-                <p className="text-sm text-muted-foreground">{winner.raffleTitle}</p>
-                <p className="mt-1 text-lg font-semibold text-foreground">{winner.name}</p>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                  {winner.ticketLabel ? <span>Boleto {winner.ticketLabel}</span> : null}
-                  {announced ? <span>{announced}</span> : null}
-                </div>
-              </Card>
-            )
-          })}
+        <div className="space-y-10">
+          {groupWinners(winners).map((group) => (
+            <section key={group.title}>
+              <h2 className="text-lg font-semibold text-foreground">{group.title}</h2>
+              <div className="mt-3 space-y-3">
+                {group.items.map((winner) => {
+                  const announced = formatWinnerDate(winner.announcedAt)
+                  return (
+                    <Card key={winner.id} className="border-card-border bg-gradient-card p-5 md:p-6">
+                      <p className="text-base font-semibold text-foreground">{winner.place}º lugar</p>
+                      {winner.prize ? (
+                        <p className="mt-1 text-lg font-semibold text-foreground">{winner.prize}</p>
+                      ) : null}
+                      <p className="mt-2 text-base text-foreground">{winner.name}</p>
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                        {winner.ticketLabel ? <span>Boleto {winner.ticketLabel}</span> : null}
+                        {announced ? <span>{announced}</span> : null}
+                      </div>
+                    </Card>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </StorefrontDocument>
