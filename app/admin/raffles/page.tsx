@@ -109,9 +109,7 @@ export default function AdminRafflesPage() {
                 RD$ {r.ticketPrice.toLocaleString('es-DO')} · {r.soldTickets} / {r.totalTickets} · {r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}
               </p>
               {r.featured && <Badge variant="secondary">Destacada</Badge>}
-              {(r.verificationStatus === 'pending' ||
-                r.verificationStatus === 'verified' ||
-                r.verificationStatus === 'rejected') && (
+              {r.verificationStatus === 'verified' && (
                 <Badge
                   variant={r.verificationStatus === 'verified' ? 'default' : 'outline'}
                   className="gap-1"
@@ -119,9 +117,6 @@ export default function AdminRafflesPage() {
                   {r.verificationStatus === 'verified' && <ShieldCheck className="h-3 w-3" />}
                   {verificationLabel[r.verificationStatus]}
                 </Badge>
-              )}
-              {r.verificationStatus === 'rejected' && r.verificationNote && (
-                <p className="text-xs text-destructive">{r.verificationNote}</p>
               )}
               <div className="flex flex-col gap-2">
                 <Button variant="outline" size="sm" className="w-full" asChild>
@@ -218,7 +213,7 @@ export default function AdminRafflesPage() {
                 <TableCell>{r.timeLeft === 'Sin fecha' ? '-' : r.timeLeft}</TableCell>
                 <TableCell>
                   <div className="space-y-1">
-                    {r.verificationStatus === 'none' || !r.verificationStatus ? (
+                    {r.verificationStatus !== 'verified' ? (
                       <span className="text-xs text-muted-foreground">—</span>
                     ) : (
                       <Badge
@@ -230,11 +225,6 @@ export default function AdminRafflesPage() {
                         )}
                         {verificationLabel[r.verificationStatus]}
                       </Badge>
-                    )}
-                    {r.verificationStatus === 'rejected' && r.verificationNote && (
-                      <p className="text-xs text-destructive max-w-[12rem]">
-                        {r.verificationNote}
-                      </p>
                     )}
                   </div>
                 </TableCell>
