@@ -17,7 +17,7 @@ faq:
   - q: ¿Dónde explico para qué es el dinero?
     a: En la descripción de la rifa, que es lo que todos ven. Puedes repetirlo en el reglamento de tu sitio, pero casi nadie lo abre.
   - q: ¿Rifalo hace el sorteo?
-    a: No. El sorteo lo haces tú, con la forma que anuncies desde el principio. Hazlo en vivo para que tu gente lo vea.
+    a: Rifalo te da la herramienta para sortear desde tu panel. Tú decides cuándo y cómo, y lo anuncias desde el principio. Hazlo en vivo para que tu gente lo vea.
   - q: ¿Cuánto cuesta crear la rifa en Rifalo?
     a: Crear tu cuenta es gratis y no pide tarjeta.
 ctaTitle: "Organizador de rifa benéfica: que tu gente vea a dónde va su dinero."
@@ -110,7 +110,7 @@ Qué hacer: revisa cada comprobante contra tu banco y apruébalo a una hora fija
 
 ## Haz el sorteo en vivo y rinde cuentas
 
-Rifalo no hace el sorteo. El sorteo lo haces tú, con la forma que anunciaste desde el principio.
+Rifalo te da la herramienta para sortear desde tu panel. Tú decides cuándo y cómo, con la forma que anunciaste desde el principio, y la transmisión en vivo la haces tú. Solo entran boletos pagados, así que aprueba o rechaza los comprobantes antes de sortear. Los pendientes y los boletos de premio por referido no entran. Lo que registras sale al momento en la página Ganadores de tu sitio, con el nombre del comprador y el número del boleto. Al ganador le avisas tú.
 
 Qué hacer:
 - Haz el sorteo en vivo por Instagram o Facebook y guarda el video.

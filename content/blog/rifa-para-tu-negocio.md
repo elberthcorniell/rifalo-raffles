@@ -4,12 +4,13 @@ seoTitle: Rifa para tu negocio: cómo hacerla paso a paso
 h1: Cómo hacer una rifa para tu negocio sin perder clientes en WhatsApp
 metaDescription: Cómo hacer una rifa para tu negocio: para qué hacerla, qué premio escoger, cómo cobrar sin capturas en el chat y cómo anunciar al ganador.
 date: 2026-12-08
+updated: 2026-12-08
 published: true
 coverImage: /blog/rifa-para-tu-negocio/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:
   - q: ¿Rifalo hace el sorteo?
-    a: No. El sorteo lo haces tú, con la forma que anuncies.
+    a: Rifalo te da la herramienta para sortear desde tu panel. Tú decides cuándo y cómo, y la transmisión la haces tú.
   - q: ¿El dinero pasa por Rifalo?
     a: No. El cliente paga directo a tu cuenta y sube el comprobante. Las cuentas para recibir las transferencias las agregas tú en tu panel.
   - q: ¿Cómo sabe el cliente su número?
@@ -85,9 +86,9 @@ Cada comprobante te llega al panel. Lo revisas, lo apruebas y listo. No tienes q
 
 Qué hacer: separa un momento fijo del día para aprobar. Más sobre esto en [cómo revisar y aprobar los comprobantes de tu rifa](/blog/como-verificar-comprobantes-de-transferencia-rifa).
 
-## El sorteo lo haces tú
+## Tú decides cómo se hace el sorteo
 
-Rifalo no hace el sorteo. Tú decides cómo escoger al ganador, y lo dices desde el principio. Muchos negocios lo hacen en vivo, en el local o en Instagram.
+Rifalo te da la herramienta para sortear desde tu panel, o puedes anotar el ganador que saques con tu propio método. Solo entran boletos pagados, así que aprueba o rechaza los comprobantes antes de sortear. Los pendientes y los boletos de premio por referido no entran. Lo que registras sale al momento en la página Ganadores de tu sitio, con el nombre del comprador y el número del boleto. Al ganador le avisas tú. Tú decides cómo, y lo dices desde el principio. Muchos negocios lo hacen en vivo, en el local o en Instagram.
 
 Qué hacer: anuncia el ganador en tus redes y tómale foto recibiendo el premio en tu negocio.
 

@@ -4,6 +4,7 @@ seoTitle: Cómo hacer una rifa online paso a paso en RD
 h1: Cómo hacer una rifa online paso a paso, desde el premio hasta el sorteo
 metaDescription: Guía para organizar tu rifa online en República Dominicana: el premio, los boletos, la cuenta para cobrar, los comprobantes y el sorteo.
 date: 2026-11-25
+updated: 2026-12-08
 published: true
 coverImage: /blog/como-hacer-una-rifa-online/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
@@ -14,8 +15,8 @@ faq:
     a: Te transfieren directo a tu cuenta y suben el comprobante en tu rifa. Tú lo apruebas desde tu panel.
   - q: ¿Cuántos boletos puede comprar una persona?
     a: En una sola compra, hasta el 10% del total de boletos de la rifa.
-  - q: ¿Quién escoge al ganador?
-    a: Tú, con el método que tú decidas. Rifalo no hace el sorteo.
+  - q: ¿Quién elige el ganador?
+    a: Tú decides cómo. Puedes sortear desde tu panel de Rifalo o anotar el número que saques con tu método. La transmisión en vivo la haces tú.
 ctaTitle: Tu rifa online puede estar publicada hoy.
 ctaText: Crea tu cuenta en Rifalo, arma tu rifa con tu nombre y tus paquetes, y comparte tu link. Tus compradores suben el comprobante y tú lo apruebas en un solo lugar.
 ctaButton: Crear mi cuenta gratis
@@ -96,9 +97,9 @@ Una rifa no se vende por estar publicada: hay que llevar gente al link. En los d
 
 Qué hacer: sigue la guía para [promocionar tu rifa por WhatsApp e Instagram](/blog/como-promocionar-una-rifa-por-whatsapp-e-instagram) y comparte a la hora en que tu gente mira, según [la mejor hora y día para vender boletos](/blog/mejor-hora-y-dia-para-vender-boletos-de-rifa).
 
-## Paso 11: Haz el sorteo y publica el resultado
+## Paso 11: Tú decides cómo se escoge al ganador
 
-En Rifalo, el ganador lo escoges tú, con el método que tú decidas. Rifalo no hace el sorteo.
+Rifalo te da la herramienta para sortear. En Ganadores puedes tocar Sortear para que tu panel escoja un boleto pagado al momento, o anotar el número que saques con tu propio método. Tú decides cuándo y cómo, y la transmisión en vivo la haces tú. Solo entran boletos pagados, así que aprueba o rechaza los comprobantes antes de sortear. Los pendientes y los boletos de premio por referido no entran. Lo que registras sale al momento en la página Ganadores de tu sitio, con el nombre del comprador y el número del boleto. Al ganador le avisas tú.
 
 Qué hacer: haz el sorteo como lo dijiste al principio. Hazlo en vivo y publica el resultado y la entrega del premio.
 
