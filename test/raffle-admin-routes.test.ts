@@ -14,6 +14,23 @@ describe("raffle admin routes", () => {
     assert.equal((list.match(/\/admin\/raffles\/\$\{r\.id\}\/edit/g) || []).length, 2);
   });
 
+  it("hides finished and canceled raffles until the organizer changes the filter", () => {
+    assert.match(list, /type RaffleListFilter = 'open' \| 'ended' \| 'cancelled' \| 'all'/);
+    assert.match(list, /useState<RaffleListFilter>\('open'\)/);
+    assert.match(list, /raffle\.status !== 'ended' && raffle\.status !== 'cancelled'/);
+    assert.match(list, /<SelectItem value="open">Activas<\/SelectItem>/);
+    assert.match(list, /<SelectItem value="ended">Finalizadas<\/SelectItem>/);
+    assert.match(list, /<SelectItem value="cancelled">Canceladas<\/SelectItem>/);
+    assert.match(list, /<SelectItem value="all">Todas<\/SelectItem>/);
+    assert.match(list, /No tienes rifas activas/);
+    assert.match(list, /Ver finalizadas/);
+    assert.match(list, /Ver canceladas/);
+    assert.match(list, /Ver todas/);
+    assert.match(list, /fetch\('\/api\/admin\/raffles'\)/);
+    assert.equal(list.includes("/api/admin/raffles?"), false);
+    assert.equal((list.match(/visibleRaffles\.map/g) || []).length, 2);
+  });
+
   it("keeps create and edit on the existing raffle APIs", () => {
     assert.match(create, /fetch\('\/api\/admin\/raffles'/);
     assert.match(create, /method: 'POST'/);
