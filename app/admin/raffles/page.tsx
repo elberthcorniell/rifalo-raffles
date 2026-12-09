@@ -4,6 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   Table,
   TableBody,
@@ -30,11 +38,59 @@ const verificationLabel: Record<RaffleVerificationStatus, string> = {
   rejected: 'Rechazada',
 }
 
+type RaffleListFilter = 'open' | 'ended' | 'cancelled' | 'all'
+
+function RaffleListEmpty({
+  filter,
+  hasRaffles,
+  onFilter,
+}: {
+  filter: RaffleListFilter
+  hasRaffles: boolean
+  onFilter: (next: RaffleListFilter) => void
+}) {
+  if (!hasRaffles) {
+    return <>No hay rifas. Crea la primera.</>
+  }
+  if (filter === 'open') {
+    return (
+      <div className="space-y-3">
+        <p>No tienes rifas activas</p>
+        <p className="text-xs">Las finalizadas y canceladas están ocultas.</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => onFilter('ended')}>
+            Ver finalizadas
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => onFilter('cancelled')}>
+            Ver canceladas
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => onFilter('all')}>
+            Ver todas
+          </Button>
+        </div>
+      </div>
+    )
+  }
+  if (filter === 'ended') return <>No hay rifas finalizadas.</>
+  if (filter === 'cancelled') return <>No hay rifas canceladas.</>
+  return <>No hay rifas.</>
+}
+
 export default function AdminRafflesPage() {
   const { toast } = useToast()
   const [raffles, setRaffles] = useState<Raffle[]>([])
   const [loading, setLoading] = useState(true)
   const [requestingId, setRequestingId] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState<RaffleListFilter>('open')
+
+  const visibleRaffles = raffles.filter((raffle) => {
+    if (statusFilter === 'all') return true
+    if (statusFilter === 'ended') return raffle.status === 'ended'
+    if (statusFilter === 'cancelled') return raffle.status === 'cancelled'
+    return raffle.status !== 'ended' && raffle.status !== 'cancelled'
+  })
+  const hidesClosed =
+    statusFilter === 'open' && visibleRaffles.length > 0 && raffles.length > visibleRaffles.length
 
   const load = useCallback(async () => {
     const res = await fetch('/api/admin/raffles')
@@ -84,14 +140,43 @@ export default function AdminRafflesPage() {
         </Button>
       </div>
 
-      <div className="space-y-3 md:hidden">
-        {loading && <p className="text-sm text-muted-foreground">Cargando...</p>}
-        {!loading && raffles.length === 0 && (
-          <p className="rounded-lg border bg-white px-4 py-8 text-center text-sm text-muted-foreground">
-            No hay rifas. Crea la primera.
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Label htmlFor="raffle-status-filter" className="text-sm text-muted-foreground shrink-0">
+          Estado
+        </Label>
+        <Select
+          value={statusFilter}
+          onValueChange={(value) => setStatusFilter(value as RaffleListFilter)}
+        >
+          <SelectTrigger id="raffle-status-filter" className="w-full sm:w-52 bg-white">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="open">Activas</SelectItem>
+            <SelectItem value="ended">Finalizadas</SelectItem>
+            <SelectItem value="cancelled">Canceladas</SelectItem>
+            <SelectItem value="all">Todas</SelectItem>
+          </SelectContent>
+        </Select>
+        {hidesClosed && (
+          <p className="text-sm text-muted-foreground">
+            Las finalizadas y canceladas están ocultas.
           </p>
         )}
-        {raffles.map((r) => (
+      </div>
+
+      <div className="space-y-3 md:hidden">
+        {loading && <p className="text-sm text-muted-foreground">Cargando...</p>}
+        {!loading && visibleRaffles.length === 0 && (
+          <div className="rounded-lg border bg-white px-4 py-8 text-center text-sm text-muted-foreground">
+            <RaffleListEmpty
+              filter={statusFilter}
+              hasRaffles={raffles.length > 0}
+              onFilter={setStatusFilter}
+            />
+          </div>
+        )}
+        {visibleRaffles.map((r) => (
           <article key={r.id} className="rounded-lg border bg-white p-4 flex gap-3">
             <img
               src={r.image || '/placeholder.svg'}
@@ -169,14 +254,18 @@ export default function AdminRafflesPage() {
                 </TableCell>
               </TableRow>
             )}
-            {!loading && raffles.length === 0 && (
+            {!loading && visibleRaffles.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                  No hay rifas. Crea la primera.
+                  <RaffleListEmpty
+                    filter={statusFilter}
+                    hasRaffles={raffles.length > 0}
+                    onFilter={setStatusFilter}
+                  />
                 </TableCell>
               </TableRow>
             )}
-            {raffles.map((r) => (
+            {visibleRaffles.map((r) => (
               <TableRow key={r.id}>
                 <TableCell>
                   <img
