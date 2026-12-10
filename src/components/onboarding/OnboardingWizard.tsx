@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,11 +23,12 @@ import {
   Moon,
   Sun,
   Pipette,
-  MessageCircle,
 } from 'lucide-react'
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
+import { PublishShareStep } from '@/components/onboarding/PublishShareStep'
 import { useOrg } from '@/components/OrgBrandProvider'
 import { getTenantUrl } from '@/lib/constants'
+import { rafflePublicUrl } from '@/lib/raffle-share'
 import {
   DEFAULT_ORG_THEME,
   DEFAULT_PRIMARY_COLOR,
@@ -73,6 +74,8 @@ export function OnboardingWizard() {
   const [saving, setSaving] = useState(false)
 
   const [slug, setSlug] = useState('')
+  const [orgId, setOrgId] = useState('')
+  const [customDomain, setCustomDomain] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [logoPath, setLogoPath] = useState<string | null>(null)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
@@ -118,6 +121,8 @@ export function OnboardingWizard() {
         if (cancelled) return
 
         setSlug(o.slug)
+        setOrgId(o.id)
+        setCustomDomain(o.custom_domain || null)
         setName(o.name || '')
         setLogoPath(o.logo_path)
         setLogoPreview(brand?.logo && !brand.logo.endsWith('/logo.jpg') ? brand.logo : null)
@@ -146,7 +151,9 @@ export function OnboardingWizard() {
   }, [router])
 
   const siteUrl = slug ? getTenantUrl(slug) : ''
-  const raffleUrl = createdRaffle ? getTenantUrl(slug, `/raffles/${createdRaffle.id}`) : siteUrl
+  const raffleUrl = createdRaffle
+    ? rafflePublicUrl({ slug, raffleId: createdRaffle.id, customDomain })
+    : siteUrl
   const ticketCount = Math.max(1, parseInt(rangeEnd, 10) || 0)
   const priceNum = parseFloat(ticketPrice)
 
@@ -335,12 +342,6 @@ export function OnboardingWizard() {
       setError('No se pudo copiar')
     }
   }
-
-  const whatsappHref = useMemo(() => {
-    const title = createdRaffle?.title || name
-    const text = `¡Participa en ${title}! ${raffleUrl}`
-    return `https://wa.me/?text=${encodeURIComponent(text)}`
-  }, [createdRaffle?.title, name, raffleUrl])
 
   if (bootLoading) {
     return (
@@ -740,12 +741,14 @@ export function OnboardingWizard() {
 
       {step === 5 && (
         <Card className="p-6 sm:p-8 space-y-6">
-          <div className="text-center space-y-2">
+          <div className="space-y-4">
             <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
-            <h1 className="text-2xl font-bold text-[#111111]">¡Tu rifa ya está en línea!</h1>
-            <p className="text-sm text-muted-foreground">
-              Comparte el link para empezar a vender boletos.
-            </p>
+            <PublishShareStep
+              prize={createdRaffle?.title || name}
+              raffleUrl={raffleUrl}
+              raffleId={createdRaffle?.id || ''}
+              orgId={orgId}
+            />
           </div>
 
           <ShareRow
@@ -761,20 +764,12 @@ export function OnboardingWizard() {
             onCopy={() => copy('site', siteUrl)}
           />
 
-          <div className="grid sm:grid-cols-2 gap-2">
-            <Button asChild className="bg-[#25D366] hover:bg-[#1ebe5d]">
-              <a href={whatsappHref} target="_blank" rel="noreferrer">
-                <MessageCircle className="h-4 w-4 mr-2" />
-                WhatsApp
-              </a>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={raffleUrl} target="_blank" rel="noreferrer">
-                Ver rifa
-                <ExternalLink className="h-4 w-4 ml-2" />
-              </a>
-            </Button>
-          </div>
+          <Button variant="outline" asChild className="w-full">
+            <a href={raffleUrl} target="_blank" rel="noreferrer">
+              Ver rifa
+              <ExternalLink className="h-4 w-4 ml-2" />
+            </a>
+          </Button>
           <Button
             className="w-full bg-[#FFD000] text-black hover:bg-[#F0C400]"
             onClick={() => {

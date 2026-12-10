@@ -25,17 +25,25 @@ export function renderSimpleEmail(input: {
   preheader: string
   heading: string
   paragraphs: string[]
+  /** Defaults to "Hola,". Pass null when the body already greets the reader. */
+  salutation?: string | null
   noteLabel?: string
   note?: string | null
   actionHref?: string | null
   actionLabel?: string
+  footerHref?: string | null
+  footerLabel?: string | null
 }): SimpleEmailContent {
   const subject = cleanLine(input.subject, 120) || 'Rifalo'
   const paragraphs = input.paragraphs.map((paragraph) => cleanLine(paragraph, 500)).filter(Boolean)
+  const salutation =
+    input.salutation === undefined ? 'Hola,' : cleanLine(input.salutation, 80) || null
   const note = cleanLine(input.note, 500)
   const noteLabel = cleanLine(input.noteLabel, 40)
   const actionLabel = cleanLine(input.actionLabel, 40)
   const actionHref = isHttpUrl(input.actionHref)
+  const footerLabel = cleanLine(input.footerLabel, 40)
+  const footerHref = isHttpUrl(input.footerHref)
 
   return {
     subject,
@@ -43,35 +51,47 @@ export function renderSimpleEmail(input: {
       subject,
       preheader: cleanLine(input.preheader, 140),
       heading: cleanLine(input.heading, 120) || subject,
+      salutation,
       paragraphs,
       noteLabel: note && noteLabel ? noteLabel : null,
       note,
       actionHref,
       actionLabel: actionHref && actionLabel ? actionLabel : null,
+      footerHref: footerHref && footerLabel ? footerHref : null,
+      footerLabel: footerHref && footerLabel ? footerLabel : null,
     }),
     text: renderText({
       subject,
+      salutation,
       paragraphs,
       noteLabel: note && noteLabel ? noteLabel : null,
       note,
       actionHref,
       actionLabel: actionHref && actionLabel ? actionLabel : null,
+      footerHref: footerHref && footerLabel ? footerHref : null,
+      footerLabel: footerHref && footerLabel ? footerLabel : null,
     }),
   }
 }
 
 function renderText(input: {
   subject: string
+  salutation: string | null
   paragraphs: string[]
   noteLabel: string | null
   note: string | null
   actionHref: string | null
   actionLabel: string | null
+  footerHref: string | null
+  footerLabel: string | null
 }): string {
-  const lines = [input.subject, '', 'Hola,']
+  const lines = [input.subject, '']
+  if (input.salutation) lines.push(input.salutation)
+  else lines.pop()
   for (const paragraph of input.paragraphs) lines.push('', paragraph)
   if (input.note && input.noteLabel) lines.push('', `${input.noteLabel}: ${input.note}`)
   if (input.actionHref && input.actionLabel) lines.push('', `${input.actionLabel}: ${input.actionHref}`)
+  if (input.footerHref && input.footerLabel) lines.push('', `${input.footerLabel}: ${input.footerHref}`)
   lines.push('', 'Rifalo')
   return lines.join('\n')
 }
@@ -80,11 +100,14 @@ function renderHtml(input: {
   subject: string
   preheader: string
   heading: string
+  salutation: string | null
   paragraphs: string[]
   noteLabel: string | null
   note: string | null
   actionHref: string | null
   actionLabel: string | null
+  footerHref: string | null
+  footerLabel: string | null
 }): string {
   const body = input.paragraphs
     .map(
@@ -115,6 +138,13 @@ function renderHtml(input: {
               </td>
             </tr>`
       : ''
+  const hello = input.salutation
+    ? `<p style="margin:0; font-size:16px; line-height:1.55; color:#0B2447;">${escapeHtml(input.salutation)}</p>`
+    : ''
+  const footer =
+    input.footerHref && input.footerLabel
+      ? `<p style="margin:16px 0 0; font-size:13px; line-height:1.5; color:#64748b;"><a href="${escapeHtml(input.footerHref)}" style="color:#64748b;">${escapeHtml(input.footerLabel)}</a></p>`
+      : ''
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -137,7 +167,7 @@ function renderHtml(input: {
             <tr>
               <td style="padding:28px 24px 8px;">
                 <h1 style="margin:0 0 12px; font-size:24px; line-height:1.3; color:#0B2447;">${escapeHtml(input.heading)}</h1>
-                <p style="margin:0; font-size:16px; line-height:1.55; color:#0B2447;">Hola,</p>
+                ${hello}
                 ${body}
               </td>
             </tr>
@@ -145,6 +175,7 @@ function renderHtml(input: {
             ${action}
             <tr>
               <td style="padding:8px 24px 28px;">
+                ${footer}
                 <p style="margin:16px 0 0; font-size:13px; line-height:1.5; color:#64748b;">Rifalo</p>
               </td>
             </tr>
