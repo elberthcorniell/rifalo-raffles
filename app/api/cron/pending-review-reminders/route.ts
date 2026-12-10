@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { runOrganizerActivation } from '@/lib/activation-run'
 import { cronAuthorized } from '@/lib/emails/cron-auth'
+import { runLowVisitsReminderCron } from '@/lib/emails/low-visits-reminder-run'
 import { runReviewReminderCron } from '@/lib/emails/review-reminder-run'
 import { createAdminClient, hasSupabaseConfig } from '@/lib/supabase/admin'
 
@@ -8,8 +9,8 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 /**
- * Reminds raffle owners while purchases are waiting for review.
- * Vercel Cron calls GET with Authorization: Bearer CRON_SECRET.
+ * Daily cron: pending-review reminders, organizer activation, and the
+ * 24h low-visits reminder. Vercel Cron calls GET with Authorization: Bearer CRON_SECRET.
  */
 export async function GET(request: Request) {
   if (!cronAuthorized(request.headers.get('authorization'), process.env.CRON_SECRET)) {
@@ -36,7 +37,19 @@ export async function GET(request: Request) {
       console.error('Organizer activation failed', message.slice(0, 200))
       activation = { ok: false, skipped: 'failed', sent: 0 }
     }
-    return NextResponse.json({ ...result, activation })
+    let lowVisits: { ok: boolean; skipped?: string; examined?: number; sent: number } = {
+      ok: true,
+      skipped: 'disabled',
+      sent: 0,
+    }
+    try {
+      lowVisits = await runLowVisitsReminderCron(admin)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'failed'
+      console.error('Low-visits reminder failed', message.slice(0, 200))
+      lowVisits = { ok: false, skipped: 'failed', sent: 0 }
+    }
+    return NextResponse.json({ ...result, activation, lowVisits })
   } catch (err) {
     console.error('Pending review reminders failed', err)
     return NextResponse.json({ ok: false, error: 'failed' }, { status: 500 })

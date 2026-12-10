@@ -30,9 +30,9 @@ import {
   Moon,
   Sun,
   Pipette,
-  MessageCircle,
 } from 'lucide-react'
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
+import { PublishShareStep } from '@/components/onboarding/PublishShareStep'
 import {
   DEFAULT_ORG_THEME,
   DEFAULT_PRIMARY_COLOR,
@@ -73,6 +73,8 @@ type Published = {
   adminUrl: string
   siteUrl: string
   raffleUrl: string
+  raffleId: string
+  orgId: string
   raffleTitle: string
 }
 
@@ -321,12 +323,6 @@ export function CreateRaffleWizard() {
       setError('No se pudo copiar')
     }
   }
-
-  const whatsappHref = useMemo(() => {
-    if (!published) return ''
-    const text = `¡Participa en ${published.raffleTitle}! ${published.raffleUrl}`
-    return `https://wa.me/?text=${encodeURIComponent(text)}`
-  }, [published])
 
   if (bootLoading) {
     return (
@@ -824,12 +820,14 @@ export function CreateRaffleWizard() {
 
       {step === 6 && published && (
         <Card className="p-6 sm:p-8 space-y-6">
-          <div className="text-center space-y-2">
+          <div className="space-y-4">
             <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
-            <h1 className="text-2xl font-bold text-[#111111]">¡Tu rifa ya está en línea!</h1>
-            <p className="text-sm text-muted-foreground">
-              Comparte el link para empezar a vender boletos.
-            </p>
+            <PublishShareStep
+              prize={published.raffleTitle}
+              raffleUrl={published.raffleUrl}
+              raffleId={published.raffleId}
+              orgId={published.orgId}
+            />
           </div>
           <ShareRow
             label="Enlace de tu rifa"
@@ -843,20 +841,12 @@ export function CreateRaffleWizard() {
             copied={copied === 'site'}
             onCopy={() => copy('site', published.siteUrl)}
           />
-          <div className="grid sm:grid-cols-2 gap-2">
-            <Button asChild className="bg-[#25D366] hover:bg-[#1ebe5d]">
-              <a href={whatsappHref} target="_blank" rel="noreferrer">
-                <MessageCircle className="h-4 w-4 mr-2" />
-                WhatsApp
-              </a>
-            </Button>
-            <Button variant="outline" asChild>
-              <a href={published.raffleUrl} target="_blank" rel="noreferrer">
-                Ver rifa
-                <ExternalLink className="h-4 w-4 ml-2" />
-              </a>
-            </Button>
-          </div>
+          <Button variant="outline" asChild className="w-full">
+            <a href={published.raffleUrl} target="_blank" rel="noreferrer">
+              Ver rifa
+              <ExternalLink className="h-4 w-4 ml-2" />
+            </a>
+          </Button>
           <Button
             className="w-full bg-[#FFD000] text-black hover:bg-[#F0C400]"
             onClick={() => {

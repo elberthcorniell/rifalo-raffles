@@ -59,6 +59,7 @@ function setupPayload(org: Organization, raffle: { id: string; title: string }) 
     siteUrl: getTenantUrl(org.slug),
     raffleUrl: getTenantUrl(org.slug, `/raffles/${raffle.id}`),
     raffleId: raffle.id,
+    orgId: org.id,
     raffleTitle: raffle.title,
   }
 }
