@@ -94,6 +94,8 @@ interface PurchaseDialogProps {
    * (`listPublicBlessedNumbers`, empty unless the org has a paid plan).
    */
   blessedNumbers?: BlessedNumber[];
+  /** Package quantity to select when the dialog opens, when that package is available. */
+  initialQuantity?: number | null;
   /** Override tenant `/api/accounts` (e.g. platform verified checkout). */
   accountsUrl?: string;
   /** Override tenant `/api/purchases/voucher`. */
@@ -187,6 +189,7 @@ export default function PurchaseDialog({
   bundles = [],
   raffleTitle,
   blessedNumbers,
+  initialQuantity = null,
   accountsUrl = "/api/accounts",
   purchaseUrl = "/api/purchases/voucher",
   checkoutFieldsOverride,
@@ -333,10 +336,13 @@ export default function PurchaseDialog({
 
   useEffect(() => {
     if (!open) return;
-    const first = bundles.find(
-      (bundle) =>
-        bundle.quantity >= quantityFloor && bundle.quantity <= quantityCeiling,
-    );
+    const eligible = (bundle: TicketBundle) =>
+      bundle.quantity >= quantityFloor && bundle.quantity <= quantityCeiling;
+    const requested =
+      typeof initialQuantity === "number"
+        ? bundles.find((bundle) => bundle.quantity === initialQuantity && eligible(bundle))
+        : undefined;
+    const first = requested ?? bundles.find(eligible);
     setCustomQuantity(!first);
     setValue(
       "ticketQuantity",
@@ -344,7 +350,7 @@ export default function PurchaseDialog({
     );
     fetchAccounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh accounts when dialog opens for this raffle
-  }, [open, quantityFloor, quantityCeiling, raffleId, accountsUrl]);
+  }, [open, quantityFloor, quantityCeiling, raffleId, accountsUrl, initialQuantity]);
 
   const fetchAccounts = async () => {
     setIsLoadingAccounts(true);

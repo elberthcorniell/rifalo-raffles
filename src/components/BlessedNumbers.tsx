@@ -166,11 +166,14 @@ export function BlessedNumbers({
   numbers,
   className,
   layout = 'grid',
+  onSelect,
 }: {
   numbers: BlessedNumber[] | undefined
   className?: string
   /** `strip` is the purchase dialog: label, then one scrolling row of small tickets. */
   layout?: 'grid' | 'strip'
+  /** When set, each ticket in the grid opens the purchase flow. */
+  onSelect?: (number: BlessedNumber) => void
 }) {
   const brand = useOrgBrand()
   if (!numbers || numbers.length === 0) return null
@@ -221,8 +224,8 @@ export function BlessedNumbers({
         </p>
       </div>
       <ul className="grid grid-cols-3 gap-x-2.5 gap-y-3.5 md:grid-cols-4">
-        {numbers.map((number) => (
-          <li key={number.id} className="min-w-0">
+        {numbers.map((number) => {
+          const ticket = (
             <BlessedTicket
               number={number}
               primary={brand.primaryColor}
@@ -232,8 +235,23 @@ export function BlessedNumbers({
               compact={compact}
               holeClassName="bg-background"
             />
-          </li>
-        ))}
+          )
+          return (
+            <li key={number.id} className="min-w-0">
+              {onSelect ? (
+                <button
+                  type="button"
+                  onClick={() => onSelect(number)}
+                  className="w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {ticket}
+                </button>
+              ) : (
+                ticket
+              )}
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

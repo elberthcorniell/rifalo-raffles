@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, Ticket, Star, ArrowLeft } from "lucide-react";
 import { BlessedNumbers } from "@/components/BlessedNumbers";
 import { useToast } from "@/hooks/use-toast";
+import { maxTicketsPerPurchase } from "@/lib/ticket-bundles";
 import { getImageSrc } from "@/lib/utils";
 import { Raffle } from "@/types/raffle";
 import posthog from "posthog-js";
@@ -28,6 +29,7 @@ export default function RaffleDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isPurchaseDialogOpen, setIsPurchaseDialogOpen] = useState(false);
+  const [purchaseQuantity, setPurchaseQuantity] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchRaffle = async () => {
@@ -75,14 +77,16 @@ export default function RaffleDetailPage() {
     });
   }, [metaRaffleId, metaTicketPrice]);
 
-  const handleParticipate = () => {
+  const openPurchase = (quantity?: number) => {
     if (raffle) {
       posthog.capture("raffle_purchase_started", {
         raffle_id: raffle.id,
         ticket_price: raffle.ticketPrice,
         available_tickets: raffle.totalTickets - raffle.soldTickets,
+        ...(quantity ? { ticket_quantity: quantity } : {}),
       });
     }
+    setPurchaseQuantity(quantity ?? null);
     setIsPurchaseDialogOpen(true);
   };
 
@@ -119,7 +123,7 @@ export default function RaffleDetailPage() {
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-5/6" />
             </div>
-            <Skeleton className="hidden h-64 w-full md:block" />
+            <Skeleton className="aspect-[4/3] w-full rounded-lg lg:aspect-square" />
           </div>
         ) : error ? (
           <div className="text-center py-12">
@@ -129,144 +133,13 @@ export default function RaffleDetailPage() {
             </Button>
           </div>
         ) : raffle ? (
-          <div className="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
-            <div className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-lg bg-muted lg:col-start-1 lg:row-start-1 lg:aspect-square">
-              <img
-                src={getImageSrc(raffle.image)}
-                alt={raffle.title}
-                className="h-full w-full object-cover"
-                onError={(e) => {
-                  const target = e.target as HTMLImageElement;
-                  if (target.src !== "/placeholder.svg") {
-                    target.src = "/placeholder.svg";
-                  }
-                }}
-              />
-              {raffle.featured && (
-                <div className="absolute top-4 left-4 z-10">
-                  <Badge className="bg-secondary text-secondary-foreground font-semibold">
-                    <Star className="w-3 h-3 mr-1 fill-current" />
-                    Destacada
-                  </Badge>
-                </div>
-              )}
-            </div>
-
-            <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-2">
-              <div>
-                <h1 className="text-4xl font-bold text-gradient-primary mb-4">
-                  {raffle.title}
-                </h1>
-                <p className="text-muted-foreground text-lg leading-relaxed">
-                  {raffle.description}
-                </p>
-              </div>
-
-              <Card className="p-6 bg-gradient-card border-card-border">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Ticket className="w-5 h-5 text-primary" />
-                      <span className="text-sm text-muted-foreground">Precio por boleto</span>
-                    </div>
-                    <span className="font-bold text-2xl text-primary">
-                      RD${raffle.ticketPrice.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-5 h-5 text-warning" />
-                      <span className="text-sm text-muted-foreground">Tiempo restante</span>
-                    </div>
-                    <span className="text-warning font-bold text-xl">
-                      {raffle.timeLeft === "Sin fecha" ? "-" : raffle.timeLeft}
-                    </span>
-                  </div>
-                </div>
-              </Card>
-            </div>
-
-            <div className="hidden md:block lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:self-start lg:sticky lg:top-24">
-              <Card className="p-6 bg-gradient-card border-card-border">
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-2xl font-bold text-foreground mb-2">
-                      Participa Ahora
-                    </h2>
-                    <p className="text-muted-foreground">
-                      Compra tus boletos y aumenta tus posibilidades de ganar
-                    </p>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center p-4 bg-background rounded-lg">
-                      <span className="text-muted-foreground">Precio por boleto</span>
-                      <span className="font-bold text-xl text-foreground">
-                        RD${raffle.ticketPrice.toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  <PurchaseButton
-                    onClick={handleParticipate}
-                    raffleId={raffle.id}
-                    ticketPrice={raffle.ticketPrice}
-                    quantity={raffle.minTickets}
-                  />
-
-                  <div className="pt-4 border-t border-card-border">
-                    <div className="space-y-2 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-2">
-                        <span>✓</span>
-                        <span>Sorteo Transparente</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span>✓</span>
-                        <span>Envío Gratis</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span>✓</span>
-                        <span>Garantía Incluida</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </div>
-
-            <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-3">
-              <BlessedNumbers numbers={raffle.blessedNumbers} />
-
-              <Card className="p-6 bg-gradient-card border-card-border">
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-muted-foreground">
-                      Boletos vendidos
-                    </span>
-                    <span className="text-sm font-bold text-foreground">{progressLabel}</span>
-                  </div>
-                  <div className="relative">
-                    <Progress value={progressPercentage} className="h-4 progress-glow" />
-                    <div className="absolute top-0 left-1/4 w-0.5 h-4 bg-background"></div>
-                    <div className="absolute top-0 left-1/2 w-0.5 h-4 bg-background"></div>
-                    <div className="absolute top-0 left-3/4 w-0.5 h-4 bg-background"></div>
-                  </div>
-                  <div className="relative h-4 text-xs text-muted-foreground">
-                    <span className="absolute left-1/4 -translate-x-1/2">25%</span>
-                    <span className="absolute left-1/2 -translate-x-1/2">50%</span>
-                    <span className="absolute left-3/4 -translate-x-1/2">75%</span>
-                  </div>
-                </div>
-              </Card>
-
-              {raffle.referralEnabled && (
-                <ReferralShare
-                  raffleId={raffle.id}
-                  rewardTickets={raffle.referralRewardTickets || 1}
-                />
-              )}
-            </div>
-          </div>
+          <RaffleDetail
+            raffle={raffle}
+            progressLabel={progressLabel}
+            progressPercentage={progressPercentage}
+            remainingTickets={remainingTickets}
+            onPurchase={openPurchase}
+          />
         ) : null}
       </main>
 
@@ -283,7 +156,7 @@ export default function RaffleDetailPage() {
                   </p>
                 </div>
                 <PurchaseButton
-                  onClick={handleParticipate}
+                  onClick={() => openPurchase()}
                   raffleId={raffle.id}
                   ticketPrice={raffle.ticketPrice}
                   quantity={raffle.minTickets}
@@ -303,11 +176,208 @@ export default function RaffleDetailPage() {
             minTickets={raffle.minTickets}
             bundles={raffle.bundles}
             blessedNumbers={raffle.blessedNumbers}
+            initialQuantity={purchaseQuantity}
           />
         </>
       )}
 
       <Footer />
+    </div>
+  );
+}
+
+function RaffleDetail({
+  raffle,
+  progressLabel,
+  progressPercentage,
+  remainingTickets,
+  onPurchase,
+}: {
+  raffle: Raffle;
+  progressLabel: string;
+  progressPercentage: number;
+  remainingTickets: number;
+  onPurchase: (quantity?: number) => void;
+}) {
+  const quantityCeiling = Math.min(
+    Math.max(remainingTickets, 0),
+    maxTicketsPerPurchase(raffle.totalTickets),
+  );
+  const quantityFloor =
+    quantityCeiling > 0
+      ? Math.min(Math.max(raffle.minTickets, 1), quantityCeiling)
+      : Math.max(raffle.minTickets, 1);
+  const packages = (raffle.bundles ?? []).filter(
+    (bundle) => bundle.quantity >= quantityFloor && bundle.quantity <= quantityCeiling,
+  );
+  const hasBlessed = (raffle.blessedNumbers?.length ?? 0) > 0;
+
+  return (
+    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+      <div className="min-w-0 space-y-8">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted lg:aspect-square">
+          <img
+            src={getImageSrc(raffle.image)}
+            alt={raffle.title}
+            className="h-full w-full object-cover"
+            onError={(e) => {
+              const target = e.target as HTMLImageElement;
+              if (target.src !== "/placeholder.svg") {
+                target.src = "/placeholder.svg";
+              }
+            }}
+          />
+          {raffle.featured && (
+            <div className="absolute top-4 left-4 z-10">
+              <Badge className="bg-secondary text-secondary-foreground font-semibold">
+                <Star className="w-3 h-3 mr-1 fill-current" />
+                Destacada
+              </Badge>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <h1 className="mb-4 text-4xl font-bold text-gradient-primary">
+            {raffle.title}
+          </h1>
+          <p className="text-lg leading-relaxed text-muted-foreground">
+            {raffle.description}
+          </p>
+          {raffle.referralEnabled && (
+            <div className="mt-6">
+              <ReferralShare
+                raffleId={raffle.id}
+                rewardTickets={raffle.referralRewardTickets || 1}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="lg:sticky lg:top-24 lg:grid lg:grid-cols-1 lg:self-start">
+        <div className="hidden lg:col-start-1 lg:row-start-1 lg:block lg:aspect-square" aria-hidden />
+        <Card className="flex flex-col gap-6 border-card-border bg-gradient-card p-6 lg:col-start-1 lg:row-start-1 lg:h-full">
+          <div>
+            <h2 className="mb-2 text-2xl font-bold text-foreground">
+              Participa Ahora
+            </h2>
+            <p className="text-muted-foreground">
+              Compra tus boletos y aumenta tus posibilidades de ganar
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Ticket className="h-5 w-5 text-primary" />
+                <span className="text-sm text-muted-foreground">Precio por boleto</span>
+              </div>
+              <span className="text-2xl font-bold text-primary">
+                RD${raffle.ticketPrice.toLocaleString()}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Clock className="h-5 w-5 text-warning" />
+                <span className="text-sm text-muted-foreground">Tiempo restante</span>
+              </div>
+              <span className="text-xl font-bold text-warning">
+                {raffle.timeLeft === "Sin fecha" ? "-" : raffle.timeLeft}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-muted-foreground">
+                Boletos vendidos
+              </span>
+              <span className="text-sm font-bold text-foreground">{progressLabel}</span>
+            </div>
+            <div className="relative">
+              <Progress value={progressPercentage} className="h-4 progress-glow" />
+              <div className="absolute top-0 left-1/4 h-4 w-0.5 bg-background"></div>
+              <div className="absolute top-0 left-1/2 h-4 w-0.5 bg-background"></div>
+              <div className="absolute top-0 left-3/4 h-4 w-0.5 bg-background"></div>
+            </div>
+            <div className="relative h-4 text-xs text-muted-foreground">
+              <span className="absolute left-1/4 -translate-x-1/2">25%</span>
+              <span className="absolute left-1/2 -translate-x-1/2">50%</span>
+              <span className="absolute left-3/4 -translate-x-1/2">75%</span>
+            </div>
+          </div>
+
+          {packages.length > 0 && (
+            <div className="space-y-2 border-t border-card-border pt-6">
+              <p className="text-sm font-semibold text-foreground">Paquetes</p>
+              <div className="space-y-2">
+                {packages.map((bundle) => {
+                  const badge =
+                    bundle.badge === "best"
+                      ? "Mejor opción"
+                      : bundle.badge === "vip"
+                        ? "VIP"
+                        : null;
+                  const label = bundle.label?.trim() || `${bundle.quantity} boletos`;
+                  return (
+                    <button
+                      key={bundle.id}
+                      type="button"
+                      onClick={() => onPurchase(bundle.quantity)}
+                      className="flex w-full items-center justify-between gap-3 rounded-lg border border-card-border bg-background px-4 py-3 text-left transition-colors hover:border-primary/30"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-foreground">
+                          {label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {bundle.quantity} boletos{badge ? ` · ${badge}` : ""}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-bold text-foreground">
+                        RD${bundle.price.toLocaleString()}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {hasBlessed && (
+            <div className="border-t border-card-border pt-6">
+              <BlessedNumbers
+                numbers={raffle.blessedNumbers}
+                onSelect={() => onPurchase()}
+              />
+            </div>
+          )}
+
+          <div className="mt-auto space-y-6">
+            <PurchaseButton
+              onClick={() => onPurchase()}
+              raffleId={raffle.id}
+              ticketPrice={raffle.ticketPrice}
+              quantity={raffle.minTickets}
+            />
+            <div className="space-y-2 border-t border-card-border pt-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <span>✓</span>
+                <span>Sorteo Transparente</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>✓</span>
+                <span>Envío Gratis</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>✓</span>
+                <span>Garantía Incluida</span>
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
