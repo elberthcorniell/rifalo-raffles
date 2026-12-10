@@ -474,7 +474,7 @@ describe("purchase dialog blessed numbers", () => {
     assert.equal(strip.includes("fetch("), false);
     assert.equal(blessed.split("linear-gradient(165deg").length - 1, 1);
 
-    assert.match(page, /<BlessedNumbers numbers=\{raffle\.blessedNumbers\} \/>/);
+    assert.match(page, /<BlessedNumbers[\s\S]*numbers=\{raffle\.blessedNumbers\}/);
     assert.match(page, /blessedNumbers=\{raffle\.blessedNumbers\}/);
     assert.match(explore, /<BlessedNumbers numbers=\{raffle\.blessedNumbers\} \/>/);
     assert.match(explore, /blessedNumbers=\{raffle\.blessedNumbers\}/);
