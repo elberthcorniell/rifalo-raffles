@@ -1,5 +1,5 @@
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { PlanUpgradeScreen } from '@/components/admin/PlanUpgradeScreen'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -45,21 +45,7 @@ export default function RaffleBlessedNumberFields({
   }
 
   if (!enabled) {
-    return (
-      <div className="space-y-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
-        <div>
-          <h3 className="font-semibold">Números bendecidos</h3>
-          <p className="mt-1">
-            Premios al instante en números que tú eliges. Quien compre ese boleto se lo gana de una
-            vez: más razones para comprar hoy.
-          </p>
-          <p className="mt-1">Disponible en los planes Plus e Ilimitado.</p>
-        </div>
-        <Button asChild size="sm" className="bg-[#1976D2] hover:bg-[#1565C0]">
-          <Link href="/admin/billing">Mejorar plan</Link>
-        </Button>
-      </div>
-    )
+    return <PlanUpgradeScreen feature="Números bendecidos" plan="plus" heading="h2" />
   }
 
   const pad = spans ? padWidthForSpans(spans) : 4
