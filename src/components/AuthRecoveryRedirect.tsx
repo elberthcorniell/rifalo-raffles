@@ -1,17 +1,18 @@
 'use client'
 
 import { useEffect } from 'react'
+import { recoveryRedirectTarget } from '@/lib/password-reset'
 
-/** Password-reset and invite emails land on the site root with the session in the hash. */
+/** Password-reset and invite emails can land on the site root. Send them to the reset page. */
 export function AuthRecoveryRedirect() {
   useEffect(() => {
-    const hash = window.location.hash
-    if (!hash || window.location.pathname.startsWith('/auth/reset-password')) return
-
-    const type = new URLSearchParams(hash.replace(/^#/, '')).get('type')
-    if (type !== 'recovery' && type !== 'invite') return
-
-    window.location.replace(`/auth/reset-password${hash}`)
+    const target = recoveryRedirectTarget(
+      window.location.pathname,
+      window.location.search,
+      window.location.hash
+    )
+    if (!target) return
+    window.location.replace(target)
   }, [])
 
   return null

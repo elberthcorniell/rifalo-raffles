@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { getSessionHandoffUrl } from '@/lib/auth-handoff'
 import { authErrorMessage } from '@/lib/auth-errors'
+import { FORGOT_PASSWORD_PATH, PASSWORD_UPDATED_MESSAGE, isPasswordResetNotice } from '@/lib/password-reset'
 import { isSuperadminEmail, safeSuperadminNext } from '@/lib/superadmin'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +21,7 @@ function PlatformLoginForm() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const passwordUpdated = isPasswordResetNotice(searchParams.get('reset'))
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -99,6 +101,20 @@ function PlatformLoginForm() {
               autoComplete="current-password"
             />
           </div>
+          <div className="flex justify-end">
+            <Link
+              href={FORGOT_PASSWORD_PATH}
+              className="text-sm text-muted-foreground hover:text-black hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
+
+          {passwordUpdated && !error && (
+            <p className="text-sm text-green-800 bg-green-50 rounded-md px-3 py-2">
+              {PASSWORD_UPDATED_MESSAGE}
+            </p>
+          )}
 
           {error && (
             <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{error}</p>
