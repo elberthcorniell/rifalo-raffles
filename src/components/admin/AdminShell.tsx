@@ -17,7 +17,9 @@ import {
   Users,
   KeyRound,
   Scale,
+  Lock,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -25,15 +27,17 @@ import { useEffect, useState } from 'react'
 import { useOrgBrand } from '@/components/OrgBrandProvider'
 import { WhatsappHelpPrompt } from '@/components/admin/WhatsappHelpPrompt'
 import { rifaloSupportWhatsappUrl } from '@/config/support'
-import type { OrgPlan, TicketQuota } from '@/lib/billing'
+import { planIncludes, type TicketQuota } from '@/lib/billing'
+import { PLAN_LABEL } from '@/lib/plan-upgrade'
 
-const PLAN_LABEL: Record<OrgPlan, string> = {
-  free: 'Gratis',
-  plus: 'Plus',
-  unlimited: 'Ilimitado',
+type NavItem = {
+  href: string
+  label: string
+  icon: LucideIcon
+  requiredPlan?: 'plus' | 'unlimited'
 }
 
-const nav = [
+const nav: NavItem[] = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/raffles', label: 'Rifas', icon: Ticket },
   { href: '/admin/purchases', label: 'Compras', icon: ShoppingCart },
@@ -41,10 +45,10 @@ const nav = [
   { href: '/admin/testimonials', label: 'Testimonios', icon: MessageSquareQuote },
   { href: '/admin/legal', label: 'Legal', icon: Scale },
   { href: '/admin/billing', label: 'Facturación', icon: CreditCard },
-  { href: '/admin/team', label: 'Equipo', icon: Users },
+  { href: '/admin/team', label: 'Equipo', icon: Users, requiredPlan: 'unlimited' },
   { href: '/admin/settings', label: 'Sitio web', icon: Globe },
-  { href: '/admin/domain', label: 'Dominio', icon: Link2 },
-  { href: '/admin/ads', label: 'Anuncios', icon: Megaphone },
+  { href: '/admin/domain', label: 'Dominio', icon: Link2, requiredPlan: 'unlimited' },
+  { href: '/admin/ads', label: 'Anuncios', icon: Megaphone, requiredPlan: 'unlimited' },
   { href: '/admin/account', label: 'Cuenta', icon: KeyRound },
 ]
 
@@ -86,6 +90,8 @@ export function AdminShell({
   const isActive = (href: string) =>
     href === '/admin' ? pathname === '/admin' : pathname.startsWith(href)
 
+  const plan = quota?.plan ?? null
+
   return (
     <div className="min-h-screen bg-slate-50 flex">
       <aside
@@ -112,6 +118,10 @@ export function AdminShell({
           <div className="space-y-1">
             {nav.map((item) => {
               const Icon = item.icon
+              const locked =
+                item.requiredPlan != null &&
+                plan != null &&
+                !planIncludes(plan, item.requiredPlan)
               return (
                 <Link
                   key={item.href}
@@ -124,8 +134,17 @@ export function AdminShell({
                       : 'text-white/70 hover:bg-white/10 hover:text-white'
                   )}
                 >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 truncate">{item.label}</span>
+                  {locked && item.requiredPlan && (
+                    <span
+                      data-plan-lock={item.requiredPlan}
+                      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-medium text-white/75"
+                    >
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      {PLAN_LABEL[item.requiredPlan]}
+                    </span>
+                  )}
                 </Link>
               )
             })}

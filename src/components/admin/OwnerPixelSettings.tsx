@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { PlanUpgradeScreen } from '@/components/admin/PlanUpgradeScreen'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card } from '@/components/ui/card'
@@ -47,6 +47,7 @@ export function OwnerPixelSettings() {
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [enabled, setEnabled] = useState(false)
+  const [known, setKnown] = useState(false)
   const [pixelId, setPixelId] = useState('')
   const [hasToken, setHasToken] = useState(false)
   const [accessToken, setAccessToken] = useState('')
@@ -67,6 +68,7 @@ export function OwnerPixelSettings() {
         setEnabled(json.data.enabled === true)
         setPixelId(json.data.pixelId || '')
         setHasToken(json.data.hasToken === true)
+        setKnown(true)
       } catch {
         if (!cancelled) setError('No se pudo cargar el pixel')
       } finally {
@@ -138,18 +140,14 @@ export function OwnerPixelSettings() {
     )
   }
 
-  if (!enabled) {
+  if (!known) {
     return (
-      <Card className="p-6 space-y-2">
-        <h2 className="text-lg font-semibold text-[#0B2447]">{TITLE}</h2>
-        <p className="text-sm text-muted-foreground">
-          Disponible en el plan Ilimitado.{' '}
-          <Link href="/admin/billing" className="text-[#1976D2] hover:underline">
-            Mejorar plan
-          </Link>
-        </p>
-      </Card>
+      <p className="text-sm text-red-600">{error || 'No se pudo cargar el pixel'}</p>
     )
+  }
+
+  if (!enabled) {
+    return <PlanUpgradeScreen feature="Píxel de Meta" plan="unlimited" />
   }
 
   return (

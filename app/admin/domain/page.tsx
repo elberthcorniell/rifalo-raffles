@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card'
 import { Loader2 } from 'lucide-react'
 import { getRootDomain } from '@/lib/constants'
 import type { CustomDomainStatus, DomainDnsRecord } from '@/lib/custom-domain'
+import { PlanUpgradeScreen } from '@/components/admin/PlanUpgradeScreen'
 
 export default function AdminDomainPage() {
   const [loading, setLoading] = useState(true)
@@ -17,7 +18,7 @@ export default function AdminDomainPage() {
   const [success, setSuccess] = useState<string | null>(null)
   const [slug, setSlug] = useState('')
   const [customDomain, setCustomDomain] = useState('')
-  const [plan, setPlan] = useState<'free' | 'plus' | 'unlimited'>('free')
+  const [plan, setPlan] = useState<'free' | 'plus' | 'unlimited' | null>(null)
   const [domainStatus, setDomainStatus] = useState<CustomDomainStatus | null>(null)
   const [verifying, setVerifying] = useState(false)
 
@@ -113,6 +114,31 @@ export default function AdminDomainPage() {
     return (
       <div className="flex justify-center py-20">
         <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    )
+  }
+
+  if (plan == null) {
+    return (
+      <div className="max-w-3xl space-y-3">
+        <h1 className="text-2xl font-bold text-[#0B2447]">Dominio</h1>
+        <p className="text-sm text-red-600">{error || 'No se pudo cargar el dominio'}</p>
+      </div>
+    )
+  }
+
+  if (plan !== 'unlimited') {
+    return (
+      <div className="max-w-3xl space-y-6">
+        {slug ? (
+          <p className="text-sm text-muted-foreground">
+            Tu sitio sigue en{' '}
+            <span className="font-mono text-[#0B2447]">
+              {slug}.{getRootDomain()}
+            </span>
+          </p>
+        ) : null}
+        <PlanUpgradeScreen feature="Dominio propio" plan="unlimited" />
       </div>
     )
   }

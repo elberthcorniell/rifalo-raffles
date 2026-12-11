@@ -55,6 +55,17 @@ export function adminBillingUpgradePath(plan: PaidOrgPlan): string {
   return `/admin/billing?upgrade=${plan}`
 }
 
+const PLAN_RANK: Record<OrgPlan, number> = {
+  free: 0,
+  plus: 1,
+  unlimited: 2,
+}
+
+/** True when `plan` is the required plan or a higher one. Pass effectiveOrgPlan. */
+export function planIncludes(plan: OrgPlan, required: OrgPlan): boolean {
+  return PLAN_RANK[plan] >= PLAN_RANK[required]
+}
+
 export function planTicketLimit(plan: OrgPlan): number | null {
   return PLAN_LIMITS[plan]
 }

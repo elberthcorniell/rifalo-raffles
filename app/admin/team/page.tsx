@@ -1,13 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Loader2, UserPlus } from 'lucide-react'
-import type { OrgPlan } from '@/lib/constants'
+import { PlanUpgradeScreen } from '@/components/admin/PlanUpgradeScreen'
 
 interface Member {
   userId: string
@@ -17,9 +16,9 @@ interface Member {
 }
 
 export default function AdminTeamPage() {
-  const [plan, setPlan] = useState<OrgPlan>('free')
   const [members, setMembers] = useState<Member[]>([])
   const [canAdd, setCanAdd] = useState(false)
+  const [known, setKnown] = useState(false)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -36,9 +35,9 @@ export default function AdminTeamPage() {
         setError(json.error || 'No se pudo cargar el equipo')
         return
       }
-      setPlan(json.data.plan)
       setMembers(json.data.members || [])
       setCanAdd(!!json.data.canAddMembers)
+      setKnown(true)
     } catch {
       setError('Error de red')
     } finally {
@@ -98,25 +97,34 @@ export default function AdminTeamPage() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    )
+  }
+
+  if (!known) {
+    return (
+      <div className="max-w-3xl space-y-3">
+        <h1 className="text-2xl font-bold text-[#0B2447]">Equipo</h1>
+        <p className="text-sm text-red-600">{error || 'No se pudo cargar el equipo'}</p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold text-[#0B2447]">Equipo</h1>
-        <p className="text-muted-foreground">
-          Gestiona organizadores y administradores de tu organización.
-        </p>
-      </div>
-
-      {!canAdd && (
-        <Card className="p-5 border-amber-200 bg-amber-50 text-amber-900 text-sm space-y-3">
-          <p>
-            Tu plan <strong className="capitalize">{plan}</strong> permite un solo
-            organizador. El plan Ilimitado desbloquea varios admins.
+      {canAdd ? (
+        <div>
+          <h1 className="text-2xl font-bold text-[#0B2447]">Equipo</h1>
+          <p className="text-muted-foreground">
+            Gestiona organizadores y administradores de tu organización.
           </p>
-          <Button asChild className="bg-[#1976D2] hover:bg-[#1565C0]">
-            <Link href="/admin/billing">Ver planes</Link>
-          </Button>
-        </Card>
+        </div>
+      ) : (
+        <PlanUpgradeScreen feature="Varios organizadores" plan="unlimited" />
       )}
 
       {error && (
@@ -132,8 +140,8 @@ export default function AdminTeamPage() {
 
       <Card className="p-6 space-y-4">
         <h2 className="font-semibold text-[#0B2447]">Miembros</h2>
-        {loading ? (
-          <p className="text-sm text-muted-foreground">Cargando…</p>
+        {members.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Todavía no hay miembros.</p>
         ) : (
           <ul className="divide-y">
             {members.map((m) => (

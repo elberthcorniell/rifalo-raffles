@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import type { OrgPlan } from '@/lib/constants'
 import { ShareableRafflePoster } from '@/components/admin/ShareableRafflePoster'
+import { PlanUpgradeScreen } from '@/components/admin/PlanUpgradeScreen'
 
 interface Stats {
   pendingPurchases: number
@@ -187,6 +188,10 @@ export default function AdminDashboardPage() {
           )
         })}
       </div>
+
+      {!loading && series.length === 0 && quota && quota.plan !== 'unlimited' && (
+        <PlanUpgradeScreen feature="Boletos por día" plan="unlimited" heading="h2" />
+      )}
 
       {series.length > 0 && (
         <Card className="p-6 space-y-4">
