@@ -26,8 +26,10 @@ import {
 } from 'lucide-react'
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
 import { PublishShareStep } from '@/components/onboarding/PublishShareStep'
+import { PlanUpsellStep } from '@/components/onboarding/PlanUpsellStep'
 import { useOrg } from '@/components/OrgBrandProvider'
 import { getTenantUrl } from '@/lib/constants'
+import { adminBillingUpgradePath, shouldShowPlanUpsell, type PaidOrgPlan } from '@/lib/billing'
 import { rafflePublicUrl } from '@/lib/raffle-share'
 import {
   DEFAULT_ORG_THEME,
@@ -98,6 +100,9 @@ export function OnboardingWizard() {
   const [endDate, setEndDate] = useState('')
   const [raffleImage, setRaffleImage] = useState<File | null>(null)
   const [createdRaffle, setCreatedRaffle] = useState<RaffleSummary | null>(null)
+  const [offerUpgrade, setOfferUpgrade] = useState(false)
+  const [afterShare, setAfterShare] = useState<'share' | 'plans'>('share')
+  const [upgrading, setUpgrading] = useState<PaidOrgPlan | null>(null)
 
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -124,6 +129,7 @@ export function OnboardingWizard() {
         setOrgId(o.id)
         setCustomDomain(o.custom_domain || null)
         setName(o.name || '')
+        setOfferUpgrade(shouldShowPlanUpsell(o))
         setLogoPath(o.logo_path)
         setLogoPreview(brand?.logo && !brand.logo.endsWith('/logo.jpg') ? brand.logo : null)
         setPrimaryColor(o.primary_color || DEFAULT_PRIMARY_COLOR)
@@ -320,6 +326,7 @@ export function OnboardingWizard() {
       if (!json.success) throw new Error(json.error || 'Error al crear la rifa')
 
       setCreatedRaffle({ id: json.data.id, title: json.data.title })
+      setAfterShare('share')
 
       const done = await fetch('/api/admin/onboarding', { method: 'POST' })
       const doneJson = await done.json()
@@ -341,6 +348,16 @@ export function OnboardingWizard() {
     } catch {
       setError('No se pudo copiar')
     }
+  }
+
+  const goToPanel = () => {
+    window.location.href = '/admin'
+  }
+
+  const goUpgrade = (plan: PaidOrgPlan) => {
+    if (upgrading) return
+    setUpgrading(plan)
+    window.location.href = adminBillingUpgradePath(plan)
   }
 
   if (bootLoading) {
@@ -739,7 +756,7 @@ export function OnboardingWizard() {
         </Card>
       )}
 
-      {step === 5 && (
+      {step === 5 && afterShare === 'share' && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div className="space-y-4">
             <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
@@ -773,11 +790,22 @@ export function OnboardingWizard() {
           <Button
             className="w-full bg-[#FFD000] text-black hover:bg-[#F0C400]"
             onClick={() => {
-              window.location.href = '/admin'
+              if (offerUpgrade) {
+                setAfterShare('plans')
+                window.scrollTo(0, 0)
+                return
+              }
+              goToPanel()
             }}
           >
-            Ir al panel
+            {offerUpgrade ? 'Continuar' : 'Ir al panel'}
           </Button>
+        </Card>
+      )}
+
+      {step === 5 && afterShare === 'plans' && offerUpgrade && (
+        <Card className="p-6 sm:p-8">
+          <PlanUpsellStep upgrading={upgrading} onContinue={goToPanel} onUpgrade={goUpgrade} />
         </Card>
       )}
     </OnboardingShell>

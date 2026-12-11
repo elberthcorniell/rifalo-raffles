@@ -36,6 +36,25 @@ export function isPaidOrgPlan(plan: OrgPlan): boolean {
   return plan === 'plus' || plan === 'unlimited'
 }
 
+export type PaidOrgPlan = Exclude<OrgPlan, 'free'>
+
+export function parsePaidOrgPlan(value: unknown): PaidOrgPlan | null {
+  if (value === 'plus' || value === 'unlimited') return value
+  return null
+}
+
+/** Free orgs see the post-share plan screen. A paid plan_override hides it. */
+export function shouldShowPlanUpsell(org: {
+  plan?: unknown
+  plan_override?: unknown
+}): boolean {
+  return !isPaidOrgPlan(effectiveOrgPlan(org))
+}
+
+export function adminBillingUpgradePath(plan: PaidOrgPlan): string {
+  return `/admin/billing?upgrade=${plan}`
+}
+
 export function planTicketLimit(plan: OrgPlan): number | null {
   return PLAN_LIMITS[plan]
 }

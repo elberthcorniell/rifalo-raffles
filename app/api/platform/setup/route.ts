@@ -11,6 +11,7 @@ import {
 import { orgAdminPath } from '@/lib/onboarding'
 import { isHexColor, normalizeHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
+import { effectiveOrgPlan, parseOrgPlanOverride } from '@/lib/billing'
 import {
   DEFAULT_ORG_SITE_SECTIONS,
   DEFAULT_PRIMARY_COLOR,
@@ -61,6 +62,8 @@ function setupPayload(org: Organization, raffle: { id: string; title: string }) 
     raffleId: raffle.id,
     orgId: org.id,
     raffleTitle: raffle.title,
+    plan: effectiveOrgPlan(org),
+    planOverride: parseOrgPlanOverride(org.plan_override),
   }
 }
 

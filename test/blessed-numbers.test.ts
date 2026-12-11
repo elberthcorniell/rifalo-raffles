@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-const BLESSED_PLAN_BULLET =
-  "Números bendecidos: premia números especiales y vende más rápido";
 import { effectiveOrgPlan, isPaidOrgPlan } from "../src/lib/billing.ts";
+import { BLESSED_NUMBERS_FEATURE, PLAN_OFFERS } from "../src/lib/plan-offers.ts";
 import { replaceBlessedNumbers } from "../src/lib/blessed-numbers-store.ts";
 import {
   MAX_BLESSED_NUMBERS,
@@ -239,34 +238,20 @@ function migrationPaid(plan: string | null, planOverride: string | null): boolea
   return effective === "plus" || effective === "unlimited";
 }
 
-function slicePlan(source: string, start: string, end: string | null): string {
-  const from = source.indexOf(start);
-  assert.equal(from >= 0, true, start);
-  const rest = source.slice(from);
-  if (!end) return rest;
-  const to = rest.indexOf(end, start.length);
-  assert.equal(to > 0, true, end);
-  return rest.slice(0, to);
-}
-
 describe("plan benefit copy", () => {
   it("lists blessed numbers on paid plans only", () => {
+    const includesBlessed = (id: "free" | "plus" | "unlimited") =>
+      PLAN_OFFERS[id].features.includes(BLESSED_NUMBERS_FEATURE);
+    assert.equal(includesBlessed("free"), false);
+    assert.equal(includesBlessed("plus"), true);
+    assert.equal(includesBlessed("unlimited"), true);
+
     const landing = readFileSync(new URL("../app/platform/page.tsx", import.meta.url), "utf8");
     const billing = readFileSync(new URL("../app/api/admin/billing/route.ts", import.meta.url), "utf8");
-
-    const landingFree = slicePlan(landing, "id: 'free'", "id: 'plus'");
-    const landingPlus = slicePlan(landing, "id: 'plus'", "id: 'unlimited'");
-    const landingUnlimited = slicePlan(landing, "id: 'unlimited'", "export default");
-    assert.equal(landingFree.includes(BLESSED_PLAN_BULLET), false);
-    assert.equal(landingPlus.includes(BLESSED_PLAN_BULLET), true);
-    assert.equal(landingUnlimited.includes(BLESSED_PLAN_BULLET), true);
-
-    const billingFree = slicePlan(billing, "id: 'free'", "id: 'plus'");
-    const billingPlus = slicePlan(billing, "id: 'plus'", "id: 'unlimited'");
-    const billingUnlimited = slicePlan(billing, "id: 'unlimited'", null);
-    assert.equal(billingFree.includes(BLESSED_PLAN_BULLET), false);
-    assert.equal(billingPlus.includes(BLESSED_PLAN_BULLET), true);
-    assert.equal(billingUnlimited.includes(BLESSED_PLAN_BULLET), true);
+    assert.equal(landing.includes("planOffer"), true);
+    assert.equal(billing.includes("PLAN_OFFER_LIST"), true);
+    assert.equal(landing.includes("premia números especiales y vende más rápido"), false);
+    assert.equal(billing.includes("premia números especiales y vende más rápido"), false);
   });
 });
 
