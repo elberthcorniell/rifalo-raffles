@@ -18,7 +18,7 @@ export function PlanUpsellStep({
     <div className="space-y-5">
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold leading-snug text-[#111111]">
-          Vende más con números bendecidos, tu propia página web y mide tus anuncios
+          Vende más con números bendecidos, tu propio .com y mide tus anuncios
         </h1>
         <p className="text-sm text-muted-foreground">
           Sigue gratis, o pasa a un plan cuando la rifa ya se está moviendo.

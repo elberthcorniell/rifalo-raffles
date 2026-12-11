@@ -53,7 +53,7 @@ export const PLAN_OFFERS: Record<OrgPlan, PlanOffer> = {
     ticketLimit: PLAN_LIMITS.unlimited,
     features: [
       'Vende todos los boletos que tu gente quiera, sin tope',
-      'Tu rifa en tu propia página web (rifastunombre.com), como la rifa que más ha vendido en Rifalo',
+      "Tu rifa en tu propio .com (rifastunombre.com), sin 'rifalo' en el link",
       'Ve qué anuncio de Facebook e Instagram te trae cada venta',
       'Tu equipo te ayuda a aprobar comprobantes',
       'Ve cuánto vendes cada día',
