@@ -4,6 +4,7 @@ seoTitle: Cómo dar confianza en tu rifa y que no piensen que está arreglada
 h1: Cómo dar confianza en tu rifa para que nadie piense que está arreglada
 metaDescription: '"¿Y eso no está arreglado?" Es una de las dudas que más frenan una compra. Así puedes mostrarle a tu comprador que tu rifa es transparente, paso a paso.'
 date: 2026-11-25
+updated: 2026-12-08
 published: true
 coverImage: /blog/como-dar-confianza-en-tu-rifa/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog, el título de la nota y el dato de que 95 de cada 100 comprobantes enviados terminaron aprobados.
@@ -11,7 +12,7 @@ faq:
   - q: ¿Cómo sé que una rifa no está arreglada?
     a: Busca que el organizador diga antes de vender cómo va a escoger al ganador, que haga el sorteo en vivo y que publique a sus ganadores anteriores.
   - q: ¿Rifalo escoge al ganador?
-    a: No. En Rifalo, el ganador lo eliges tú, con el método que tú decidas. Por eso conviene decirlo claro desde el principio y hacerlo en vivo.
+    a: Rifalo te da la herramienta. En Ganadores, el botón Sortear escoge un boleto pagado al momento, o anotas a mano el que salió con tu método. Tú decides cuándo y cómo, y la transmisión en vivo la haces tú.
   - q: ¿Cómo se asignan los números?
     a: Al azar, en el momento en que el comprador sube su comprobante. Aparecen como "Pendiente" hasta que el organizador aprueba el pago.
   - q: ¿Cómo revisa un comprador sus boletos?
@@ -32,7 +33,7 @@ emailButtonLabel: Ver la guía completa
 emailBody: |
   Una de las dudas que más frenan una compra es "¿esto será de verdad?". Tres cosas que puedes hacer hoy:
 
-  - Di desde el principio cómo vas a escoger al ganador. En Rifalo, el ganador lo eliges tú.
+  - Di desde el principio cómo vas a escoger al ganador. En Rifalo tú decides cuándo y cómo, y puedes sortear desde tu panel.
   - Haz el sorteo en vivo y guarda el video en tus destacadas.
   - Después de cada compra, mándale al comprador el link de "Verificar boletos" para que vea su número.
 ---
@@ -67,7 +68,7 @@ Qué hacer: separa un momento fijo cada día para aprobar comprobantes, y si rec
 
 ## Di desde el principio cómo vas a escoger al ganador
 
-En Rifalo, el ganador lo eliges tú. Tú decides el método y lo haces tú, no la plataforma. Por eso, lo que más confianza da es decirlo claro antes de vender: con qué método, qué día y por dónde se va a ver.
+En Rifalo, tú decides cómo se escoge al ganador. Puedes tocar Sortear en tu panel para que escoja un boleto pagado al momento, o anotar el número que saques con tu propio método. Solo entran boletos pagados, así que aprueba o rechaza los comprobantes antes de sortear. Los pendientes y los boletos de premio por referido no entran. Lo que registras sale al momento en la página Ganadores de tu sitio, con el nombre del comprador y el número del boleto. Al ganador le avisas tú. Lo que más confianza da es decirlo claro antes de vender: con qué método, qué día y por dónde se va a ver.
 
 Qué hacer: escribe el método en la descripción de tu rifa y repítelo en tus historias. Que nadie se entere del método el día del sorteo.
 

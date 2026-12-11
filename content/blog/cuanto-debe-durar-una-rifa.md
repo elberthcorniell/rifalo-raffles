@@ -119,7 +119,7 @@ Qué hacer: pregunta en la Dirección General de Juegos de Azar (DGJA) cómo dec
 
 ## Después de cerrar: sorteo y entrega
 
-Rifalo no hace el sorteo. El sorteo lo haces tú, con la forma que anunciaste desde el principio.
+Rifalo te da la herramienta para sortear desde tu panel. Tú decides cuándo y cómo, con la forma que anunciaste desde el principio, y la transmisión en vivo la haces tú. Solo entran boletos pagados, así que aprueba o rechaza los comprobantes antes de sortear. Los pendientes y los boletos de premio por referido no entran. Lo que registras sale al momento en la página Ganadores de tu sitio, con el nombre del comprador y el número del boleto. Al ganador le avisas tú.
 
 Qué hacer:
 - Haz el sorteo después de cerrar y de revisar todos los comprobantes.
