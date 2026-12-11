@@ -294,6 +294,14 @@ describe("signup wiring", () => {
     assert.ok(confirmReturn > report);
     assert.equal(ensure.slice(already, signIn).includes("reportSignupCompleted"), false);
     assert.equal(ensure.split("reportSignupCompleted").length - 1, 1);
+    assert.match(ensure, /emailRedirectTo: signupEmailRedirectTo/);
+    const confirm = ensure.slice(confirmReturn);
+    assert.ok(confirm.indexOf("saveSignupDraft") > -1);
+    assert.ok(confirm.indexOf("saveSignupDraft") < confirm.indexOf("setPendingConfirm"));
+    assert.match(wizard, /label: 'Rifa'[\s\S]*label: 'Cuenta'/);
+    assert.match(wizard, /La cuenta la creas al final/);
+    assert.match(wizard, /Revisa tu correo/);
+    assert.match(wizard, /type: 'signup'/);
 
     const reporter = read("../src/lib/signup-completed.ts");
     assert.match(reporter, /trackMetaCompleteRegistration\(eventId\)/);
