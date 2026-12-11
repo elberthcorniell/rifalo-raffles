@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
 import { resetMetaCapiForTests, sendMetaCapiEvent } from "../src/lib/meta-capi.ts";
+import { PLAN_OFFERS } from "../src/lib/plan-offers.ts";
 import { buildPurchaseMeta } from "../src/lib/meta-host.ts";
 import { decryptOwnerCapiToken, encryptOwnerCapiToken, OWNER_META_ENCRYPTION_ENV } from "../src/lib/owner-meta-crypto.ts";
 import {
@@ -443,9 +444,14 @@ describe("owner pixel wiring", () => {
     ]) {
       assert.equal(settings.includes(line), true, line);
     }
-    const bullet = "Conecta tu píxel de Meta y mide cada venta de tus anuncios";
-    assert.equal(billing.includes(bullet), true);
-    assert.equal(platform.includes(bullet), true);
+    const bullet = "Ve qué anuncio de Facebook e Instagram te trae cada venta";
+    assert.equal(PLAN_OFFERS.unlimited.features.includes(bullet), true);
+    assert.equal(PLAN_OFFERS.plus.features.includes(bullet), false);
+    assert.equal(PLAN_OFFERS.free.features.includes(bullet), false);
+    assert.equal(billing.includes("PLAN_OFFER_LIST"), true);
+    assert.equal(platform.includes("planOffer"), true);
+    assert.equal(billing.includes("Conecta tu píxel de Meta"), false);
+    assert.equal(platform.includes("Conecta tu píxel de Meta"), false);
     assert.equal(settings.includes("Cuándo sale cada evento"), true);
     assert.equal(settings.includes("Píxel y CAPI"), true);
     assert.equal(settings.includes("CAPI y el píxel, en Compras"), true);

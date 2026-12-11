@@ -8,7 +8,8 @@ import { authErrorMessage } from '@/lib/auth-errors'
 import { requestWelcomeEmail } from '@/lib/emails/request-welcome'
 import { reportSignupCompleted } from '@/lib/signup-completed'
 import { isNewlyCreatedAuthUser } from '@/lib/signup-user'
-import { getRootDomain, slugifyOrgName, isValidSlug } from '@/lib/constants'
+import { getRootDomain, slugifyOrgName, isValidSlug, type OrgPlan } from '@/lib/constants'
+import { adminBillingUpgradePath, shouldShowPlanUpsell, type PaidOrgPlan } from '@/lib/billing'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -33,6 +34,7 @@ import {
 } from 'lucide-react'
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
 import { PublishShareStep } from '@/components/onboarding/PublishShareStep'
+import { PlanUpsellStep } from '@/components/onboarding/PlanUpsellStep'
 import {
   DEFAULT_ORG_THEME,
   DEFAULT_PRIMARY_COLOR,
@@ -76,6 +78,8 @@ type Published = {
   raffleId: string
   orgId: string
   raffleTitle: string
+  plan?: OrgPlan
+  planOverride?: OrgPlan | null
 }
 
 function formatRd(amount: number) {
@@ -93,6 +97,8 @@ export function CreateRaffleWizard() {
   const [saving, setSaving] = useState(false)
   const [session, setSession] = useState<SessionTokens | null>(null)
   const [published, setPublished] = useState<Published | null>(null)
+  const [afterShare, setAfterShare] = useState<'share' | 'plans'>('share')
+  const [upgrading, setUpgrading] = useState<PaidOrgPlan | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
 
   const [raffleTitle, setRaffleTitle] = useState('')
@@ -272,6 +278,7 @@ export function CreateRaffleWizard() {
       }
 
       setPublished(json.data as Published)
+      setAfterShare('share')
       setStep(6)
       if (justSignedUp.current) {
         justSignedUp.current = false
@@ -322,6 +329,30 @@ export function CreateRaffleWizard() {
     } catch {
       setError('No se pudo copiar')
     }
+  }
+
+  const offerUpgrade = published
+    ? shouldShowPlanUpsell({ plan: published.plan, plan_override: published.planOverride })
+    : false
+
+  const goToPanel = () => {
+    if (!published) return
+    if (session) {
+      window.location.href = getSessionHandoffUrl(published.adminUrl, session)
+      return
+    }
+    window.location.href = published.adminUrl
+  }
+
+  const goUpgrade = (plan: PaidOrgPlan) => {
+    if (!published || upgrading) return
+    setUpgrading(plan)
+    const target = new URL(adminBillingUpgradePath(plan), published.adminUrl)
+    if (session) {
+      window.location.href = getSessionHandoffUrl(target.toString(), session)
+      return
+    }
+    window.location.href = target.toString()
   }
 
   if (bootLoading) {
@@ -818,7 +849,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 6 && published && (
+      {step === 6 && published && afterShare === 'share' && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div className="space-y-4">
             <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
@@ -850,15 +881,26 @@ export function CreateRaffleWizard() {
           <Button
             className="w-full bg-[#FFD000] text-black hover:bg-[#F0C400]"
             onClick={() => {
-              if (session) {
-                window.location.href = getSessionHandoffUrl(published.adminUrl, session)
+              if (offerUpgrade) {
+                setAfterShare('plans')
+                window.scrollTo(0, 0)
                 return
               }
-              window.location.href = published.adminUrl
+              goToPanel()
             }}
           >
-            Ir al panel
+            {offerUpgrade ? 'Continuar' : 'Ir al panel'}
           </Button>
+        </Card>
+      )}
+
+      {step === 6 && published && afterShare === 'plans' && offerUpgrade && (
+        <Card className="p-6 sm:p-8">
+          <PlanUpsellStep
+            upgrading={upgrading}
+            onContinue={goToPanel}
+            onUpgrade={goUpgrade}
+          />
         </Card>
       )}
     </OnboardingShell>

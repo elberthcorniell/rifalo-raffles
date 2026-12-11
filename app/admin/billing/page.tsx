@@ -6,7 +6,9 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Check, CreditCard, Loader2, Sparkles } from 'lucide-react'
 import type { OrgPlan } from '@/lib/constants'
+import { parsePaidOrgPlan } from '@/lib/billing'
 import { readMetaBrowserIds } from '@/lib/meta-browser'
+import { planOffer } from '@/lib/plan-offers'
 import { PlanPurchasePixel } from '@/components/admin/PlanPurchasePixel'
 
 interface Quota {
@@ -61,18 +63,7 @@ export default function AdminBillingPage() {
     }
   }, [])
 
-  useEffect(() => {
-    load()
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('checkout') === 'success') {
-      setInfo('Pago recibido. Tu plan se actualizará en unos segundos.')
-      setTimeout(load, 2000)
-    } else if (params.get('checkout') === 'cancel') {
-      setInfo('Checkout cancelado. Puedes intentarlo de nuevo cuando quieras.')
-    }
-  }, [load])
-
-  const startCheckout = async (plan: Exclude<OrgPlan, 'free'>) => {
+  const startCheckout = useCallback(async (plan: Exclude<OrgPlan, 'free'>) => {
     setActionLoading(plan)
     setError(null)
     try {
@@ -90,15 +81,50 @@ export default function AdminBillingPage() {
       const json = await res.json()
       if (!json.success || !json.data?.url) {
         setError(json.error || 'No se pudo iniciar el checkout')
+        try {
+          sessionStorage.removeItem(`rifalo-billing-upgrade:${plan}`)
+        } catch {
+          // Ignore storage failures.
+        }
         return
       }
       window.location.href = json.data.url
     } catch {
       setError('Error al iniciar el checkout')
+      try {
+        sessionStorage.removeItem(`rifalo-billing-upgrade:${plan}`)
+      } catch {
+        // Ignore storage failures.
+      }
     } finally {
       setActionLoading(null)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    load()
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('checkout') === 'success') {
+      setInfo('Pago recibido. Tu plan se actualizará en unos segundos.')
+      setTimeout(load, 2000)
+    } else if (params.get('checkout') === 'cancel') {
+      setInfo('Checkout cancelado. Puedes intentarlo de nuevo cuando quieras.')
+    }
+
+    const upgrade = parsePaidOrgPlan(params.get('upgrade'))
+    if (!upgrade) return
+    params.delete('upgrade')
+    const next = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${next ? `?${next}` : ''}`)
+    const lock = `rifalo-billing-upgrade:${upgrade}`
+    try {
+      if (sessionStorage.getItem(lock) === '1') return
+      sessionStorage.setItem(lock, '1')
+    } catch {
+      // Storage can be blocked. The param is already gone, so this still runs once.
+    }
+    void startCheckout(upgrade)
+  }, [load, startCheckout])
 
   const openPortal = async () => {
     setActionLoading('portal')
@@ -255,7 +281,7 @@ export default function AdminBillingPage() {
                 </div>
               </div>
               <ul className="space-y-2 flex-1">
-                {plan.features.map((f) => (
+                {planOffer(plan.id).features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="h-4 w-4 text-[#1976D2] mt-0.5 shrink-0" />
                     <span>{f}</span>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PLATFORM, getRootDomain, PLAN_PRICES } from '@/lib/constants'
+import { PLATFORM, PLAN_LIMITS, type OrgPlan } from '@/lib/constants'
+import { formatTicketCount, planOffer } from '@/lib/plan-offers'
 import { Button } from '@/components/ui/button'
 import {
   Ticket,
@@ -158,8 +159,8 @@ const faqs = [
     a: 'En el plan Ilimitado. Gratis y Plus incluyen un organizador.',
   },
   {
-    q: '¿Qué pasa cuando vendo más de 250 boletos?',
-    a: 'Esos 250 son para que pruebes de verdad, cada mes. Si llegas al tope, pasas a Plus y sigues vendiendo, hasta 50,000 boletos. Si rifas seguido, Ilimitado no tiene tope.',
+    q: `¿Qué pasa cuando vendo más de ${PLAN_LIMITS.free} boletos?`,
+    a: `Esos ${PLAN_LIMITS.free} son para que pruebes de verdad, cada mes. Si llegas al tope, pasas a Plus y sigues vendiendo, hasta ${formatTicketCount(PLAN_LIMITS.plus ?? 0)} boletos. Si rifas seguido, Ilimitado no tiene tope.`,
   },
   {
     q: '¿Puedo cancelar?',
@@ -167,62 +168,41 @@ const faqs = [
   },
 ]
 
-const plans = [
-  {
-    id: 'free',
-    name: 'Gratis',
-    price: PLAN_PRICES.free,
-    priceLabel: 'Gratis',
+const landingPlanCopy: Record<
+  OrgPlan,
+  { audience: string; description: string; highlight: boolean; cta: string; href: string }
+> = {
+  free: {
     audience: 'Para probar tu primera rifa',
     description: 'Lanza la rifa completa por $0 y mira si vende.',
     highlight: true,
-    features: [
-      'Tus primeros 250 boletos del mes, gratis',
-      'Tu página para vender, con tu marca',
-      'Cobros por transferencia a tu cuenta',
-      'Ves rifas, compras pendientes y boletos vendidos',
-    ],
     cta: 'Crear mi rifa gratis',
     href: '/signup',
   },
-  {
-    id: 'plus',
-    name: 'Plus',
-    price: PLAN_PRICES.plus,
-    priceLabel: `$${PLAN_PRICES.plus}`,
+  plus: {
     audience: 'Para rifas que ya están creciendo',
-    description: 'Cuando pasaste los 250 y la rifa sigue moviéndose.',
+    description: `Cuando pasaste los ${PLAN_LIMITS.free} y la rifa sigue moviéndose.`,
     highlight: false,
-    features: [
-      'Hasta 50,000 boletos al mes',
-      'La misma página, marca y cobros',
-      'Sigues vendiendo sin armar otra cosa',
-      'Ves rifas, compras pendientes y boletos vendidos',
-      'Números bendecidos: premia números especiales y vende más rápido',
-    ],
     cta: 'Crear mi rifa gratis',
     href: '/signup',
   },
-  {
-    id: 'unlimited',
-    name: 'Ilimitado',
-    price: PLAN_PRICES.unlimited,
-    priceLabel: `$${PLAN_PRICES.unlimited}`,
+  unlimited: {
     audience: 'Para quien rifa seguido',
     description: 'Organizaciones que lanzan rifas una y otra vez.',
     highlight: false,
-    features: [
-      'Boletos sin tope mensual',
-      'Tu propio dominio',
-      'Ventas por día, no solo el total',
-      'Varios administradores',
-      'Números bendecidos: premia números especiales y vende más rápido',
-      'Conecta tu píxel de Meta y mide cada venta de tus anuncios',
-    ],
     cta: 'Crear mi rifa gratis',
     href: '/signup',
   },
-]
+}
+
+const plans = (['free', 'plus', 'unlimited'] as const).map((id) => {
+  const offer = planOffer(id)
+  return {
+    ...offer,
+    ...landingPlanCopy[id],
+    priceLabel: offer.price === 0 ? 'Gratis' : `$${offer.price}`,
+  }
+})
 
 export default async function PlatformLandingPage({
   searchParams,
