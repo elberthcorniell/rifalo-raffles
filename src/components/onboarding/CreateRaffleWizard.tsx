@@ -47,11 +47,11 @@ import { compressUploadImage } from '@/lib/compress-upload-image'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
-  { id: 1, label: 'Rifa' },
-  { id: 2, label: 'Organización' },
-  { id: 3, label: 'Marca' },
-  { id: 4, label: 'Cobros' },
-  { id: 5, label: 'Cuenta' },
+  { id: 1, label: 'Cuenta' },
+  { id: 2, label: 'Rifa' },
+  { id: 3, label: 'Organización' },
+  { id: 4, label: 'Marca' },
+  { id: 5, label: 'Cobros' },
 ] as const
 
 const BANKS = [
@@ -129,7 +129,9 @@ export function CreateRaffleWizard() {
   const [holderName, setHolderName] = useState('')
 
   const [email, setEmail] = useState('')
+  const [whatsapp, setWhatsapp] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
 
   const suggested = useMemo(() => slugifyOrgName(orgName), [orgName])
   const effectiveSlug = slugTouched ? slug : suggested
@@ -163,7 +165,9 @@ export function CreateRaffleWizard() {
             access_token: current.access_token,
             refresh_token: current.refresh_token,
           })
+          return
         }
+        setStep(2)
       } catch {
         // Guest flow continues.
       } finally {
@@ -192,9 +196,11 @@ export function CreateRaffleWizard() {
     if (session) return session
 
     const supabase = createClient()
+    const whatsappNumber = whatsapp.trim()
     const { data: signData, error: signError } = await supabase.auth.signUp({
       email,
       password,
+      options: whatsappNumber ? { data: { whatsapp: whatsappNumber } } : undefined,
     })
 
     if (signError) {
@@ -222,7 +228,7 @@ export function CreateRaffleWizard() {
     }
 
     if (signData.user && !signData.session) {
-      setInfo('Revisa tu correo para confirmar la cuenta. Luego vuelve a publicar tu rifa.')
+      setInfo('Revisa tu correo para confirmar la cuenta. Luego vuelve para continuar con tu rifa.')
       return null
     }
 
@@ -237,13 +243,16 @@ export function CreateRaffleWizard() {
       setError(endDateError)
       return
     }
+    if (!session) {
+      setError('Debes crear tu cuenta para publicar la rifa')
+      return
+    }
     setSaving(true)
     setError(null)
     setInfo(null)
 
     try {
-      const tokens = await ensureAccount()
-      if (!tokens) return
+      const tokens = session
 
       const orgsRes = await fetch('/api/platform/me/orgs')
       const orgsJson = await orgsRes.json()
@@ -369,10 +378,114 @@ export function CreateRaffleWizard() {
       {step === 1 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
+            <h1 className="text-2xl font-bold text-[#111111]">Crea tu cuenta</h1>
+            <p className="text-sm text-muted-foreground mt-1">Luego armas la rifa.</p>
+          </div>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (password !== confirmPassword) {
+                setInfo(null)
+                setError('Las contraseñas no coinciden')
+                return
+              }
+              setSaving(true)
+              setError(null)
+              setInfo(null)
+              try {
+                const tokens = await ensureAccount()
+                if (!tokens) return
+                const orgsRes = await fetch('/api/platform/me/orgs')
+                const orgsJson = await orgsRes.json()
+                if (orgsJson.success && orgsJson.data?.length) {
+                  window.location.href = getSessionHandoffUrl(orgsJson.data[0].adminUrl, tokens)
+                  return
+                }
+                setStep(2)
+              } catch {
+                setError('Error al registrarse')
+              } finally {
+                setSaving(false)
+              }
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="email">Correo</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoFocus
+                autoComplete="email"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="whatsapp">WhatsApp</Label>
+              <Input
+                id="whatsapp"
+                type="tel"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                autoComplete="tel"
+                placeholder="809 000 0000"
+              />
+              <p className="text-xs text-muted-foreground">
+                Opcional. Te escribimos solo para ayudarte a vender más boletos.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Contraseña</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+                autoComplete="new-password"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Repetir contraseña</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                minLength={6}
+                autoComplete="new-password"
+              />
+            </div>
+            {error && <ErrorBox message={error} />}
+            {info && (
+              <p className="text-sm text-blue-700 bg-blue-50 rounded-md px-3 py-2">{info}</p>
+            )}
+            <Button
+              type="submit"
+              className="w-full bg-[#FFD000] text-black hover:bg-[#F0C400]"
+              disabled={saving}
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Crear cuenta'}
+            </Button>
+          </form>
+          <p className="text-center text-sm text-muted-foreground">
+            ¿Ya tienes cuenta?{' '}
+            <Link href="/login" className="font-semibold text-black hover:underline">
+              Iniciar sesión
+            </Link>
+          </p>
+        </Card>
+      )}
+
+      {step === 2 && (
+        <Card className="p-6 sm:p-8 space-y-6">
+          <div>
             <h1 className="text-2xl font-bold text-[#111111]">Tu rifa</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Empieza por el premio. La cuenta la creas al final, cuando ya esté lista para publicarse.
-            </p>
+            <p className="text-sm text-muted-foreground mt-1">Empieza por el premio.</p>
           </div>
           <form
             onSubmit={(e) => {
@@ -383,7 +496,7 @@ export function CreateRaffleWizard() {
                 return
               }
               setError(null)
-              setStep(2)
+              setStep(3)
             }}
             className="space-y-4"
           >
@@ -470,16 +583,10 @@ export function CreateRaffleWizard() {
               Continuar
             </Button>
           </form>
-          <p className="text-center text-sm text-muted-foreground">
-            ¿Ya tienes cuenta?{' '}
-            <Link href="/login" className="font-semibold text-black hover:underline">
-              Iniciar sesión
-            </Link>
-          </p>
         </Card>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">Tu organización</h1>
@@ -496,7 +603,7 @@ export function CreateRaffleWizard() {
                 return
               }
               setError(null)
-              setStep(3)
+              setStep(4)
             }}
             className="space-y-4"
           >
@@ -539,7 +646,7 @@ export function CreateRaffleWizard() {
                 variant="ghost"
                 onClick={() => {
                   setError(null)
-                  setStep(1)
+                  setStep(2)
                 }}
               >
                 Atrás
@@ -555,7 +662,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">Tu marca</h1>
@@ -592,7 +699,7 @@ export function CreateRaffleWizard() {
                 return
               }
               setError(null)
-              setStep(4)
+              setStep(5)
             }}
             className="space-y-5"
           >
@@ -656,7 +763,7 @@ export function CreateRaffleWizard() {
             </div>
             {error && <ErrorBox message={error} />}
             <div className="flex flex-col-reverse sm:flex-row gap-2">
-              <Button type="button" variant="ghost" onClick={() => setStep(2)}>
+              <Button type="button" variant="ghost" onClick={() => setStep(3)}>
                 Atrás
               </Button>
               <Button
@@ -665,7 +772,7 @@ export function CreateRaffleWizard() {
                 className="sm:ml-auto"
                 onClick={() => {
                   setError(null)
-                  setStep(4)
+                  setStep(5)
                 }}
               >
                 Saltar
@@ -678,7 +785,7 @@ export function CreateRaffleWizard() {
         </Card>
       )}
 
-      {step === 4 && (
+      {step === 5 && (
         <Card className="p-6 sm:p-8 space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-[#111111]">Cuenta para cobrar</h1>
@@ -688,14 +795,14 @@ export function CreateRaffleWizard() {
           </div>
           <form
             onSubmit={(e) => {
-              e.preventDefault()
               const bankName = bank === 'Otro' ? customBank.trim() : bank
               if (!bankName) {
+                e.preventDefault()
                 setError('Elige un banco')
                 return
               }
               setError(null)
-              setStep(5)
+              void publish(e)
             }}
             className="space-y-4"
           >
@@ -760,93 +867,18 @@ export function CreateRaffleWizard() {
             </div>
             {error && <ErrorBox message={error} />}
             <div className="flex flex-col-reverse sm:flex-row gap-2">
-              <Button type="button" variant="ghost" onClick={() => setStep(3)}>
-                Atrás
-              </Button>
-              <Button
-                type="submit"
-                className="sm:ml-auto bg-[#FFD000] text-black hover:bg-[#F0C400]"
-                disabled={!bank}
-              >
-                Continuar
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      {step === 5 && (
-        <Card className="p-6 sm:p-8 space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold text-[#111111]">
-              {session ? 'Publica tu rifa' : 'Crea tu cuenta'}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {session
-                ? `Publicaremos ${raffleTitle || 'tu rifa'} en ${email || 'tu cuenta'}.`
-                : 'Con esto publicamos la rifa y te dejamos el enlace para compartirla.'}
-            </p>
-          </div>
-          <form onSubmit={publish} className="space-y-4">
-            {!session && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Correo</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoFocus
-                    autoComplete="email"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">Contraseña</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={6}
-                    autoComplete="new-password"
-                  />
-                </div>
-              </>
-            )}
-            {error && <ErrorBox message={error} />}
-            {info && (
-              <p className="text-sm text-blue-700 bg-blue-50 rounded-md px-3 py-2">{info}</p>
-            )}
-            <div className="flex flex-col-reverse sm:flex-row gap-2">
               <Button type="button" variant="ghost" onClick={() => setStep(4)} disabled={saving}>
                 Atrás
               </Button>
               <Button
                 type="submit"
                 className="sm:ml-auto bg-[#FFD000] text-black hover:bg-[#F0C400]"
-                disabled={saving}
+                disabled={!bank || saving}
               >
-                {saving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : session ? (
-                  'Publicar mi rifa'
-                ) : (
-                  'Crear cuenta y publicar'
-                )}
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Publicar mi rifa'}
               </Button>
             </div>
           </form>
-          {!session && (
-            <p className="text-center text-sm text-muted-foreground">
-              ¿Ya tienes cuenta?{' '}
-              <Link href="/login" className="font-semibold text-black hover:underline">
-                Iniciar sesión
-              </Link>
-            </p>
-          )}
         </Card>
       )}
 
