@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, Suspense } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { authErrorMessage } from '@/lib/auth-errors'
+import { FORGOT_PASSWORD_PATH, PASSWORD_UPDATED_MESSAGE, isPasswordResetNotice } from '@/lib/password-reset'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -23,6 +25,7 @@ function LoginForm() {
       ? 'No tienes permisos de administrador para esta organización'
       : null
   )
+  const passwordUpdated = isPasswordResetNotice(searchParams.get('reset'))
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -90,6 +93,20 @@ function LoginForm() {
               autoComplete="current-password"
             />
           </div>
+          <div className="flex justify-end">
+            <Link
+              href={FORGOT_PASSWORD_PATH}
+              className="text-sm text-muted-foreground hover:text-black hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
+
+          {passwordUpdated && !error && (
+            <p className="text-sm text-green-800 bg-green-50 rounded-md px-3 py-2">
+              {PASSWORD_UPDATED_MESSAGE}
+            </p>
+          )}
 
           {error && (
             <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{error}</p>
