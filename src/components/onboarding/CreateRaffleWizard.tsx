@@ -43,6 +43,7 @@ import {
 } from '@/types/org'
 import { extractPaletteFromImage, isHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
+import { compressUploadImage } from '@/lib/compress-upload-image'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
@@ -267,8 +268,8 @@ export function CreateRaffleWizard() {
       form.set('ticketPrice', ticketPrice)
       form.set('rangeEnd', String(Math.max(1, parseInt(rangeEnd, 10) || 1)))
       if (endDate) form.set('endDate', endDate)
-      if (logoFile) form.set('logo', logoFile)
-      if (raffleImage) form.set('raffleImage', raffleImage)
+      if (logoFile) form.set('logo', await compressUploadImage(logoFile, { maxEdge: 800 }))
+      if (raffleImage) form.set('raffleImage', await compressUploadImage(raffleImage, { maxEdge: 1600 }))
 
       const res = await fetch('/api/platform/setup', { method: 'POST', body: form })
       const json = await res.json()
