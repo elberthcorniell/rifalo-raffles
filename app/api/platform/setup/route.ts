@@ -12,6 +12,7 @@ import { orgAdminPath } from '@/lib/onboarding'
 import { isHexColor, normalizeHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { effectiveOrgPlan, parseOrgPlanOverride } from '@/lib/billing'
+import { normalizeWhatsappE164 } from '@/lib/whatsapp'
 import {
   DEFAULT_ORG_SITE_SECTIONS,
   DEFAULT_PRIMARY_COLOR,
@@ -80,6 +81,27 @@ export async function POST(request: Request) {
         { success: false, error: 'Debes crear tu cuenta para publicar la rifa' },
         { status: 401 }
       )
+    }
+
+    const rawWhatsapp = user.user_metadata?.whatsapp
+    if (typeof rawWhatsapp === 'string') {
+      const whatsapp = normalizeWhatsappE164(rawWhatsapp)
+      if (whatsapp) {
+        try {
+          const now = new Date().toISOString()
+          await createAdminClient().from('profile_whatsapp').upsert(
+            {
+              user_id: user.id,
+              whatsapp,
+              collected_at: now,
+              consent_at: now,
+            },
+            { onConflict: 'user_id' }
+          )
+        } catch {
+          // Keep publishing if the WhatsApp row cannot be saved.
+        }
+      }
     }
 
     const form = await request.formData()
