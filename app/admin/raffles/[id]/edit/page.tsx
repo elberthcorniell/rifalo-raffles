@@ -71,6 +71,8 @@ export default function EditRafflePage() {
   const [error, setError] = useState<string | null>(null)
   const [verificationStatus, setVerificationStatus] = useState<RaffleVerificationStatus>('none')
   const [image, setImage] = useState<string | null>(null)
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [replacementPreview, setReplacementPreview] = useState<string | null>(null)
   const [ranges, setRanges] = useState<Range[]>([])
   const [counts, setCounts] = useState({ total: 0, taken: 0, available: 0, rewardTickets: 0 })
   const [newStart, setNewStart] = useState('')
@@ -78,8 +80,21 @@ export default function EditRafflePage() {
   const [addingRange, setAddingRange] = useState(false)
   const [form, setForm] = useState<EditorState | null>(null)
   const baseline = useRef('')
-  const dirty = form != null && baseline.current !== '' && JSON.stringify(form) !== baseline.current
+  const dirty =
+    form != null &&
+    baseline.current !== '' &&
+    (JSON.stringify(form) !== baseline.current || imageFile != null)
   const navigation = useUnsavedRaffleChanges(dirty && !saving)
+
+  useEffect(() => {
+    if (!imageFile) {
+      setReplacementPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(imageFile)
+    setReplacementPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [imageFile])
 
   const applyDetail = useCallback((json: { data: Record<string, unknown> }) => {
     const raffle = json.data.raffle as Raffle
@@ -208,6 +223,17 @@ export default function EditRafflePage() {
     }
     setSaving(true)
     try {
+      let imagePath: string | undefined
+      if (imageFile) {
+        const fd = new FormData()
+        fd.append('file', imageFile)
+        fd.append('bucket', 'raffle-images')
+        const uploadRes = await fetch('/api/admin/upload', { method: 'POST', body: fd })
+        const uploadJson = await uploadRes.json()
+        if (!uploadJson.success) throw new Error(uploadJson.error)
+        imagePath = uploadJson.data.path
+      }
+
       const res = await fetch(`/api/admin/raffles/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -220,6 +246,7 @@ export default function EditRafflePage() {
           endDate: form.endDate || null,
           featured: form.featured,
           status: form.status,
+          ...(imagePath ? { imagePath } : {}),
           bundles: parsedBundles.bundles,
           referralEnabled: form.referralEnabled,
           referralRewardTickets: parseInt(form.referralReward, 10) || 1,
@@ -349,7 +376,22 @@ export default function EditRafflePage() {
               rows={4}
             />
           </div>
-          {image ? <img src={image} alt="" className="h-28 rounded-md object-cover" /> : null}
+          {replacementPreview || image ? (
+            <img
+              src={replacementPreview || image || ''}
+              alt=""
+              className="h-28 rounded-md object-cover"
+            />
+          ) : null}
+          <div className="space-y-2">
+            <Label htmlFor="raffle-image">Imagen</Label>
+            <Input
+              id="raffle-image"
+              type="file"
+              accept="image/*"
+              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+            />
+          </div>
           <RaffleStatusFields
             status={form.status}
             featured={form.featured}
