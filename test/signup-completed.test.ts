@@ -294,6 +294,15 @@ describe("signup wiring", () => {
     assert.ok(confirmReturn > report);
     assert.equal(ensure.slice(already, signIn).includes("reportSignupCompleted"), false);
     assert.equal(ensure.split("reportSignupCompleted").length - 1, 1);
+    assert.match(ensure, /data: \{ whatsapp: whatsappNumber \}/);
+
+    assert.match(wizard, /\{ id: 1, label: 'Cuenta' \}/);
+    assert.match(wizard, /Opcional\. Te escribimos solo para ayudarte a vender más boletos\./);
+    assert.match(wizard, /Repetir contraseña/);
+    assert.match(wizard, /Las contraseñas no coinciden/);
+    const publishBody = wizard.slice(wizard.indexOf("const publish"));
+    assert.equal(publishBody.includes(".signUp("), false);
+    assert.match(wizard, /setStep\(2\)/);
 
     const reporter = read("../src/lib/signup-completed.ts");
     assert.match(reporter, /trackMetaCompleteRegistration\(eventId\)/);
