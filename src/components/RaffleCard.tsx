@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -21,22 +22,32 @@ const RaffleCard = ({ raffle, onPurchase, className }: RaffleCardProps) => {
       ? Math.min((raffle.soldTickets / raffle.totalTickets) * 100, 100)
       : 0;
 
+  const detailsHref = `/raffles/${raffle.id}`;
+
   const handlePurchase = () => {
     if (onPurchase) {
       onPurchase();
       return;
     }
-    router.push(`/raffles/${raffle.id}`);
+    router.push(detailsHref);
   };
 
   return (
     <Card
       className={cn(
-        "w-full bg-gradient-card border-card-border overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-1",
+        "relative w-full bg-gradient-card border-card-border overflow-hidden shadow-xl transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-2xl",
+        "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-background",
         className
       )}
     >
-      <div className="relative">
+      <Link
+        href={detailsHref}
+        className="absolute inset-0 z-10 rounded-[inherit] outline-none"
+      >
+        <span className="sr-only">Ver {raffle.title}</span>
+      </Link>
+
+      <div className="relative z-0">
         {raffle.featured && (
           <div className="absolute top-4 left-4 z-10">
             <Badge className="bg-secondary text-secondary-foreground font-semibold">
@@ -87,7 +98,8 @@ const RaffleCard = ({ raffle, onPurchase, className }: RaffleCardProps) => {
         </div>
 
         <Button
-          className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-secondary font-bold py-6 text-base"
+          type="button"
+          className="relative z-20 w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 shadow-secondary font-bold py-6 text-base"
           size="lg"
           onClick={handlePurchase}
         >
