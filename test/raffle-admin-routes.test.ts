@@ -43,4 +43,19 @@ describe("raffle admin routes", () => {
     assert.match(edit, /router\.push\('\/admin\/raffles'\)/);
     assert.match(edit, /RaffleBlessedNumberFields/);
   });
+
+  it("replaces the prize photo with the same upload used when creating a raffle", () => {
+    assert.match(create, /fetch\('\/api\/admin\/upload'/);
+    assert.match(create, /fd\.append\('bucket', 'raffle-images'\)/);
+    assert.match(create, /imagePath/);
+
+    assert.match(edit, /fetch\('\/api\/admin\/upload', \{ method: 'POST', body: fd \}\)/);
+    assert.match(edit, /fd\.append\('file', imageFile\)/);
+    assert.match(edit, /fd\.append\('bucket', 'raffle-images'\)/);
+    assert.match(edit, /imagePath = uploadJson\.data\.path/);
+    assert.match(edit, /\.\.\.\(imagePath \? \{ imagePath \} : \{\}\)/);
+    assert.match(edit, /id="raffle-image"/);
+    assert.match(edit, /accept="image\/\*"/);
+    assert.match(edit, /imageFile != null/);
+  });
 });
