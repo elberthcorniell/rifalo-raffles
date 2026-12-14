@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requirePlatformAdmin } from '@/lib/supabase/require-platform-admin'
 import { getTenantUrl } from '@/lib/constants'
 import { effectiveOrgPlan } from '@/lib/billing'
+import { normalizeWhatsappE164 } from '@/lib/whatsapp'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 type ProfileContact = {
@@ -48,6 +49,7 @@ export async function GET() {
       created_at?: string
       last_sign_in_at?: string
       email_confirmed_at?: string
+      user_metadata?: { whatsapp?: unknown }
     }[] = []
 
     for (let page = 1; page <= 50; page++) {
@@ -97,16 +99,23 @@ export async function GET() {
     }
 
     const users = authUsers
-      .map((u) => ({
-        id: u.id,
-        email: u.email || null,
-        displayName: names.get(u.id)?.displayName || null,
-        whatsapp: names.get(u.id)?.whatsapp || null,
-        createdAt: u.created_at || null,
-        lastSignInAt: u.last_sign_in_at || null,
-        emailConfirmed: Boolean(u.email_confirmed_at),
-        orgs: orgsByUser.get(u.id) || [],
-      }))
+      .map((u) => {
+        const profileWhatsapp = names.get(u.id)?.whatsapp || null
+        const rawSignup = u.user_metadata?.whatsapp
+        const signupWhatsapp =
+          typeof rawSignup === 'string' ? normalizeWhatsappE164(rawSignup) : null
+        return {
+          id: u.id,
+          email: u.email || null,
+          displayName: names.get(u.id)?.displayName || null,
+          whatsapp: profileWhatsapp || signupWhatsapp,
+          whatsappFromSignup: !profileWhatsapp && Boolean(signupWhatsapp),
+          createdAt: u.created_at || null,
+          lastSignInAt: u.last_sign_in_at || null,
+          emailConfirmed: Boolean(u.email_confirmed_at),
+          orgs: orgsByUser.get(u.id) || [],
+        }
+      })
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
 
     return NextResponse.json({ success: true, data: users })
