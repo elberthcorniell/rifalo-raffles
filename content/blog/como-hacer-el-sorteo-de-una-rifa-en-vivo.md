@@ -4,7 +4,7 @@ seoTitle: Cómo hacer el sorteo de una rifa en vivo en RD
 h1: Cómo hacer el sorteo de una rifa en vivo, paso a paso
 metaDescription: Cómo hacer el sorteo de tu rifa en vivo: la regla, que tu panel escoja el número o usar una lotería, qué hacer si el número no se vendió y publicar el resultado.
 date: 2026-12-14
-published: false
+published: true
 coverImage: /blog/como-hacer-el-sorteo-de-una-rifa-en-vivo/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:
