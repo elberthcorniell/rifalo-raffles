@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select'
 import { Loader2, LogIn, X } from 'lucide-react'
 import { WhatsappLink } from '@/components/superadmin/WhatsappLinks'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { requestOrgMemberSession } from '@/lib/open-org-as-member'
 import {
   Table,
@@ -54,7 +55,25 @@ interface SuperadminUser {
   lastSignInAt: string | null
   emailConfirmed: boolean
   whatsapp: string | null
+  whatsappFromSignup: boolean
   orgs: UserOrg[]
+}
+
+function SignupWhatsappHint() {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span tabIndex={0} className="cursor-help text-xs text-muted-foreground">
+            del registro
+          </span>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs text-xs">
+          Tomado del registro; el usuario no completó la creación de la organización
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
 }
 
 function MembershipList({
@@ -268,7 +287,12 @@ export default function SuperadminUsersPage() {
               <p className="font-medium break-all">{u.email || u.id}</p>
               {u.displayName && <p className="text-xs text-muted-foreground">{u.displayName}</p>}
               <p className="mt-1 text-sm">
-                {u.whatsapp ? <WhatsappLink whatsapp={u.whatsapp} /> : (
+                {u.whatsapp ? (
+                  <span className="inline-flex items-baseline gap-1.5">
+                    <WhatsappLink whatsapp={u.whatsapp} />
+                    {u.whatsappFromSignup ? <SignupWhatsappHint /> : null}
+                  </span>
+                ) : (
                   <span className="text-muted-foreground">Sin WhatsApp</span>
                 )}
               </p>
@@ -335,7 +359,10 @@ export default function SuperadminUsersPage() {
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {u.whatsapp ? (
-                    <WhatsappLink whatsapp={u.whatsapp} />
+                    <span className="inline-flex items-baseline gap-1.5">
+                      <WhatsappLink whatsapp={u.whatsapp} />
+                      {u.whatsappFromSignup ? <SignupWhatsappHint /> : null}
+                    </span>
                   ) : (
                     <span className="text-sm text-muted-foreground">—</span>
                   )}
