@@ -25,9 +25,11 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 import { useOrgBrand } from '@/components/OrgBrandProvider'
+import { FreePlanUpgradeNotice } from '@/components/admin/FreePlanUpgradeNotice'
 import { WhatsappHelpPrompt } from '@/components/admin/WhatsappHelpPrompt'
 import { rifaloSupportWhatsappUrl } from '@/config/support'
 import { planIncludes, type TicketQuota } from '@/lib/billing'
+import { freePlanUpgradeNotice } from '@/lib/free-plan-notice'
 import { PLAN_LABEL } from '@/lib/plan-upgrade'
 
 type NavItem = {
@@ -55,12 +57,14 @@ const nav: NavItem[] = [
 export function AdminShell({
   children,
   initialQuota = null,
+  initialPendingReceipts = 0,
   email = null,
   userId = null,
   whatsappCollected = false,
 }: {
   children: React.ReactNode
   initialQuota?: TicketQuota | null
+  initialPendingReceipts?: number
   email?: string | null
   userId?: string | null
   whatsappCollected?: boolean
@@ -70,6 +74,7 @@ export function AdminShell({
   const brand = useOrgBrand()
   const [open, setOpen] = useState(false)
   const [quota, setQuota] = useState<TicketQuota | null>(initialQuota)
+  const [pendingReceipts, setPendingReceipts] = useState(initialPendingReceipts)
 
   useEffect(() => {
     fetch('/api/admin/billing')
@@ -79,6 +84,22 @@ export function AdminShell({
       })
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    let ignore = false
+    fetch('/api/admin/stats')
+      .then((r) => r.json())
+      .then((json) => {
+        if (ignore) return
+        if (json.success && Number.isFinite(json.data?.pendingPurchases)) {
+          setPendingReceipts(Number(json.data.pendingPurchases))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      ignore = true
+    }
+  }, [pathname])
 
   const handleLogout = async () => {
     const supabase = createClient()
@@ -91,6 +112,15 @@ export function AdminShell({
     href === '/admin' ? pathname === '/admin' : pathname.startsWith(href)
 
   const plan = quota?.plan ?? null
+  const upgradeNotice =
+    quota == null || pathname.startsWith('/admin/billing')
+      ? null
+      : freePlanUpgradeNotice({
+          plan: quota.plan,
+          ticketsUsed: quota.used,
+          ticketLimit: quota.limit,
+          pendingReceipts,
+        })
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -202,7 +232,10 @@ export function AdminShell({
           )}
           <SupportHelpLink className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-[#0B2447]/80 hover:bg-slate-100 hover:text-[#0B2447]" />
         </header>
-        <main className="flex-1 p-4 md:p-8">{children}</main>
+        <main className="flex-1 p-4 md:p-8">
+          {upgradeNotice ? <FreePlanUpgradeNotice notice={upgradeNotice} /> : null}
+          {children}
+        </main>
       </div>
       <WhatsappHelpPrompt userId={userId} collected={whatsappCollected} />
     </div>

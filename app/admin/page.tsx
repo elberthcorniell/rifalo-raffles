@@ -12,6 +12,7 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import type { OrgPlan } from '@/lib/constants'
+import { freePlanUpgradeNotice } from '@/lib/free-plan-notice'
 import { ShareableRafflePoster } from '@/components/admin/ShareableRafflePoster'
 import { PlanUpgradeScreen } from '@/components/admin/PlanUpgradeScreen'
 
@@ -63,6 +64,14 @@ export default function AdminDashboardPage() {
     quota?.limit != null &&
     (quota.remaining ?? 0) > 0 &&
     (quota.remaining ?? 0) <= 25
+  const freeTicketNotice =
+    quota != null &&
+    freePlanUpgradeNotice({
+      plan: quota.plan,
+      ticketsUsed: quota.used,
+      ticketLimit: quota.limit,
+      pendingReceipts: 0,
+    }) != null
 
   const cards = [
     {
@@ -114,7 +123,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {(atLimit || low) && (
+      {(atLimit || low) && !freeTicketNotice && (
         <div
           className={`rounded-lg border px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3 ${
             atLimit
