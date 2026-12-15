@@ -4,7 +4,7 @@ export type HeroCopy = {
 }
 
 export const DEFAULT_HERO_COPY: HeroCopy = {
-  title: 'Vende los boletos de tu rifa con un link, no por chat.',
+  title: 'Gana dinero extra: crea tu rifa y empieza a vender boletos hoy.',
   subtitle:
     'Tus participantes compran, suben el comprobante y reciben su número al azar. El dinero va directo a tu cuenta.',
 }
