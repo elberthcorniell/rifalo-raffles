@@ -11,6 +11,7 @@ import {
   Users,
   Shield,
   Mail,
+  Video,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
@@ -24,6 +25,7 @@ const nav = [
   { href: '/superadmin/orgs', label: 'Organizaciones', icon: Building2 },
   { href: '/superadmin/raffles', label: 'Rifas', icon: Ticket },
   { href: '/superadmin/blog', label: 'Correo', icon: Mail },
+  { href: '/superadmin/tutorials', label: 'Tutoriales', icon: Video },
 ]
 
 export function SuperadminShell({
