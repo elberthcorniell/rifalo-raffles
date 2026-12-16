@@ -31,6 +31,11 @@ export type BlogPost = {
   emailBody: string
   body: string
   intro: string
+  /** Public https MP4, or null when the post has no playable video. */
+  videoUrl: string | null
+  videoCaption: string
+  videoWidth: number | null
+  videoHeight: number | null
 }
 
 const MONTHS = [
@@ -109,6 +114,44 @@ export function formatBlogDate(iso: string): string {
   const name = MONTHS[(month || 1) - 1] || ''
   if (!year || !name || !day) return iso
   return `${day} de ${name} de ${year}`
+}
+
+export const DEFAULT_BLOG_VIDEO_CAPTION = 'Mira cómo hacer tu rifa'
+
+/**
+ * Public https MP4 only. The blog renderer escapes raw HTML, and this URL is
+ * passed to a <video> element, so anything else is dropped.
+ */
+export function safeBlogVideoUrl(raw: string): string | null {
+  const url = raw.trim()
+  if (!url || /[\s<>"']/.test(url)) return null
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return null
+  }
+  if (parsed.protocol !== 'https:') return null
+  if (parsed.username || parsed.password) return null
+  if (!parsed.pathname.toLowerCase().endsWith('.mp4')) return null
+  parsed.hash = ''
+  return parsed.href
+}
+
+function blogVideoFields(data: Record<string, unknown>): Pick<
+  BlogPost,
+  'videoUrl' | 'videoCaption' | 'videoWidth' | 'videoHeight'
+> {
+  const videoUrl = safeBlogVideoUrl(asString(data.videoUrl))
+  if (!videoUrl) {
+    return { videoUrl: null, videoCaption: '', videoWidth: null, videoHeight: null }
+  }
+  return {
+    videoUrl,
+    videoCaption: asString(data.videoCaption) || DEFAULT_BLOG_VIDEO_CAPTION,
+    videoWidth: asPositiveInt(data.videoWidth),
+    videoHeight: asPositiveInt(data.videoHeight),
+  }
 }
 
 export function blogIntro(body: string): string {
@@ -255,6 +298,7 @@ export function parseBlogSource(raw: string, filename = 'post.md'): BlogPost {
     emailBody: asString(data.emailBody),
     body: markdown,
     intro: blogIntro(markdown),
+    ...blogVideoFields(data),
   }
 }
 
@@ -270,6 +314,12 @@ function safePath(value: string): string {
 function asString(value: unknown): string {
   if (typeof value === 'string') return value.trim()
   return ''
+}
+
+function asPositiveInt(value: unknown): number | null {
+  const raw = typeof value === 'number' ? String(value) : asString(value)
+  if (!/^[1-9]\d{0,4}$/.test(raw)) return null
+  return Number(raw)
 }
 
 function asStringList(value: unknown): string[] {

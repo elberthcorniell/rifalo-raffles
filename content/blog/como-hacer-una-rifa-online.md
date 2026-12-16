@@ -4,8 +4,12 @@ seoTitle: Cómo hacer una rifa online paso a paso en RD
 h1: Cómo hacer una rifa online paso a paso, desde el premio hasta el sorteo
 metaDescription: Guía para organizar tu rifa online en República Dominicana: el premio, los boletos, la cuenta para cobrar, los comprobantes y el sorteo.
 date: 2026-11-25
-updated: 2026-12-08
+updated: 2026-12-16
 published: true
+videoUrl: https://cpdnivuqjyzozfwbgvdq.supabase.co/storage/v1/object/public/tutorials/1797348553240_01-como-hacer-una-rifa-narrado-draft_0bd87aaf-fa87-44ca-bb36-0bc62ccdd269.mp4
+videoCaption: Mira cómo hacer tu rifa
+videoWidth: 1280
+videoHeight: 848
 coverImage: /blog/como-hacer-una-rifa-online/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:

@@ -149,6 +149,25 @@ export default async function BlogPostPage({ params }: { params: Promise<Params>
         {post.methodNote && (
           <p className="mt-10 text-xs leading-relaxed text-[#6b7280]">{post.methodNote}</p>
         )}
+
+        {post.videoUrl && (
+          <section className="mt-12">
+            <h2 className="text-xl font-semibold tracking-tight">{post.videoCaption}</h2>
+            <div className="mt-4 overflow-hidden rounded-2xl bg-black">
+              <video
+                className="block h-auto w-full"
+                controls
+                playsInline
+                preload="metadata"
+                src={post.videoUrl}
+                width={post.videoWidth ?? undefined}
+                height={post.videoHeight ?? undefined}
+              >
+                <a href={post.videoUrl}>Ver el video</a>
+              </video>
+            </div>
+          </section>
+        )}
       </article>
     </BlogChrome>
   )
