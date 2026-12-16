@@ -40,9 +40,9 @@ type RaffleRow = {
  * has no published_at, and onboarding inserts the raffle already active.
  * A draft that is activated later is still dated from when the row was created.
  *
- * Visitor counts are not loaded. TODO: no Supabase page-view table, and
- * PostHog is capture-only on the server. passesLowVisitsVisitorFilter skips
- * the "< 3 visitors" rule when visitors is null.
+ * Visitor counts are not loaded. There is no Supabase page-view table, and
+ * PostHog is capture-only on the server. A null visitors count does not qualify,
+ * so this cron does not email until a real count is supplied.
  */
 export async function runLowVisitsReminderCron(
   admin: SupabaseClient,

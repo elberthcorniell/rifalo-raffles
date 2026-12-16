@@ -33,7 +33,7 @@ export type LowVisitsCandidate = {
   customDomain?: string | null
   /**
    * Distinct non-owner visitors, or null when the app has no visit source.
-   * Null does not filter. See passesLowVisitsVisitorFilter.
+   * Null does not qualify. See passesLowVisitsVisitorFilter.
    */
   visitors: number | null
   alreadySent: boolean
@@ -45,6 +45,11 @@ export type LowVisitsRunResult = {
   skipped?: 'missing_api_key'
   examined: number
   sent: number
+  /**
+   * Raffles that were otherwise due but had no visitor count.
+   * They are not claimed and not emailed.
+   */
+  skippedUnknownVisitors: number
 }
 
 type Log = {
@@ -61,13 +66,14 @@ export function lowVisitsPublishedWindow(now: Date): { from: string; to: string 
 
 /**
  * Fewer than 3 distinct non-owner visitors qualifies.
- * TODO: Supabase has no raffle page-view table, and the server PostHog client
- * is capture-only (NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN / HOST). There is no
- * personal API key for the PostHog query API. Production passes null and
- * skips this filter instead of inventing a visitor count.
+ * A missing count does not. Supabase has no raffle page-view table, and the
+ * server PostHog client is capture-only (NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN /
+ * HOST), with no personal API key for the query API. Production passes null.
+ * Treating that as low visits emailed every active raffle, including ones
+ * already selling. Unknown stays out instead of inventing a visitor count.
  */
 export function passesLowVisitsVisitorFilter(visitors: number | null): boolean {
-  if (visitors == null) return true
+  if (typeof visitors !== 'number' || !Number.isFinite(visitors)) return false
   return visitors < LOW_VISITS_VISITOR_LIMIT
 }
 
@@ -157,14 +163,21 @@ export async function runLowVisitsReminders(input: {
   const log = input.log ?? console
   if (!input.apiKey?.trim()) {
     log.warn(MISSING_KEY_WARNING)
-    return { ok: true, skipped: 'missing_api_key', examined: 0, sent: 0 }
+    return { ok: true, skipped: 'missing_api_key', examined: 0, sent: 0, skippedUnknownVisitors: 0 }
   }
 
   const now = input.now ?? new Date()
   const candidates = await input.loadCandidates()
   let sent = 0
+  let skippedUnknownVisitors = 0
 
   for (const candidate of candidates) {
+    if (
+      candidate.visitors == null &&
+      isLowVisitsReminderDue({ ...candidate, visitors: 0 }, now)
+    ) {
+      skippedUnknownVisitors += 1
+    }
     if (!isLowVisitsReminderDue(candidate, now)) continue
     const recipients = candidate.recipients
       .map((person) => ({
@@ -239,5 +252,11 @@ export async function runLowVisitsReminders(input: {
     }
   }
 
-  return { ok: true, examined: candidates.length, sent }
+  if (skippedUnknownVisitors > 0) {
+    log.warn(
+      `Low-visits reminder withheld ${skippedUnknownVisitors} raffle(s) because visit counts are unavailable.`,
+    )
+  }
+
+  return { ok: true, examined: candidates.length, sent, skippedUnknownVisitors }
 }
