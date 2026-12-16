@@ -16,8 +16,10 @@ import {
   latestPublishedBlogPosts,
   loadBlogPosts,
   marketingSitemapEntries,
+  DEFAULT_BLOG_VIDEO_CAPTION,
   parseBlogSource,
   renderBlogBody,
+  safeBlogVideoUrl,
   sitemapBlogPaths,
   visibleBlogPosts,
 } from "../src/lib/blog.ts";
@@ -291,6 +293,64 @@ describe("blog post route", () => {
   it("renders on each request so an unknown slug can 404", () => {
     const source = fs.readFileSync(path.join(process.cwd(), "app/blog/[slug]/page.tsx"), "utf8");
     assert.match(source, /export const dynamic = ["']force-dynamic["']/);
+  });
+});
+
+const TUTORIAL_VIDEO_URL =
+  "https://cpdnivuqjyzozfwbgvdq.supabase.co/storage/v1/object/public/tutorials/1797348553240_01-como-hacer-una-rifa-narrado-draft_0bd87aaf-fa87-44ca-bb36-0bc62ccdd269.mp4";
+
+describe("tutorial video on cómo hacer una rifa online", () => {
+  it("keeps a playable https mp4 and drops anything else", () => {
+    assert.equal(safeBlogVideoUrl(TUTORIAL_VIDEO_URL), TUTORIAL_VIDEO_URL);
+    assert.equal(safeBlogVideoUrl("javascript:alert(1).mp4"), null);
+    assert.equal(safeBlogVideoUrl("http://example.com/a.mp4"), null);
+    assert.equal(safeBlogVideoUrl("https://user:pass@example.com/a.mp4"), null);
+    assert.equal(safeBlogVideoUrl("https://example.com/a.webm"), null);
+    assert.equal(safeBlogVideoUrl("https://example.com/a.mp4"), "https://example.com/a.mp4");
+
+    const base = [
+      "---",
+      "slug: nota",
+      "seoTitle: T",
+      "h1: H",
+      "metaDescription: M",
+      "date: 2026-11-01",
+      "published: true",
+    ];
+    const unsafe = parseBlogSource(
+      [...base, "videoUrl: javascript:alert(1)", "videoCaption: Mira", "---", "", "Hola"].join("\n"),
+    );
+    assert.equal(unsafe.videoUrl, null);
+    assert.equal(unsafe.videoCaption, "");
+
+    const bare = parseBlogSource(
+      [...base, "videoUrl: https://example.com/clase.mp4", "---", "", "Hola"].join("\n"),
+    );
+    assert.equal(bare.videoUrl, "https://example.com/clase.mp4");
+    assert.equal(bare.videoCaption, DEFAULT_BLOG_VIDEO_CAPTION);
+    assert.equal(bare.videoWidth, null);
+  });
+
+  it("attaches the tutorial only to this post and renders it after the method note", () => {
+    const posts = loadBlogPosts();
+    const post = posts.find((item) => item.slug === "como-hacer-una-rifa-online");
+    assert.ok(post);
+    assert.equal(post.videoUrl, TUTORIAL_VIDEO_URL);
+    assert.equal(post.videoCaption, "Mira cómo hacer tu rifa");
+    assert.equal(post.videoWidth, 1280);
+    assert.equal(post.videoHeight, 848);
+    assert.equal(post.updated, "2026-12-16");
+    assert.ok(posts.filter((item) => item.slug !== post.slug).every((item) => item.videoUrl === null));
+    assert.doesNotMatch(renderBlogBody(post.body), /<video/i);
+    assert.match(renderBlogBody("<video src=\"x\"></video>"), /&lt;video/);
+
+    const source = fs.readFileSync(path.join(process.cwd(), "app/blog/[slug]/page.tsx"), "utf8");
+    const method = source.indexOf("post.methodNote");
+    const video = source.indexOf("<video");
+    assert.ok(method > 0 && video > method);
+    assert.match(source, /controls/);
+    assert.match(source, /playsInline/);
+    assert.match(source, /src=\{post\.videoUrl\}/);
   });
 });
 
