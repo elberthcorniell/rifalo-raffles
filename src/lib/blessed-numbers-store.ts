@@ -28,6 +28,30 @@ export async function listBlessedNumberRows(
   return (data || []) as BlessedNumberRow[]
 }
 
+export async function listBlessedNumberRowsForRaffles(
+  admin: AdminClient,
+  raffleIds: string[]
+): Promise<Map<string, BlessedNumberRow[]>> {
+  const ids = [...new Set(raffleIds.filter(Boolean))]
+  const byRaffle = new Map<string, BlessedNumberRow[]>()
+  if (ids.length === 0) return byRaffle
+
+  const { data, error } = await admin
+    .from('blessed_numbers')
+    .select('id, raffle_id, number, prize_kind, prize_amount, prize_text')
+    .in('raffle_id', ids)
+    .limit(5000)
+
+  if (error) throw new Error(error.message)
+
+  for (const row of (data || []) as (BlessedNumberRow & { raffle_id: string })[]) {
+    const list = byRaffle.get(row.raffle_id) || []
+    list.push(row)
+    byRaffle.set(row.raffle_id, list)
+  }
+  return byRaffle
+}
+
 async function loadDecoration(
   admin: AdminClient,
   raffleId: string,

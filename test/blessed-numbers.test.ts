@@ -12,6 +12,7 @@ import {
   formatBlessedPrize,
   formatTicketNumber,
   padWidthForSpans,
+  blessedNumbersOnTickets,
   decorateBlessedNumberRows,
   parseBlessedNumberDrafts,
   parseBlessedNumberInputs,
@@ -172,6 +173,50 @@ describe("decorating blessed numbers", () => {
       ]
     );
     assert.equal(JSON.stringify(decorated).includes("purchase"), false);
+  });
+});
+
+describe("blessed numbers on a purchase", () => {
+  it("marks only the assigned tickets that are blessed, with that ticket's display number and prize", () => {
+    const matched = blessedNumbersOnTickets(
+      [
+        { number: 12, displayNumber: "0012", status: "sold" },
+        { number: 7, displayNumber: "0007", status: "reserved" },
+      ],
+      [
+        { id: "a", number: 7, prize_kind: "amount", prize_amount: 1500, prize_text: null },
+        { id: "b", number: 9, prize_kind: "text", prize_amount: null, prize_text: "Cena" },
+        { id: "c", number: 12, prize_kind: "text", prize_amount: null, prize_text: "Kit" },
+      ]
+    );
+
+    assert.deepEqual(matched, [
+      {
+        id: "a",
+        number: 7,
+        displayNumber: "0007",
+        prize: "RD$1,500",
+        status: "no_disponible",
+      },
+      {
+        id: "c",
+        number: 12,
+        displayNumber: "0012",
+        prize: "Kit",
+        status: "ganado",
+      },
+    ]);
+  });
+
+  it("returns nothing when the purchase has no blessed ticket", () => {
+    assert.deepEqual(
+      blessedNumbersOnTickets(
+        [{ number: 3, displayNumber: "0003", status: "available" }],
+        [{ id: "a", number: 7, prize_kind: "amount", prize_amount: 10, prize_text: null }]
+      ),
+      []
+    );
+    assert.deepEqual(blessedNumbersOnTickets([], []), []);
   });
 });
 

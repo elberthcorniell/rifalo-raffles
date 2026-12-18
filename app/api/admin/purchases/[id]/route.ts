@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { blessedNumbersOnTickets } from '@/lib/blessed-numbers'
+import { listBlessedNumberRows } from '@/lib/blessed-numbers-store'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { sendPaymentApprovedEmail, sendPaymentApprovedAdminEmail } from '@/lib/email'
 import { getOrgBrand } from '@/lib/tenant'
@@ -41,10 +43,27 @@ export async function GET(
   const customer = Array.isArray(p.customers) ? p.customers[0] : p.customers
   const raffle = Array.isArray(p.raffles) ? p.raffles[0] : p.raffles
   const bank = Array.isArray(p.bank_accounts) ? p.bank_accounts[0] : p.bank_accounts
-  const ticketNumbers = ((p.tickets || []) as { display_number: string; number: number }[])
+  const ticketRows = ((p.tickets || []) as { display_number: string; number: number; status?: string | null }[])
     .slice()
     .sort((a, b) => a.number - b.number)
-    .map((t) => t.display_number)
+  const ticketNumbers = ticketRows.map((t) => t.display_number)
+  let blessedNumbers: ReturnType<typeof blessedNumbersOnTickets> = []
+  if (raffle?.id) {
+    try {
+      const rows = await listBlessedNumberRows(admin, raffle.id)
+      blessedNumbers = blessedNumbersOnTickets(
+        ticketRows.map((ticket) => ({
+          number: ticket.number,
+          displayNumber: ticket.display_number,
+          status: ticket.status,
+        })),
+        rows
+      )
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'No se pudieron cargar los números bendecidos'
+      return NextResponse.json({ success: false, error: message }, { status: 500 })
+    }
+  }
   const referral = Array.isArray(p.referrals) ? p.referrals[0] : p.referrals
   const kind = p.kind === 'referral_reward' ? 'referral_reward' : 'paid'
   const heldTicketIds = Array.isArray(p.held_ticket_ids) ? p.held_ticket_ids : []
@@ -80,6 +99,7 @@ export async function GET(
         : null,
       bankAccount: bank,
       ticketNumbers,
+      blessedNumbers,
       referrerPhone: kind === 'paid' ? referral?.phone || null : null,
       canRestoreTickets: heldTicketIds.length === p.quantity,
     },

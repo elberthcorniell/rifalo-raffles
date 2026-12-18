@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server'
+import { blessedNumbersOnTickets } from '@/lib/blessed-numbers'
+import { listBlessedNumberRowsForRaffles } from '@/lib/blessed-numbers-store'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
+
+type PurchaseTicket = { display_number: string; number: number; status?: string | null }
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -44,16 +48,39 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 })
   }
 
-  const purchases = (data || []).map((p) => {
+  const rows = data || []
+  const raffleIds = rows.map((p) => {
+    const raffle = Array.isArray(p.raffles) ? p.raffles[0] : p.raffles
+    return raffle?.id as string | undefined
+  })
+  let blessedByRaffle
+  try {
+    blessedByRaffle = await listBlessedNumberRowsForRaffles(
+      admin,
+      raffleIds.filter((id): id is string => Boolean(id))
+    )
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'No se pudieron cargar los números bendecidos'
+    return NextResponse.json({ success: false, error: message }, { status: 500 })
+  }
+
+  const purchases = rows.map((p) => {
     const customer = Array.isArray(p.customers) ? p.customers[0] : p.customers
     const raffle = Array.isArray(p.raffles) ? p.raffles[0] : p.raffles
     const bank = Array.isArray(p.bank_accounts) ? p.bank_accounts[0] : p.bank_accounts
-    const tickets = ((p.tickets || []) as { display_number: string; number: number }[])
+    const ticketRows = ((p.tickets || []) as PurchaseTicket[])
       .slice()
       .sort((a, b) => a.number - b.number)
-      .map((t) => t.display_number)
     const referral = Array.isArray(p.referrals) ? p.referrals[0] : p.referrals
     const kind = p.kind === 'referral_reward' ? 'referral_reward' : 'paid'
+    const blessedNumbers = blessedNumbersOnTickets(
+      ticketRows.map((ticket) => ({
+        number: ticket.number,
+        displayNumber: ticket.display_number,
+        status: ticket.status,
+      })),
+      raffle?.id ? blessedByRaffle.get(raffle.id) || [] : []
+    )
 
     return {
       id: p.id,
@@ -68,7 +95,8 @@ export async function GET(request: Request) {
       customer,
       raffle,
       bankAccount: bank,
-      ticketNumbers: tickets,
+      ticketNumbers: ticketRows.map((ticket) => ticket.display_number),
+      blessedNumbers,
       referrerPhone: kind === 'paid' ? referral?.phone || null : null,
     }
   })

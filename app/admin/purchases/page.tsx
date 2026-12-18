@@ -31,9 +31,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { Check, Loader2, Undo2, X } from 'lucide-react'
+import { Check, Clover, Loader2, Undo2, X } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
-import type { BankAccount } from '@/types/raffle'
+import type { BankAccount, BlessedNumber } from '@/types/raffle'
 
 interface PurchaseRow {
   id: string
@@ -51,6 +51,7 @@ interface PurchaseRow {
     holder_name?: string
   } | null
   ticketNumbers: string[]
+  blessedNumbers?: BlessedNumber[]
   referrerPhone?: string | null
 }
 
@@ -71,6 +72,7 @@ interface PurchaseDetail {
     holder_name?: string
   } | null
   ticketNumbers: string[]
+  blessedNumbers?: BlessedNumber[]
   referrerPhone?: string | null
   canRestoreTickets?: boolean
 }
@@ -98,6 +100,56 @@ function purchaseAccountLabel(
 ) {
   if (!account?.bank && !account?.account_number) return null
   return [account.bank, account.account_number].filter(Boolean).join(' · ')
+}
+
+function BlessedPurchaseFlag({ count }: { count: number }) {
+  if (count < 1) return null
+  return (
+    <Badge
+      variant="outline"
+      className="h-5 w-fit gap-1 whitespace-nowrap border-[#0B2447]/15 bg-white px-2 text-[11px] font-medium text-[#0B2447]"
+    >
+      <Clover className="h-3 w-3 text-[#0B2447]/70" aria-hidden />
+      {count === 1 ? 'Número bendecido' : 'Números bendecidos'}
+    </Badge>
+  )
+}
+
+function AssignedNumbers({
+  ticketNumbers,
+  blessedNumbers,
+}: {
+  ticketNumbers: string[]
+  blessedNumbers: BlessedNumber[]
+}) {
+  const byDisplay = new Map(blessedNumbers.map((number) => [number.displayNumber, number]))
+  return (
+    <div className="flex flex-wrap gap-2">
+      {ticketNumbers.map((n) => {
+        const blessed = byDisplay.get(n)
+        if (!blessed) {
+          return (
+            <span
+              key={n}
+              className="inline-flex px-3 py-1 rounded-full text-sm font-bold bg-secondary/15 text-secondary border border-secondary/30"
+            >
+              #{n}
+            </span>
+          )
+        }
+        return (
+          <span
+            key={n}
+            aria-label={`Número bendecido ${n}, premio ${blessed.prize}`}
+            className="inline-flex items-center gap-2 rounded-full border border-[#0B2447]/20 bg-[#0B2447]/[0.04] px-3 py-1 text-sm text-[#0B2447]"
+          >
+            <span className="font-bold">#{n}</span>
+            <span className="text-xs font-medium text-[#0B2447]/70">Bendecido · {blessed.prize}</span>
+          </span>
+        )
+      })}
+    </div>
+  )
 }
 
 function PurchasesContent() {
@@ -280,6 +332,11 @@ function PurchasesContent() {
                   {p.customer?.whatsapp || p.customer?.email || '—'}
                 </p>
                 <p className="text-sm mt-1">{p.raffle?.title}</p>
+                {(p.blessedNumbers?.length ?? 0) > 0 && (
+                  <div className="mt-1.5">
+                    <BlessedPurchaseFlag count={p.blessedNumbers?.length ?? 0} />
+                  </div>
+                )}
                 {purchaseAccountLabel(p.bankAccount) && (
                   <p className="text-xs text-muted-foreground">{purchaseAccountLabel(p.bankAccount)}</p>
                 )}
@@ -344,7 +401,14 @@ function PurchasesContent() {
                     {p.customer?.whatsapp || p.customer?.email || '—'}
                   </div>
                 </TableCell>
-                <TableCell>{p.raffle?.title}</TableCell>
+                <TableCell>
+                  <div>{p.raffle?.title}</div>
+                  {(p.blessedNumbers?.length ?? 0) > 0 && (
+                    <div className="mt-1">
+                      <BlessedPurchaseFlag count={p.blessedNumbers?.length ?? 0} />
+                    </div>
+                  )}
+                </TableCell>
                 <TableCell className="text-sm">
                   {purchaseAccountLabel(p.bankAccount) || '—'}
                 </TableCell>
@@ -405,6 +469,7 @@ function PurchasesContent() {
                 {purchase.kind === 'referral_reward' && (
                   <Badge variant="outline">Boletos por referido</Badge>
                 )}
+                <BlessedPurchaseFlag count={purchase.blessedNumbers?.length ?? 0} />
                 <span className="text-sm text-muted-foreground">
                   {new Date(purchase.submittedAt).toLocaleString('es-DO')}
                 </span>
@@ -454,16 +519,10 @@ function PurchasesContent() {
 
               <div className="space-y-2">
                 <p className="font-semibold text-sm">Números asignados</p>
-                <div className="flex flex-wrap gap-2">
-                  {purchase.ticketNumbers.map((n) => (
-                    <span
-                      key={n}
-                      className="inline-flex px-3 py-1 rounded-full text-sm font-bold bg-secondary/15 text-secondary border border-secondary/30"
-                    >
-                      #{n}
-                    </span>
-                  ))}
-                </div>
+                <AssignedNumbers
+                  ticketNumbers={purchase.ticketNumbers}
+                  blessedNumbers={purchase.blessedNumbers ?? []}
+                />
               </div>
 
               <div className="space-y-2">
