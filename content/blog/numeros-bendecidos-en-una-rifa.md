@@ -39,8 +39,6 @@ emailBody: |
   - Decide cómo y cuándo vas a entregar cada premio, porque Rifalo no le avisa al comprador.
 ---
 
-Hoy, ninguna rifa publicada en Rifalo tiene números bendecidos: el 0% (n=140 rifas). Solo el 1.5% de los organizadores tiene un plan que los incluye (n=132 organizadores). O sea, si pones los tuyos esta semana, tu rifa va a enseñar algo que ninguna otra está enseñando: un número con un premio extra, a la vista de todo el que entra.
-
 Organizador: en esta guía te explicamos qué son los números bendecidos, cómo se ponen en Rifalo, qué ve tu comprador, cuándo un número aparece como Ganado y qué conviene dejar escrito antes de vender. Es una función de los planes Plus e Ilimitado, y todo lo que sigue sale de lo que hace el código de Rifalo hoy.
 
 ## Qué son los números bendecidos
