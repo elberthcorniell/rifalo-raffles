@@ -56,6 +56,20 @@ describe("blog publish filter and sitemap", () => {
     assert.equal(visibleBlogPosts([draft], "preview").length, 1);
   });
 
+  it("publishes numeros bendecidos and lists it in production", () => {
+    const post12 = posts.find((item) => item.slug === "numeros-bendecidos-en-una-rifa");
+    assert.ok(post12);
+    assert.equal(post12.date, "2026-12-17");
+    assert.equal(post12.published, true);
+    assert.equal(isBlogPostVisible(post12, "production"), true);
+    assert.equal(
+      visibleBlogPosts(posts, "production").some((item) => item.slug === post12.slug),
+      true,
+    );
+    assert.equal(sitemapBlogPaths(posts).includes(`/blog/${post12.slug}`), true);
+    assert.equal(latestPublishedBlogPosts(posts, 3, "production")[0]?.slug, post12.slug);
+  });
+
   it("lists the marketing home and signup, and leaves drafts and tenant legal pages out", () => {
     // Posts go live on their date, so check the always-live ones instead of an exact list.
     const paths = sitemapBlogPaths(posts);
@@ -273,7 +287,7 @@ describe("robots policy", () => {
 });
 
 describe("home blog section", () => {
-  it("keeps the three newest published posts and hides drafts", () => {
+  it("keeps the three newest published posts and hides drafts in production", () => {
     const posts = [
       { ...loadBlogPosts()[0], slug: "viejo", date: "2026-01-01", published: true },
       { ...loadBlogPosts()[0], slug: "borrador", date: "2026-11-21", published: false },
@@ -282,10 +296,17 @@ describe("home blog section", () => {
       { ...loadBlogPosts()[0], slug: "cuarto", date: "2026-03-01", published: true },
     ];
     assert.deepEqual(
-      latestPublishedBlogPosts(posts).map((post) => post.slug),
+      latestPublishedBlogPosts(posts, 3, "production").map((post) => post.slug),
       ["nuevo", "medio", "cuarto"],
     );
-    assert.deepEqual(latestPublishedBlogPosts(posts.filter((post) => !post.published)), []);
+    assert.deepEqual(
+      latestPublishedBlogPosts(posts.filter((post) => !post.published), 3, "production"),
+      [],
+    );
+    assert.deepEqual(
+      latestPublishedBlogPosts(posts, 3, "preview").map((post) => post.slug),
+      ["borrador", "nuevo", "medio"],
+    );
   });
 });
 

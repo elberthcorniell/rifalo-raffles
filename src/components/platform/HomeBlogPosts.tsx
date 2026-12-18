@@ -39,7 +39,7 @@ export function HomeBlogPosts() {
           {posts.map((post) => (
             <li key={post.slug}>
               <Link href={`/blog/${post.slug}`} className="group block">
-                <span className="block overflow-hidden rounded-2xl bg-[#f4f1e8]">
+                <span className="relative block overflow-hidden rounded-2xl bg-[#f4f1e8]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={blogCoverPublicPath(post)}
@@ -48,6 +48,11 @@ export function HomeBlogPosts() {
                     height={630}
                     className="aspect-[1200/630] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                   />
+                  {!post.published && (
+                    <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#0B2447]">
+                      Borrador
+                    </span>
+                  )}
                 </span>
                 <time className="mt-4 block text-sm text-[#6b7280]" dateTime={post.date}>
                   {formatBlogDate(post.date)}
