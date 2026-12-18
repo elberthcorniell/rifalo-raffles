@@ -56,26 +56,18 @@ describe("blog publish filter and sitemap", () => {
     assert.equal(visibleBlogPosts([draft], "preview").length, 1);
   });
 
-  it("keeps the numeros bendecidos draft off production and on preview", () => {
-    const draft = posts.find((item) => item.slug === "numeros-bendecidos-en-una-rifa");
-    assert.ok(draft);
-    assert.equal(draft.published, false);
-    assert.equal(isBlogPostVisible(draft, "production"), false);
-    assert.equal(isBlogPostVisible(draft, "preview"), true);
+  it("publishes numeros bendecidos and lists it in production", () => {
+    const post12 = posts.find((item) => item.slug === "numeros-bendecidos-en-una-rifa");
+    assert.ok(post12);
+    assert.equal(post12.date, "2026-12-17");
+    assert.equal(post12.published, true);
+    assert.equal(isBlogPostVisible(post12, "production"), true);
     assert.equal(
-      visibleBlogPosts(posts, "production").some((item) => item.slug === draft.slug),
-      false,
-    );
-    assert.equal(
-      visibleBlogPosts(posts, "preview").some((item) => item.slug === draft.slug),
+      visibleBlogPosts(posts, "production").some((item) => item.slug === post12.slug),
       true,
     );
-    assert.equal(sitemapBlogPaths(posts).includes(`/blog/${draft.slug}`), false);
-    assert.equal(
-      latestPublishedBlogPosts(posts, 3, "production").some((item) => item.slug === draft.slug),
-      false,
-    );
-    assert.equal(latestPublishedBlogPosts(posts, 3, "preview")[0]?.slug, draft.slug);
+    assert.equal(sitemapBlogPaths(posts).includes(`/blog/${post12.slug}`), true);
+    assert.equal(latestPublishedBlogPosts(posts, 3, "production")[0]?.slug, post12.slug);
   });
 
   it("lists the marketing home and signup, and leaves drafts and tenant legal pages out", () => {

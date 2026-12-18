@@ -4,7 +4,7 @@ seoTitle: Números bendecidos en una rifa: qué son y cómo usarlos
 h1: Números bendecidos: cómo dar un premio extra en tu rifa
 metaDescription: Qué son los números bendecidos, cómo ponerlos en tu rifa con Rifalo, qué ve tu comprador y qué dejar escrito antes de vender. Planes Plus e Ilimitado.
 date: 2026-12-17
-published: false
+published: true
 coverImage: /blog/numeros-bendecidos-en-una-rifa/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:
