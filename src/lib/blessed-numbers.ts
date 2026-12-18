@@ -250,3 +250,39 @@ export function decorateBlessedNumberRows(
     }
   })
 }
+
+/** Blessed numbers that appear among a purchase's assigned tickets. */
+export function blessedNumbersOnTickets(
+  tickets: { number: number; displayNumber: string; status?: string | null }[],
+  rows: BlessedNumberRow[]
+): BlessedNumber[] {
+  if (tickets.length === 0 || rows.length === 0) return []
+
+  const byNumber = new Map<number, { displayNumber: string; status?: string | null }>()
+  for (const ticket of tickets) {
+    byNumber.set(Number(ticket.number), ticket)
+  }
+
+  const matched: BlessedNumber[] = []
+  for (const row of rows) {
+    const ticket = byNumber.get(Number(row.number))
+    if (!ticket) continue
+    const prizeKind = row.prize_kind === 'text' ? 'text' : 'amount'
+    const record: BlessedNumberRecord = {
+      number: Number(row.number),
+      prizeKind,
+      prizeAmount: row.prize_amount == null ? null : Number(row.prize_amount),
+      prizeText: row.prize_text?.trim() || '',
+    }
+    matched.push({
+      id: String(row.id),
+      number: record.number,
+      displayNumber: ticket.displayNumber,
+      prize: formatBlessedPrize(record),
+      status: blessedNumberStatus(ticket.status),
+    })
+  }
+
+  matched.sort((a, b) => a.number - b.number)
+  return matched
+}
