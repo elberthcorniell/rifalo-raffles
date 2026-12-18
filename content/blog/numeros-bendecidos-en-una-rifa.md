@@ -17,14 +17,14 @@ faq:
   - q: ¿Cuándo aparece un número bendecido como Ganado?
     a: Cuando el boleto queda vendido, es decir, cuando apruebas el comprobante de la compra que lo incluye. Mientras el comprobante está pendiente aparece como No disponible, y si lo rechazas vuelve a Disponible.
   - q: ¿Rifalo le avisa al comprador o le entrega el premio?
-    a: No. Rifalo solo muestra el estado. Tú ves los números asignados de cada compra en tu panel, le escribes al comprador y entregas el premio.
+    a: No. Rifalo no le avisa al comprador ni le entrega el premio. En Compras, la compra que incluye un número bendecido lleva una marca, y ese número queda señalado entre los asignados, con su premio. Tú le escribes al comprador y entregas el premio.
   - q: ¿Un número bendecido es lo mismo que el sorteo?
     a: No. El número bendecido es un premio extra ligado a un boleto. El sorteo del premio principal es aparte: en Ganadores tienes una herramienta para hacerlo, y tú decides cuándo y cómo.
 ctaTitle: "Organizador: ponle un premio extra a tu rifa antes que los demás."
 ctaText: "Crea tu rifa gratis en Rifalo. Con Plus o Ilimitado agregas tus números bendecidos al crearla o al editarla, y tu gente los ve en la página de tu rifa con su premio. Tú apruebas cada comprobante desde tu panel."
 ctaButton: Crear mi rifa
 ctaHref: /signup
-methodNote: Datos de Supabase de Rifalo al 17 de diciembre de 2026, sin contar cuentas de prueba ni internas. Organizadores: 132 organizadores con al menos una rifa publicada (activa o finalizada). Rifas: 140 rifas publicadas. Los números bendecidos son nuevos y casi nadie los ha usado, así que los datos describen y no prueban que hagan vender más. Lo que hace la función sale del código de Rifalo. Ley 86-26, Gaceta Oficial núm. 11263, artículos 112 y 113.
+methodNote: Lo que hace la función sale del código de Rifalo. Ley 86-26, Gaceta Oficial núm. 11263, artículos 112 y 113.
 emailSubjects:
   - Números bendecidos: un premio extra en tu rifa
   - Qué ve tu comprador con los números bendecidos
@@ -87,9 +87,9 @@ Un detalle importante: si tu rifa regala boletos por referido, esos boletos tamb
 
 ## Lo que Rifalo no hace
 
-Rifalo no le avisa al comprador que su boleto es bendecido y no entrega el premio. El panel solo muestra el estado en tu rifa. En Compras, cada compra tiene su lista de Números asignados, y el panel no marca cuáles son bendecidos.
+Rifalo no le avisa al comprador que su boleto es bendecido y no entrega el premio. En Compras, la compra que incluye un número bendecido lleva una marca. Dentro de esa compra, ese número queda señalado entre los Números asignados, con su premio. El estado en la página de tu rifa sigue igual: Disponible, No disponible o Ganado.
 
-Qué hacer: cuando apruebes una compra, mira sus números asignados y compáralos con tu lista. Si hay uno bendecido, escríbele al comprador con su número y entrégale el premio. Después, publícalo en tus historias, con su permiso.
+Qué hacer: cuando apruebes una compra marcada, escríbele al comprador con su número y entrégale el premio. Después, publícalo en tus historias, con su permiso.
 
 ## Antes de usarlos: deja la regla escrita
 
@@ -108,13 +108,6 @@ Un aviso más: el panel te deja cambiar los números bendecidos aunque ya hayas 
 ## No es el sorteo del premio principal
 
 Los números bendecidos no reemplazan el sorteo. Para el premio principal, Rifalo te da una herramienta en Ganadores. Tú decides cuándo y cómo hacerlo, y la transmisión en vivo la haces tú. Rifalo no transmite nada. Lo cuenta paso a paso la guía de [cómo hacer el sorteo de una rifa en vivo](/blog/como-hacer-el-sorteo-de-una-rifa-en-vivo).
-
-## Qué dicen los datos de Rifalo
-
-- El 1.5% de los organizadores que han publicado una rifa está en un plan que incluye los números bendecidos (n=132 organizadores).
-- El 0% de las rifas publicadas usa números bendecidos (n=140 rifas).
-
-Los números bendecidos son nuevos en Rifalo y casi nadie los ha usado, así que no hay datos para decir si hacen vender más ni qué tipo de premio funciona mejor. Tampoco se puede medir cuántos compradores los miran: la función no tiene un evento propio en nuestras analíticas. Si los pones, anota qué premio pusiste y cómo se movió tu rifa. Esa información será tuya.
 
 ## Tu licencia
 
