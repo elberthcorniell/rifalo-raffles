@@ -21,8 +21,8 @@ faq:
   - q: ¿Un número bendecido es lo mismo que el sorteo?
     a: No. El número bendecido es un premio extra ligado a un boleto. El sorteo del premio principal es aparte: en Ganadores tienes una herramienta para hacerlo, y tú decides cuándo y cómo.
 ctaTitle: "Ponle un premio extra a tu rifa antes que los demás."
-ctaText: "Crea tu rifa en Rifalo y pruébala 7 días con el plan Plus. Con Plus o Ilimitado agregas tus números bendecidos al crearla o al editarla, y tu gente los ve en la página de tu rifa con su premio. Tú apruebas cada comprobante desde tu panel."
-ctaButton: Crear mi rifa
+ctaText: "Crea tu rifa en Rifalo y pruébala 7 días sin pagar. Con Plus o Ilimitado agregas tus números bendecidos al crearla o al editarla, y tu gente los ve en la página de tu rifa con su premio. Tú apruebas cada comprobante desde tu panel."
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Lo que hace la función sale del código de Rifalo. Ley 86-26, Gaceta Oficial núm. 11263, artículos 112 y 113.
 emailSubjects:
