@@ -20,7 +20,7 @@ faq:
     a: Una por rifa. Por eso conviene que esa foto muestre el premio completo y claro. Otras fotos o videos del premio puedes publicarlos en tus redes.
   - q: ¿La foto cambia cómo se escoge el ganador?
     a: No. El número de cada comprador lo escoge tu panel al momento entre los boletos disponibles. Para el sorteo, en Ganadores tienes una herramienta, y tú decides cuándo y cómo hacerlo.
-ctaTitle: "Organizador: que tu gente vea el premio antes de abrir el link."
+ctaTitle: "Que tu gente vea el premio antes de abrir el link."
 ctaText: "Crea tu rifa gratis en Rifalo y sube la foto de tu premio al crearla. Si ya la publicaste sin foto, la agregas desde Editar. Sale en la página de tu rifa y en la vista previa del link que compartes. Tú apruebas cada comprobante desde tu panel."
 ctaButton: Crear mi rifa
 ctaHref: /signup
@@ -41,7 +41,7 @@ emailBody: |
 
 De las rifas publicadas en Rifalo sin foto del premio, el 4.4% recibió un comprobante (n=45 rifas). De las que tienen foto, el 23.4% (n=107 rifas). Eso no prueba que la foto venda sola, pero sí dice algo: antes de comprar, tu gente mira el premio. Y muchas veces lo ve antes de entrar a tu rifa, en la vista previa del link que le mandas por WhatsApp. Si falta la foto, lo que ve es un espacio gris.
 
-Organizador: en esta guía te explicamos dónde subir la foto del premio en Rifalo, dónde aparece, cómo tomarla para que se vea bien en el celular y qué revisar antes de compartir tu link. Todo lo que sigue sobre Rifalo sale de lo que hace el código hoy.
+En esta guía te explicamos dónde subir la foto del premio en Rifalo, dónde aparece, cómo tomarla para que se vea bien en el celular y qué revisar antes de compartir tu link. Todo lo que sigue sobre Rifalo sale de lo que hace el código hoy.
 
 ## Por qué la foto del premio importa
 
