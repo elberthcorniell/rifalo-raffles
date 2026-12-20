@@ -26,7 +26,7 @@ describe("platform hero CTA", () => {
     assert.notEqual(variant.title, fallback.title);
     assert.equal(variant.subtitle.length > 0, true);
     assert.equal(HERO_CTA_HREF, "/signup");
-    assert.equal(HERO_CTA_LABEL, "Crea tu rifa gratis");
+    assert.equal(HERO_CTA_LABEL, "Prueba Rifalo 7 días");
     assert.equal(HERO_EYEBROW, "¿Organizas rifas?");
 
     assert.match(page, /heroCopyForUtms\(params\.utm_campaign, params\.utm_content\)/);

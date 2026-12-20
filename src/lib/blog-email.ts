@@ -32,11 +32,11 @@ export function blogEmailActions(post: BlogPost, origin = BLOG_ORIGIN): {
   if (post.emailButtonLabel) {
     return {
       primary: { label: post.emailButtonLabel, href: article },
-      secondary: { label: post.ctaButton || 'Crear mi cuenta gratis', href: signup },
+      secondary: { label: post.ctaButton || 'Empieza tu prueba de 7 días', href: signup },
     }
   }
   return {
-    primary: { label: post.ctaButton || 'Crear mi cuenta gratis', href: signup },
+    primary: { label: post.ctaButton || 'Empieza tu prueba de 7 días', href: signup },
     secondary: { label: 'Leer el artículo', href: article },
   }
 }

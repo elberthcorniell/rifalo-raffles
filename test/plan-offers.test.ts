@@ -35,7 +35,7 @@ describe("plan offers", () => {
       "Ves rifas, compras pendientes y boletos vendidos",
     ]);
     assert.deepEqual(PLAN_OFFERS.plus.features, [
-      "Tu rifa no se frena a los 250 boletos: vende hasta 50,000 al mes",
+      "Vende hasta 50,000 boletos al mes",
       BLESSED_NUMBERS_FEATURE,
     ]);
     assert.deepEqual(PLAN_OFFERS.unlimited.features, [
@@ -89,7 +89,8 @@ describe("plan offer wiring", () => {
     const signup = read("../src/components/onboarding/CreateRaffleWizard.tsx");
     const onboarding = read("../src/components/onboarding/OnboardingWizard.tsx");
 
-    assert.match(landing, /planOffer/);
+    assert.match(landing, /PAID_PLAN_OFFERS/);
+    assert.doesNotMatch(landing, /Gratis hasta 250/);
     assert.equal(landing.includes("Tu propio dominio"), false);
     assert.equal(landing.includes("píxel"), false);
     assert.match(billingApi, /PLAN_OFFER_LIST/);
@@ -99,7 +100,9 @@ describe("plan offer wiring", () => {
     assert.match(billingPage, /planOffer\(plan\.id\)\.features/);
     assert.match(billingPage, /parsePaidOrgPlan\(params\.get\('upgrade'\)\)/);
     assert.match(upsell, /PAID_PLAN_OFFERS/);
-    assert.match(upsell, /Continuar gratis/);
+    assert.match(upsell, /Ir al panel/);
+    assert.doesNotMatch(upsell, /Continuar gratis/);
+    assert.doesNotMatch(upsell, /Sigue gratis/);
 
     for (const wizard of [signup, onboarding]) {
       assert.ok(wizard.indexOf("PublishShareStep") < wizard.indexOf("PlanUpsellStep"));

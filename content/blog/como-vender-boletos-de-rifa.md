@@ -15,10 +15,10 @@ faq:
   - q: ¿Cuánto tarda en llegar la primera venta?
     a: A él le tomó 5.4 días después de crear la rifa. Después de esa primera venta, las compras se aceleraron.
   - q: ¿Cuesta crear la cuenta?
-    a: No. Crear tu cuenta es gratis y no pide tarjeta. El plan gratis incluye hasta 250 boletos al mes. La tarjeta solo se pide si pasas a Plus o Unlimited.
+    a: No. Crear tu cuenta no pide tarjeta. Al publicar pones una tarjeta de débito o crédito y los primeros 7 días no pagas nada.
 ctaTitle: Influencer, negocio o fundación: tu próxima rifa puede vender desde tu bio.
 ctaText: Crea tu cuenta en Rifalo, publica tu rifa y pon el link en tu bio. Tus compradores suben el comprobante y tú lo apruebas en un solo lugar.
-ctaButton: Crear mi cuenta gratis
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de PostHog y Supabase de un organizador de alto volumen en Rifalo. Muestras: 6,048 sesiones, 341 compras y 313 compradores. Es un solo caso, no una regla general.
 emailSubjects:

@@ -92,6 +92,9 @@ export interface Organization {
   stripe_customer_id?: string | null
   stripe_subscription_id?: string | null
   stripe_subscription_status?: string | null
+  billing_legacy?: boolean | null
+  trial_used_at?: string | null
+  pending_publish_raffle_id?: string | null
   custom_domain?: string | null
   onboarding_completed_at?: string | null
   created_by: string | null

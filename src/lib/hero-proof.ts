@@ -1,6 +1,6 @@
 export const HERO_EYEBROW = '¿Organizas rifas?'
 
-export const HERO_CTA_LABEL = 'Crea tu rifa gratis'
+export const HERO_CTA_LABEL = 'Prueba Rifalo 7 días'
 
 export const HERO_CTA_HREF = '/signup'
 

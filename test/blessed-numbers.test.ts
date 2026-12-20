@@ -293,7 +293,7 @@ describe("plan benefit copy", () => {
 
     const landing = readFileSync(new URL("../app/platform/page.tsx", import.meta.url), "utf8");
     const billing = readFileSync(new URL("../app/api/admin/billing/route.ts", import.meta.url), "utf8");
-    assert.equal(landing.includes("planOffer"), true);
+    assert.equal(landing.includes("PAID_PLAN_OFFERS"), true);
     assert.equal(billing.includes("PLAN_OFFER_LIST"), true);
     assert.equal(landing.includes("premia números especiales y vende más rápido"), false);
     assert.equal(billing.includes("premia números especiales y vende más rápido"), false);

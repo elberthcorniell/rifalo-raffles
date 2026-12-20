@@ -28,6 +28,7 @@ import { useOrgBrand } from '@/components/OrgBrandProvider'
 import { WhatsappHelpPrompt } from '@/components/admin/WhatsappHelpPrompt'
 import { rifaloSupportWhatsappUrl } from '@/config/support'
 import { planIncludes, type TicketQuota } from '@/lib/billing'
+import { PlanRequiredBanner } from '@/components/admin/PlanRequiredBanner'
 import { PLAN_LABEL } from '@/lib/plan-upgrade'
 
 type NavItem = {
@@ -202,7 +203,10 @@ export function AdminShell({
           )}
           <SupportHelpLink className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-[#0B2447]/80 hover:bg-slate-100 hover:text-[#0B2447]" />
         </header>
-        <main className="flex-1 p-4 md:p-8">{children}</main>
+        <main className="flex-1 p-4 md:p-8">
+          <PlanRequiredBanner />
+          {children}
+        </main>
       </div>
       <WhatsappHelpPrompt userId={userId} collected={whatsappCollected} />
     </div>

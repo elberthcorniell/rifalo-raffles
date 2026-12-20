@@ -154,7 +154,7 @@ describe("blog email", () => {
       unsubscribeUrl: "https://rifalo.do/baja?token=abc",
     });
     assert.match(email.html, /Ver los 7 consejos/);
-    assert.match(email.html, /Crear mi cuenta gratis/);
+    assert.match(email.html, /Empieza tu prueba de 7 días/);
     assert.match(email.html, /Pone el link de la rifa en su bio de Instagram/);
     assert.match(email.html, /utm_source=email/);
     assert.match(email.html, /utm_medium=email/);

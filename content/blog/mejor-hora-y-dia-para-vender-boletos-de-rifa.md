@@ -17,10 +17,10 @@ faq:
   - q: ¿Esto aplica a todas las rifas?
     a: No necesariamente. Es un solo caso. Mira las estadísticas de tus propias historias y ajusta tu horario a tu gente.
   - q: ¿Cuesta crear la cuenta?
-    a: No. Crear tu cuenta es gratis y no pide tarjeta. El plan gratis incluye hasta 250 boletos al mes. La tarjeta solo se pide si pasas a Plus o Unlimited.
+    a: No. Crear tu cuenta no pide tarjeta. Al publicar pones una tarjeta de débito o crédito y los primeros 7 días no pagas nada.
 ctaTitle: Ya sabes cuándo compartir. Ahora ten un link listo para vender.
 ctaText: Crea tu cuenta en Rifalo y publica tu rifa con su propia página y paquetes de boletos. Tus compradores te transfieren directo, suben el comprobante y tú lo apruebas en un solo lugar.
-ctaButton: Crear mi cuenta gratis
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: 'Datos de PostHog de la rifa más activa en Rifalo, en hora de República Dominicana. Horas y día con más visitas: visitas a la página desde que empezó a medirse. Comprobantes por día y por franja del día: 4 semanas completas. "Comprobante" es el envío del comprobante, no el pago aprobado. Es un solo caso, no una regla general.'
 emailSubjects:

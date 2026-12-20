@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { effectiveOrgPlan, isPaidOrgPlan } from '@/lib/billing'
+import { orgCanPublishRaffle } from '@/lib/publish-access'
 import { getTicketCounts, mapRaffle, replaceRaffleBundles } from '@/lib/raffles'
 import {
   BLESSED_NUMBERS_PLAN_ERROR,
@@ -84,6 +85,17 @@ export async function POST(request: Request) {
   const endDateError = pastEndDateError(endDate)
   if (endDateError) {
     return NextResponse.json({ success: false, error: endDateError }, { status: 400 })
+  }
+
+  if (status === 'active' && !orgCanPublishRaffle(org)) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: 'PLAN_REQUIRED',
+        error: 'Pon tu tarjeta para publicar tu rifa. No te cobramos nada hasta el día 8.',
+      },
+      { status: 402 }
+    )
   }
 
   const plan = effectiveOrgPlan(org)

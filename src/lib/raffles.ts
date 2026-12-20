@@ -1,4 +1,5 @@
 import { effectiveOrgPlan } from '@/lib/billing'
+import { raffleCanAcceptPurchases } from '@/lib/publish-access'
 import { listPublicBlessedNumbers } from '@/lib/blessed-numbers-store'
 import { createAdminClient, hasSupabaseConfig } from '@/lib/supabase/admin'
 import type { BundlePrice } from '@/lib/ticket-bundles'
@@ -361,7 +362,7 @@ export async function fetchRaffles(options?: {
     const [counts, bundles, plan] = await Promise.all([
       getTicketCounts(ids),
       listRaffleBundles(supabase, ids),
-      fetchOrgPlan(supabase, orgId),
+      fetchOrgBilling(supabase, orgId).then((row) => row.plan),
     ])
     const blessedNumbers = await Promise.all(
       ids.map((id) => listPublicBlessedNumbers(supabase, id, plan))
@@ -400,29 +401,56 @@ export async function fetchRaffleById(id: string, orgId: string): Promise<Raffle
   if (error) throw error
   if (!data) return null
 
-  const [counts, bundles, plan] = await Promise.all([
+  const [counts, bundles, orgRow] = await Promise.all([
     getTicketCounts([id]),
     listRaffleBundles(supabase, [id]),
-    fetchOrgPlan(supabase, orgId),
+    fetchOrgBilling(supabase, orgId),
   ])
-  const blessedNumbers = await listPublicBlessedNumbers(supabase, id, plan)
+  const blessedNumbers = await listPublicBlessedNumbers(supabase, id, orgRow.plan)
   return {
     ...mapRaffle(data as DbRaffle, counts[id]),
     bundles: bundles[id] || [],
     blessedNumbers,
+    salesOpen: raffleCanAcceptPurchases(orgRow, data as DbRaffle),
   }
 }
 
-async function fetchOrgPlan(admin: AdminClient, orgId: string): Promise<OrgPlan> {
+async function fetchOrgBilling(
+  admin: AdminClient,
+  orgId: string
+): Promise<{
+  plan: OrgPlan
+  billing_legacy?: boolean | null
+  plan_override?: string | null
+  stripe_subscription_status?: string | null
+}> {
   const { data, error } = await admin
     .from('organizations')
-    .select('plan, plan_override')
+    .select('plan, plan_override, billing_legacy, stripe_subscription_status')
     .eq('id', orgId)
     .maybeSingle()
 
   if (error) {
-    console.error('Error fetching org plan:', error.message)
-    return 'free'
+    const fallback = await admin
+      .from('organizations')
+      .select('plan, plan_override, stripe_subscription_status')
+      .eq('id', orgId)
+      .maybeSingle()
+    if (fallback.error) {
+      console.error('Error fetching org plan:', error.message)
+      return { plan: 'free', billing_legacy: true }
+    }
+    return {
+      plan: effectiveOrgPlan(fallback.data || {}),
+      billing_legacy: true,
+      plan_override: fallback.data?.plan_override ?? null,
+      stripe_subscription_status: fallback.data?.stripe_subscription_status ?? null,
+    }
   }
-  return effectiveOrgPlan(data || {})
+  return {
+    plan: effectiveOrgPlan(data || {}),
+    billing_legacy: data?.billing_legacy ?? false,
+    plan_override: data?.plan_override ?? null,
+    stripe_subscription_status: data?.stripe_subscription_status ?? null,
+  }
 }

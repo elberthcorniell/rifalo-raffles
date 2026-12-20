@@ -9,7 +9,7 @@ export const PLAN_LABEL: Record<OrgPlan, string> = {
 
 /** Elbert's line. Do not paraphrase. */
 export const UNLIMITED_UPGRADE_PROOF =
-  'Las rifas con plan Ilimitado venden 80 veces más que las rifas en plan gratis.'
+  'Las rifas con plan Ilimitado venden 80 veces más.'
 
 export const PLUS_UPGRADE_PROOF = 'Tu rifa no se frena a los 250 boletos.'
 

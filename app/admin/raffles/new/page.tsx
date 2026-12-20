@@ -141,7 +141,13 @@ export default function NewRafflePage() {
         }),
       })
       const json = await res.json()
-      if (!json.success) throw new Error(json.error)
+      if (!json.success) {
+        if (json.code === 'PLAN_REQUIRED') {
+          router.push('/admin/billing?upgrade=plus')
+          return
+        }
+        throw new Error(json.error)
+      }
 
       toast({ title: 'Rifa creada', description: 'Los boletos fueron generados.' })
       navigation.allowNextLeave()

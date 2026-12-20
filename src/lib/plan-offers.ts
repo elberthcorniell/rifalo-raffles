@@ -42,7 +42,7 @@ export const PLAN_OFFERS: Record<OrgPlan, PlanOffer> = {
     price: PLAN_PRICES.plus,
     ticketLimit: PLAN_LIMITS.plus,
     features: [
-      `Tu rifa no se frena a los ${formatTicketCount(freeTickets)} boletos: vende hasta ${formatTicketCount(plusTickets)} al mes`,
+      `Vende hasta ${formatTicketCount(plusTickets)} boletos al mes`,
       BLESSED_NUMBERS_FEATURE,
     ],
   },
