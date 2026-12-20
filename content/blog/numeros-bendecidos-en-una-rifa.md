@@ -20,7 +20,7 @@ faq:
     a: No. Rifalo no le avisa al comprador ni le entrega el premio. En Compras, la compra que incluye un número bendecido lleva una marca, y ese número queda señalado entre los asignados, con su premio. Tú le escribes al comprador y entregas el premio.
   - q: ¿Un número bendecido es lo mismo que el sorteo?
     a: No. El número bendecido es un premio extra ligado a un boleto. El sorteo del premio principal es aparte: en Ganadores tienes una herramienta para hacerlo, y tú decides cuándo y cómo.
-ctaTitle: "Organizador: ponle un premio extra a tu rifa antes que los demás."
+ctaTitle: "Ponle un premio extra a tu rifa antes que los demás."
 ctaText: "Crea tu rifa gratis en Rifalo. Con Plus o Ilimitado agregas tus números bendecidos al crearla o al editarla, y tu gente los ve en la página de tu rifa con su premio. Tú apruebas cada comprobante desde tu panel."
 ctaButton: Crear mi rifa
 ctaHref: /signup
@@ -39,7 +39,7 @@ emailBody: |
   - Decide cómo y cuándo vas a entregar cada premio, porque Rifalo no le avisa al comprador.
 ---
 
-Organizador: en esta guía te explicamos qué son los números bendecidos, cómo se ponen en Rifalo, qué ve tu comprador, cuándo un número aparece como Ganado y qué conviene dejar escrito antes de vender. Es una función de los planes Plus e Ilimitado, y todo lo que sigue sale de lo que hace el código de Rifalo hoy.
+En esta guía te explicamos qué son los números bendecidos, cómo se ponen en Rifalo, qué ve tu comprador, cuándo un número aparece como Ganado y qué conviene dejar escrito antes de vender. Es una función de los planes Plus e Ilimitado, y todo lo que sigue sale de lo que hace el código de Rifalo hoy.
 
 ## Qué son los números bendecidos
 
