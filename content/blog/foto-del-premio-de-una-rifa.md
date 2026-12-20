@@ -21,8 +21,8 @@ faq:
   - q: ¿La foto cambia cómo se escoge el ganador?
     a: No. El número de cada comprador lo escoge tu panel al momento entre los boletos disponibles. Para el sorteo, en Ganadores tienes una herramienta, y tú decides cuándo y cómo hacerlo.
 ctaTitle: "Que tu gente vea el premio antes de abrir el link."
-ctaText: "Crea tu rifa en Rifalo, pruébala 7 días con el plan Plus y sube la foto de tu premio al crearla. Si ya la publicaste sin foto, la agregas desde Editar. Sale en la página de tu rifa y en la vista previa del link que compartes. Tú apruebas cada comprobante desde tu panel."
-ctaButton: Crear mi rifa
+ctaText: "Crea tu rifa en Rifalo y pruébala 7 días sin pagar. Sube la foto de tu premio al crearla. Si ya la publicaste sin foto, la agregas desde Editar. Sale en la página de tu rifa y en la vista previa del link que compartes. Tú apruebas cada comprobante desde tu panel."
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de Supabase de Rifalo al 20 de diciembre de 2026, sin contar cuentas de prueba ni internas. Rifas: rifas publicadas (activas o finalizadas), 152 en total y 100 creadas en los últimos 14 días. Organizadores: organizaciones creadas en los últimos 14 días que publicaron al menos una rifa (n=94). "Con foto" = la rifa tiene una imagen guardada. "Recibió un comprobante" = al menos una compra con comprobante subido, en cualquier estado. Los datos describen y no prueban que la foto haga vender más. Visitas: PostHog, páginas de rifa de los últimos 30 días. Lo que hace Rifalo con la foto sale del código. Ley 86-26, Gaceta Oficial núm. 11263, artículos 112 y 113.
 emailSubjects:
