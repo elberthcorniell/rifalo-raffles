@@ -11,6 +11,7 @@ import { isNewlyCreatedAuthUser } from '@/lib/signup-user'
 import { getRootDomain, slugifyOrgName, isValidSlug, type OrgPlan } from '@/lib/constants'
 import { adminBillingUpgradePath, shouldShowPlanUpsell, type PaidOrgPlan } from '@/lib/billing'
 import { readMetaBrowserIds, trackMetaStartTrial } from '@/lib/meta-browser'
+import { reportTrialFunnel } from '@/lib/trial-funnel-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -145,6 +146,10 @@ export function CreateRaffleWizard() {
   const priceNum = parseFloat(ticketPrice)
 
   useEffect(() => {
+    reportTrialFunnel('signup_page_view')
+  }, [])
+
+  useEffect(() => {
     let cancelled = false
     ;(async () => {
       let redirecting = false
@@ -176,10 +181,15 @@ export function CreateRaffleWizard() {
         }
         const params = new URLSearchParams(window.location.search)
         if (params.get('trial') === 'success' && params.get('session_id')) {
+          reportTrialFunnel('stripe_returned', {
+            sessionId: params.get('session_id') || '',
+            result: 'success',
+          })
           await confirmTrialReturn(params.get('session_id') || '')
           return
         }
         if (params.get('trial') === 'cancel') {
+          reportTrialFunnel('stripe_returned', { result: 'cancel' })
           try {
             const raw = window.sessionStorage.getItem('rifalo-pending-publish')
             if (raw) setPublished(JSON.parse(raw) as Published)
@@ -260,6 +270,7 @@ export function CreateRaffleWizard() {
 
   const publish = async (e: React.FormEvent) => {
     e.preventDefault()
+    reportTrialFunnel('publish_clicked')
     const endDateError = pastEndDateError(endDate)
     if (endDateError) {
       setInfo(null)
@@ -306,6 +317,10 @@ export function CreateRaffleWizard() {
       const res = await fetch('/api/platform/setup', { method: 'POST', body: form })
       const json = await res.json()
       if (!json.success) {
+        reportTrialFunnel('publish_clicked', {
+          result: 'error',
+          reason: json.error || 'setup_failed',
+        })
         setError(json.error || 'No se pudo publicar la rifa')
         return
       }
@@ -449,6 +464,12 @@ export function CreateRaffleWizard() {
       })
       const json = await res.json()
       if (!json.success || !json.data?.url) {
+        reportTrialFunnel('publish_clicked', {
+          plan: checkoutPlan,
+          raffleId: published?.raffleId,
+          result: 'error',
+          reason: json.error || 'checkout_failed',
+        })
         setError(json.error || 'No se pudo iniciar el checkout')
         return
       }
@@ -508,6 +529,7 @@ export function CreateRaffleWizard() {
                   window.location.href = getSessionHandoffUrl(orgsJson.data[0].adminUrl, tokens)
                   return
                 }
+                reportTrialFunnel('wizard_step_completed', { wizardStep: 1, result: 'ok' })
                 setStep(2)
               } catch {
                 setError('Error al registrarse')
@@ -603,6 +625,7 @@ export function CreateRaffleWizard() {
                 return
               }
               setError(null)
+              reportTrialFunnel('wizard_step_completed', { wizardStep: 2, result: 'ok' })
               setStep(3)
             }}
             className="space-y-4"
@@ -710,6 +733,7 @@ export function CreateRaffleWizard() {
                 return
               }
               setError(null)
+              reportTrialFunnel('wizard_step_completed', { wizardStep: 3, result: 'ok' })
               setStep(4)
             }}
             className="space-y-4"
@@ -806,6 +830,7 @@ export function CreateRaffleWizard() {
                 return
               }
               setError(null)
+              reportTrialFunnel('wizard_step_completed', { wizardStep: 4, result: 'ok' })
               setStep(5)
             }}
             className="space-y-5"
@@ -879,6 +904,7 @@ export function CreateRaffleWizard() {
                 className="sm:ml-auto"
                 onClick={() => {
                   setError(null)
+                  reportTrialFunnel('wizard_step_completed', { wizardStep: 4, result: 'skipped' })
                   setStep(5)
                 }}
               >

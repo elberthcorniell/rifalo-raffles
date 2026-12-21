@@ -7,6 +7,7 @@ import { cookieFromHeader } from '@/lib/meta-host'
 import { checkoutAttributionMetadata } from '@/lib/meta-plan-purchase'
 import { orgTrialEligible, TRIAL_PERIOD_DAYS } from '@/lib/publish-access'
 import { captureServerEvent } from '@/lib/posthog-server'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 
 const CHECKOUT_BRAND_LOGO_URL = 'https://www.rifalo.do/rifalo_logo_clear_dark.png'
 
@@ -100,7 +101,9 @@ export async function createPlanCheckoutSession(input: {
       .eq('id', input.org.id)
   }
 
-  const session = await stripe.checkout.sessions.create({
+  let session
+  try {
+    session = await stripe.checkout.sessions.create({
     mode: 'subscription',
     customer: customerId,
     line_items: [{ price: priceIdForPlan(input.plan), quantity: 1 }],
@@ -122,9 +125,32 @@ export async function createPlanCheckoutSession(input: {
       ...(trial ? { trial_period_days: TRIAL_PERIOD_DAYS } : {}),
     },
     integration_identifier: `rifalo_plan_checkout_${Math.random().toString(36).slice(2, 10)}`,
-  })
+    })
+  } catch (error) {
+    await logTrialFunnel('checkout_error', {
+      distinctId: input.userId,
+      orgId: input.org.id,
+      userId: input.userId,
+      raffleId: input.publishRaffleId,
+      plan: input.plan,
+      trial,
+      result: 'error',
+      reason: error instanceof Error ? error.message : 'stripe_checkout_failed',
+    })
+    throw error
+  }
 
   if (!session.url) {
+    await logTrialFunnel('checkout_error', {
+      distinctId: input.userId,
+      orgId: input.org.id,
+      userId: input.userId,
+      raffleId: input.publishRaffleId,
+      plan: input.plan,
+      trial,
+      result: 'error',
+      reason: 'missing_checkout_url',
+    })
     throw new Error('No se pudo crear la sesión de Stripe')
   }
 
@@ -133,6 +159,17 @@ export async function createPlanCheckoutSession(input: {
     requested_plan: input.plan,
     current_plan: input.org.plan || 'free',
     trial,
+  })
+
+  await logTrialFunnel('checkout_created', {
+    distinctId: input.userId,
+    orgId: input.org.id,
+    userId: input.userId,
+    raffleId: input.publishRaffleId,
+    plan: input.plan,
+    sessionId: session.id,
+    trial,
+    result: 'ok',
   })
 
   return { url: session.url, trial }

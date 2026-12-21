@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 
 /** Activate a draft raffle and finish onboarding after a trial or paid plan starts. */
 export async function publishRaffleForOrg(
@@ -28,7 +29,14 @@ export async function publishRaffleForOrg(
     targetId = drafts?.[0]?.id ?? null
   }
 
-  if (!targetId) return null
+  if (!targetId) {
+    await logTrialFunnel('raffle_published', {
+      orgId,
+      result: 'skipped',
+      reason: 'no_pending_raffle',
+    })
+    return null
+  }
 
   const { data: raffle, error } = await admin
     .from('raffles')
@@ -38,7 +46,15 @@ export async function publishRaffleForOrg(
     .select('id, title')
     .maybeSingle()
 
-  if (error || !raffle) return null
+  if (error || !raffle) {
+    await logTrialFunnel('raffle_published', {
+      orgId,
+      raffleId: targetId,
+      result: 'error',
+      reason: error?.message || 'raffle_update_failed',
+    })
+    return null
+  }
 
   const completedAt = new Date().toISOString()
   await admin
@@ -54,6 +70,12 @@ export async function publishRaffleForOrg(
     .from('organizations')
     .update({ pending_publish_raffle_id: null })
     .eq('id', orgId)
+
+  await logTrialFunnel('raffle_published', {
+    orgId,
+    raffleId: raffle.id,
+    result: 'ok',
+  })
 
   return { raffleId: raffle.id, title: raffle.title }
 }

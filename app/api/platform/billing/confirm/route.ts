@@ -10,6 +10,7 @@ import { hasLiveSubscription } from '@/lib/publish-access'
 import { trialEventId } from '@/lib/meta-trial'
 import { PLAN_PRICES } from '@/lib/constants'
 import { effectiveOrgPlan, parseOrgPlanOverride } from '@/lib/billing'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 
 const SESSION_ID_RE = /^cs_[A-Za-z0-9_]{10,200}$/
 
@@ -19,6 +20,7 @@ export async function GET(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) {
+    await logTrialFunnel('confirm_result', { result: 'error', reason: 'unauthenticated' })
     return NextResponse.json({ success: false, error: 'No autenticado' }, { status: 401 })
   }
 
@@ -28,6 +30,11 @@ export async function GET(request: Request) {
 
   const sessionId = new URL(request.url).searchParams.get('session_id') || ''
   if (!SESSION_ID_RE.test(sessionId)) {
+    await logTrialFunnel('confirm_result', {
+      userId: user.id,
+      result: 'error',
+      reason: 'invalid_session',
+    })
     return NextResponse.json({ success: false, error: 'Sesión inválida' }, { status: 400 })
   }
 
@@ -40,6 +47,13 @@ export async function GET(request: Request) {
   try {
     const session = await getStripe().checkout.sessions.retrieve(sessionId)
     if (session.metadata?.org_id !== org.id) {
+      await logTrialFunnel('confirm_result', {
+        userId: user.id,
+        orgId: org.id,
+        sessionId,
+        result: 'error',
+        reason: 'session_org_mismatch',
+      })
       return NextResponse.json({ success: false, error: 'Sesión inválida' }, { status: 403 })
     }
 
@@ -48,11 +62,27 @@ export async function GET(request: Request) {
         ? session.subscription
         : session.subscription?.id
     if (!subscriptionId) {
+      await logTrialFunnel('confirm_result', {
+        userId: user.id,
+        orgId: org.id,
+        sessionId,
+        result: 'pending',
+        reason: 'subscription_missing',
+      })
       return NextResponse.json({ success: true, data: { ready: false } })
     }
 
     const subscription = await getStripe().subscriptions.retrieve(subscriptionId)
     if (!hasLiveSubscription(subscription.status)) {
+      await logTrialFunnel('confirm_result', {
+        userId: user.id,
+        orgId: org.id,
+        sessionId,
+        subscriptionId,
+        plan: session.metadata?.plan,
+        result: 'pending',
+        reason: `subscription_${subscription.status}`,
+      })
       return NextResponse.json({ success: true, data: { ready: false } })
     }
 
@@ -81,6 +111,18 @@ export async function GET(request: Request) {
     const raffleId = published?.raffleId
     const eventId = subscription.status === 'trialing' ? trialEventId(subscription.id) : null
     const paidPlan = plan === 'unlimited' ? 'unlimited' : 'plus'
+
+    await logTrialFunnel('confirm_result', {
+      userId: user.id,
+      orgId: org.id,
+      raffleId,
+      sessionId,
+      subscriptionId,
+      plan: paidPlan,
+      trial: subscription.status === 'trialing',
+      result: raffleId ? 'ready' : 'published_missing',
+      reason: raffleId ? null : 'raffle_not_published',
+    })
 
     return NextResponse.json({
       success: true,
@@ -115,6 +157,13 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error('Trial confirm error:', error)
+    await logTrialFunnel('confirm_result', {
+      userId: user.id,
+      orgId: org.id,
+      sessionId,
+      result: 'error',
+      reason: error instanceof Error ? error.message : 'confirm_failed',
+    })
     return NextResponse.json(
       { success: false, error: 'No se pudo confirmar la prueba' },
       { status: 500 }

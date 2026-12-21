@@ -13,6 +13,7 @@ import { isHexColor, normalizeHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { effectiveOrgPlan, parseOrgPlanOverride } from '@/lib/billing'
 import { orgCanPublishRaffle } from '@/lib/publish-access'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 import { normalizeWhatsappE164 } from '@/lib/whatsapp'
 import {
   DEFAULT_ORG_SITE_SECTIONS,
@@ -83,6 +84,10 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser()
 
     if (userError || !user) {
+      await logTrialFunnel('publish_clicked', {
+        result: 'error',
+        reason: 'unauthenticated',
+      })
       return NextResponse.json(
         { success: false, error: 'Debes crear tu cuenta para publicar la rifa' },
         { status: 401 }
@@ -386,6 +391,13 @@ export async function POST(request: Request) {
         .from('organizations')
         .update({ pending_publish_raffle_id: raffle.id })
         .eq('id', org.id)
+      await logTrialFunnel('publish_blocked', {
+        userId: user.id,
+        orgId: org.id,
+        raffleId: raffle.id,
+        result: 'needs_checkout',
+        reason: 'subscription_required',
+      })
       return NextResponse.json({
         success: true,
         data: setupPayload(org, raffle, { needsCheckout: true }),
@@ -409,9 +421,19 @@ export async function POST(request: Request) {
       org = { ...org, onboarding_completed_at: completedAt }
     }
 
+    await logTrialFunnel('raffle_published', {
+      userId: user.id,
+      orgId: org.id,
+      raffleId: raffle.id,
+      result: 'ok',
+    })
     return NextResponse.json({ success: true, data: setupPayload(org, raffle) })
   } catch (error) {
     console.error('Platform setup error:', error)
+    await logTrialFunnel('publish_clicked', {
+      result: 'error',
+      reason: error instanceof Error ? error.message : 'setup_failed',
+    })
     return NextResponse.json(
       { success: false, error: 'No se pudo publicar la rifa' },
       { status: 500 }
