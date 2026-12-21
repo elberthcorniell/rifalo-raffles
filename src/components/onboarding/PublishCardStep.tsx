@@ -8,7 +8,10 @@ import {
   PUBLISH_CARD_BUTTON,
   PUBLISH_CARD_COPY,
   PUBLISH_CARD_DEBIT_COPY,
+  PUBLISH_CARD_TRIAL_COPY,
 } from '@/lib/publish-access'
+import { reportTrialFunnel } from '@/lib/trial-funnel-client'
+import { useEffect } from 'react'
 
 export function PublishCardStep({
   plan,
@@ -23,6 +26,10 @@ export function PublishCardStep({
   loading: boolean
   trialEligible: boolean
 }) {
+  useEffect(() => {
+    reportTrialFunnel('plan_step_viewed', { plan, trial: trialEligible })
+  }, [plan, trialEligible])
+
   return (
     <div className="space-y-5">
       <div className="space-y-2 text-center">
@@ -32,7 +39,7 @@ export function PublishCardStep({
         <p className="text-sm leading-relaxed text-[#111111]">{PUBLISH_CARD_COPY}</p>
         <p className="text-sm text-muted-foreground">{PUBLISH_CARD_DEBIT_COPY}</p>
         {trialEligible ? (
-          <p className="text-xs font-medium text-[#1976D2]">7 días de prueba en Plus</p>
+          <p className="text-xs font-medium text-[#1976D2]">{PUBLISH_CARD_TRIAL_COPY}</p>
         ) : (
           <p className="text-xs text-muted-foreground">
             Esta cuenta ya usó la prueba. El plan se activa al confirmar la tarjeta.
@@ -51,13 +58,16 @@ export function PublishCardStep({
                 selected ? 'bg-slate-50' : 'bg-white'
               }`}
               onClick={() => {
-                if (offer.id === 'plus' || offer.id === 'unlimited') onPlanChange(offer.id)
+                if (offer.id === 'plus' || offer.id === 'unlimited') {
+                  onPlanChange(offer.id)
+                  reportTrialFunnel('plan_selected', { plan: offer.id, trial: trialEligible })
+                }
               }}
             >
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="text-base font-semibold text-[#111111]">
                   {offer.name}
-                  {offer.id === 'plus' && trialEligible ? (
+                  {(offer.id === 'plus' || offer.id === 'unlimited') && trialEligible ? (
                     <span className="ml-2 rounded-full bg-[#FFD000]/40 px-2 py-0.5 text-[11px] font-medium">
                       7 días de prueba
                     </span>

@@ -3,6 +3,7 @@ import { captureClientEvent } from "@/lib/explore-analytics";
 import { rememberLandingUtms, readSignupUtms } from "@/lib/landing-utm";
 import { isMetaBrowserEnabled, readMetaBrowserIds, trackMetaCompleteRegistration } from "@/lib/meta-browser";
 import { sanitizeEventSourceUrl, signupEventId } from "@/lib/meta-host";
+import { reportTrialFunnel } from "@/lib/trial-funnel-client";
 
 const firedSignups = new Set<string>();
 
@@ -76,6 +77,7 @@ export function reportSignupCompleted(input: {
     trackMetaCompleteRegistration(eventId);
     sendRegistrationCapi(eventId, input.email, input.phone);
     captureSignup(input.userId, input.email);
+    reportTrialFunnel("account_created", { userId: input.userId, result: "ok" });
   } catch {
     // A tracking failure must not break signup.
   }

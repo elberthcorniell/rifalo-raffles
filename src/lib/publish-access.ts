@@ -5,6 +5,9 @@ export const TRIAL_PERIOD_DAYS = 7
 export const PUBLISH_CARD_COPY =
   'Pon tu tarjeta para publicar tu rifa. No te cobramos nada hasta el día 8 y cancelas cuando quieras desde tu panel.'
 
+export const PUBLISH_CARD_TRIAL_COPY =
+  'Plus e Ilimitado incluyen 7 días de prueba. Pides la tarjeta ahora y el cobro empieza el día 8.'
+
 export const PUBLISH_CARD_DEBIT_COPY = 'Aceptamos tarjetas de débito y crédito.'
 
 export const PUBLISH_CARD_BUTTON = 'Publicar mi rifa'

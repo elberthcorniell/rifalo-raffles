@@ -34,6 +34,7 @@ import { getTenantUrl } from '@/lib/constants'
 import { adminBillingUpgradePath, shouldShowPlanUpsell, type PaidOrgPlan } from '@/lib/billing'
 import { orgCanPublishRaffle } from '@/lib/publish-access'
 import { readMetaBrowserIds } from '@/lib/meta-browser'
+import { reportTrialFunnel } from '@/lib/trial-funnel-client'
 import { rafflePublicUrl } from '@/lib/raffle-share'
 import {
   DEFAULT_ORG_THEME,
@@ -150,6 +151,10 @@ export function OnboardingWizard() {
 
         const params = new URLSearchParams(window.location.search)
         if (params.get('trial') === 'success' && params.get('session_id')) {
+          reportTrialFunnel('stripe_returned', {
+            sessionId: params.get('session_id') || '',
+            result: 'success',
+          })
           const confirm = await fetch(
             `/api/admin/billing/trial?session_id=${encodeURIComponent(params.get('session_id') || '')}`
           )
@@ -356,6 +361,10 @@ export function OnboardingWizard() {
       const json = await res.json()
       if (!json.success) throw new Error(json.error || 'Error al crear la rifa')
 
+      reportTrialFunnel('publish_clicked', {
+        raffleId: json.data.id,
+        result: canPublish ? 'published' : 'needs_checkout',
+      })
       setCreatedRaffle({ id: json.data.id, title: json.data.title })
       if (!canPublish) {
         setAfterShare('card')
@@ -370,6 +379,10 @@ export function OnboardingWizard() {
 
       setStep(5)
     } catch (err) {
+      reportTrialFunnel('publish_clicked', {
+        result: 'error',
+        reason: err instanceof Error ? err.message : 'publish_failed',
+      })
       setError(err instanceof Error ? err.message : 'Error al crear la rifa')
     } finally {
       setSaving(false)

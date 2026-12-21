@@ -100,6 +100,9 @@ describe("plan offer wiring", () => {
     assert.match(billingPage, /planOffer\(plan\.id\)\.features/);
     assert.match(billingPage, /parsePaidOrgPlan\(params\.get\('upgrade'\)\)/);
     assert.match(upsell, /PAID_PLAN_OFFERS/);
+    const card = read("../src/components/onboarding/PublishCardStep.tsx");
+    assert.match(card, /7 días de prueba/);
+    assert.doesNotMatch(card, /7 días de prueba en Plus/);
     assert.match(upsell, /Ir al panel/);
     assert.doesNotMatch(upsell, /Continuar gratis/);
     assert.doesNotMatch(upsell, /Sigue gratis/);

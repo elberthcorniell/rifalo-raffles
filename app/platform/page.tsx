@@ -181,7 +181,7 @@ const landingPlanCopy: Record<
   },
   unlimited: {
     audience: 'Para quien rifa seguido',
-    description: 'Organizaciones que lanzan rifas una y otra vez.',
+    description: '7 días de prueba. Después, US$50 al mes.',
     highlight: false,
     cta: 'Prueba Rifalo 7 días',
     href: '/signup',
@@ -411,7 +411,7 @@ export default async function PlatformLandingPage({
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground">{plan.description}</p>
-                  {plan.id === 'plus' && (
+                  {(plan.id === 'plus' || plan.id === 'unlimited') && (
                     <p className="text-xs font-medium text-[#111111]">7 días de prueba</p>
                   )}
                 </div>
