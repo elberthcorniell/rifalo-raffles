@@ -90,6 +90,9 @@ describe("plan offer wiring", () => {
     const onboarding = read("../src/components/onboarding/OnboardingWizard.tsx");
 
     assert.match(landing, /PAID_PLAN_OFFERS/);
+    assert.match(landing, /7 días de prueba\. Después, US\$20 al mes\./);
+    assert.match(landing, /7 días de prueba\. Después, US\$50 al mes\./);
+    assert.equal(landing.includes(">7 días de prueba</p>"), false);
     assert.doesNotMatch(landing, /Gratis hasta 250/);
     assert.equal(landing.includes("Tu propio dominio"), false);
     assert.equal(landing.includes("píxel"), false);
