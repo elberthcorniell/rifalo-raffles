@@ -411,9 +411,6 @@ export default async function PlatformLandingPage({
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground">{plan.description}</p>
-                  {(plan.id === 'plus' || plan.id === 'unlimited') && (
-                    <p className="text-xs font-medium text-[#111111]">7 días de prueba</p>
-                  )}
                 </div>
                 <ul className="space-y-2 flex-1">
                   {plan.features.map((f) => (
