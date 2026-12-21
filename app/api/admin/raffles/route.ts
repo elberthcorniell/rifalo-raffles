@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { effectiveOrgPlan, isPaidOrgPlan } from '@/lib/billing'
 import { orgCanPublishRaffle } from '@/lib/publish-access'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 import { getTicketCounts, mapRaffle, replaceRaffleBundles } from '@/lib/raffles'
 import {
   BLESSED_NUMBERS_PLAN_ERROR,
@@ -88,6 +89,12 @@ export async function POST(request: Request) {
   }
 
   if (status === 'active' && !orgCanPublishRaffle(org)) {
+    await logTrialFunnel('publish_blocked', {
+      userId: user.id,
+      orgId: org.id,
+      result: 'blocked',
+      reason: 'subscription_required',
+    })
     return NextResponse.json(
       {
         success: false,

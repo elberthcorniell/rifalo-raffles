@@ -174,6 +174,10 @@ describe("signup wizard wiring", () => {
     assert.match(wizard, /resumeStepAfterAccount/);
     assert.match(wizard, /writeSignupDraft/);
     assert.match(wizard, /readSignupDraft/);
+    assert.match(wizard, /reportTrialFunnel\('signup_page_view'\)/);
+    assert.match(wizard, /reportTrialFunnel\('wizard_step_completed', \{ wizardStep: 1, result: 'ok' \}\)/);
+    assert.match(wizard, /reportTrialFunnel\('publish_clicked'\)/);
+    assert.match(wizard, /reportTrialFunnel\('stripe_returned'/);
     const publish = wizard.slice(wizard.indexOf("const publish"), wizard.indexOf("const handleLogo"));
     assert.match(publish, /auth\.getUser\(\)/);
     assert.match(publish, /setStep\(1\)/);

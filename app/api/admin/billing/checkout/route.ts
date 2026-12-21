@@ -11,12 +11,19 @@ import {
   tenantPublishSuccessUrl,
 } from '@/lib/billing-checkout'
 import { orgCanPublishRaffle, orgTrialEligible } from '@/lib/publish-access'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 
 export async function POST(request: Request) {
   const auth = await requireOrgAdmin()
   if ('error' in auth) return auth.error
 
   if (!isStripeConfigured()) {
+    await logTrialFunnel('checkout_error', {
+      orgId: auth.org.id,
+      userId: auth.user.id,
+      result: 'error',
+      reason: 'stripe_not_configured',
+    })
     return NextResponse.json(
       {
         success: false,
@@ -34,6 +41,13 @@ export async function POST(request: Request) {
   const raffleId = typeof body.raffleId === 'string' ? body.raffleId : null
 
   if (plan !== 'plus' && plan !== 'unlimited') {
+    await logTrialFunnel('checkout_error', {
+      orgId: org.id,
+      userId: user.id,
+      plan,
+      result: 'error',
+      reason: 'invalid_plan',
+    })
     return NextResponse.json(
       { success: false, error: 'Plan inválido. Elige plus o unlimited.' },
       { status: 400 }
@@ -82,6 +96,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, data: { url: session.url, trial: session.trial } })
   } catch (error) {
     console.error('Stripe checkout error:', error)
+    await logTrialFunnel('checkout_error', {
+      orgId: org.id,
+      userId: user.id,
+      raffleId,
+      plan,
+      result: 'error',
+      reason: error instanceof Error ? error.message : 'checkout_failed',
+    })
     return NextResponse.json(
       {
         success: false,
