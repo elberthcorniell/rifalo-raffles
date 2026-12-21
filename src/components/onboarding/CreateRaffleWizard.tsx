@@ -47,6 +47,14 @@ import {
 import { extractPaletteFromImage, isHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { compressUploadImage } from '@/lib/compress-upload-image'
+import { resolveSignupBoot, resumeStepAfterAccount } from '@/lib/signup-start'
+import {
+  clearSignupDraft,
+  draftHasRaffleProgress,
+  readSignupDraft,
+  writeSignupDraft,
+  type SignupDraft,
+} from '@/lib/signup-draft'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
@@ -123,6 +131,8 @@ export function CreateRaffleWizard() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const logoPreviewRef = useRef<string | null>(null)
   const justSignedUp = useRef(false)
+  const resumeStepRef = useRef(2)
+  const draftReady = useRef(false)
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY_COLOR)
   const [secondaryColor, setSecondaryColor] = useState(DEFAULT_SECONDARY_COLOR)
   const [theme, setTheme] = useState<OrgTheme>(DEFAULT_ORG_THEME)
@@ -145,6 +155,52 @@ export function CreateRaffleWizard() {
   const ticketCount = Math.max(1, parseInt(rangeEnd, 10) || 0)
   const priceNum = parseFloat(ticketPrice)
 
+  const currentDraft = (nextResumeStep = resumeStepRef.current): SignupDraft => ({
+    raffleTitle,
+    raffleDescription,
+    ticketPrice,
+    rangeEnd,
+    endDate,
+    orgName,
+    slug,
+    slugTouched,
+    primaryColor,
+    secondaryColor,
+    theme,
+    bank,
+    customBank,
+    accountNumber,
+    accountType,
+    holderName,
+    email,
+    whatsapp,
+    resumeStep: nextResumeStep,
+  })
+
+  const applyDraft = (draft: SignupDraft) => {
+    setRaffleTitle(draft.raffleTitle)
+    setRaffleDescription(draft.raffleDescription)
+    setTicketPrice(draft.ticketPrice)
+    setRangeEnd(draft.rangeEnd)
+    setEndDate(draft.endDate)
+    setOrgName(draft.orgName)
+    setSlug(draft.slug)
+    setSlugTouched(draft.slugTouched)
+    if (draft.primaryColor) setPrimaryColor(draft.primaryColor)
+    if (draft.secondaryColor) setSecondaryColor(draft.secondaryColor)
+    if (draft.theme === 'light' || draft.theme === 'dark' || draft.theme === 'custom') {
+      setTheme(draft.theme)
+    }
+    setBank(draft.bank)
+    setCustomBank(draft.customBank)
+    setAccountNumber(draft.accountNumber)
+    setAccountType(draft.accountType)
+    setHolderName(draft.holderName)
+    if (draft.email) setEmail(draft.email)
+    if (draft.whatsapp) setWhatsapp(draft.whatsapp)
+    resumeStepRef.current = resumeStepAfterAccount(draft.resumeStep)
+  }
+
   useEffect(() => {
     reportTrialFunnel('signup_page_view')
   }, [])
@@ -154,33 +210,49 @@ export function CreateRaffleWizard() {
     ;(async () => {
       let redirecting = false
       try {
+        const draft = readSignupDraft()
+        if (draft && draftHasRaffleProgress(draft)) applyDraft(draft)
+
         const supabase = createClient()
+        // getSession() trusts a leftover cookie. getUser() checks it with Auth.
+        const { data: userData, error: userError } = await supabase.auth.getUser()
         const { data } = await supabase.auth.getSession()
         const current = data.session
-        if (!current) return
+        const params = new URLSearchParams(window.location.search)
+        if (userError || !userData.user || !current) {
+          if (cancelled) return
+          setSession(null)
+          setStep(1)
+          return
+        }
         if (cancelled) return
         setSession({
           access_token: current.access_token,
           refresh_token: current.refresh_token,
         })
-        setEmail(current.user.email || '')
+        setEmail(current.user.email || userData.user.email || '')
 
         const res = await fetch('/api/platform/me/orgs')
         const json = await res.json()
         if (cancelled) return
-        if (json.success && json.data?.length) {
-          const org = json.data[0]
-          if (org.onboardingCompleted) {
-            redirecting = true
-            window.location.href = getSessionHandoffUrl(org.adminUrl as string, {
-              access_token: current.access_token,
-              refresh_token: current.refresh_token,
-            })
-            return
-          }
+        const completedOrg = Boolean(
+          json.success && json.data?.length && json.data[0].onboardingCompleted
+        )
+        const action = resolveSignupBoot({
+          validUser: true,
+          completedOrg,
+          trial: params.get('trial'),
+          sessionId: params.get('session_id'),
+        })
+        if (action === 'admin') {
+          redirecting = true
+          window.location.href = getSessionHandoffUrl(json.data[0].adminUrl as string, {
+            access_token: current.access_token,
+            refresh_token: current.refresh_token,
+          })
+          return
         }
-        const params = new URLSearchParams(window.location.search)
-        if (params.get('trial') === 'success' && params.get('session_id')) {
+        if (action === 'trial-success') {
           reportTrialFunnel('stripe_returned', {
             sessionId: params.get('session_id') || '',
             result: 'success',
@@ -188,7 +260,7 @@ export function CreateRaffleWizard() {
           await confirmTrialReturn(params.get('session_id') || '')
           return
         }
-        if (params.get('trial') === 'cancel') {
+        if (action === 'trial-cancel') {
           reportTrialFunnel('stripe_returned', { result: 'cancel' })
           try {
             const raw = window.sessionStorage.getItem('rifalo-pending-publish')
@@ -199,18 +271,74 @@ export function CreateRaffleWizard() {
           setInfo('Puedes publicar tu rifa cuando pongas tu tarjeta.')
           setAfterShare('card')
           setStep(6)
+          return
         }
-        setStep((currentStep) => (currentStep === 6 ? 6 : 2))
+        setStep((currentStep) => (currentStep === 6 ? 6 : resumeStepAfterAccount(resumeStepRef.current)))
       } catch {
-        // Guest flow continues.
+        // Guest flow continues on the account step.
+        if (!cancelled) setStep(1)
       } finally {
-        if (!cancelled && !redirecting) setBootLoading(false)
+        if (!cancelled && !redirecting) {
+          draftReady.current = true
+          setBootLoading(false)
+        }
       }
     })()
     return () => {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    if (bootLoading || !draftReady.current || published) return
+    const next = {
+      raffleTitle,
+      raffleDescription,
+      ticketPrice,
+      rangeEnd,
+      endDate,
+      orgName,
+      slug,
+      slugTouched,
+      primaryColor,
+      secondaryColor,
+      theme,
+      bank,
+      customBank,
+      accountNumber,
+      accountType,
+      holderName,
+      email,
+      whatsapp,
+      resumeStep: step >= 2 && step <= 5 ? step : resumeStepRef.current,
+    }
+    const existing = readSignupDraft()
+    // The first paint after boot can still have empty fields while the restored draft is in storage.
+    if (!draftHasRaffleProgress(next) && draftHasRaffleProgress(existing)) return
+    writeSignupDraft(next)
+  }, [
+    bootLoading,
+    published,
+    step,
+    raffleTitle,
+    raffleDescription,
+    ticketPrice,
+    rangeEnd,
+    endDate,
+    orgName,
+    slug,
+    slugTouched,
+    primaryColor,
+    secondaryColor,
+    theme,
+    bank,
+    customBank,
+    accountNumber,
+    accountType,
+    holderName,
+    email,
+    whatsapp,
+  ])
 
   useEffect(() => {
     return () => {
@@ -277,8 +405,28 @@ export function CreateRaffleWizard() {
       setError(endDateError)
       return
     }
-    if (!session) {
+    const supabase = createClient()
+    const { data: userData, error: userError } = await supabase.auth.getUser()
+    if (userError || !userData.user) {
+      resumeStepRef.current = 5
+      writeSignupDraft(currentDraft(5))
+      setSession(null)
+      setInfo(null)
       setError('Debes crear tu cuenta para publicar la rifa')
+      setStep(1)
+      return
+    }
+    let tokens = session
+    if (!tokens) {
+      const { data } = await supabase.auth.getSession()
+      tokens = rememberSession(data.session)
+    }
+    if (!tokens) {
+      resumeStepRef.current = 5
+      writeSignupDraft(currentDraft(5))
+      setInfo(null)
+      setError('Debes crear tu cuenta para publicar la rifa')
+      setStep(1)
       return
     }
     setSaving(true)
@@ -286,7 +434,6 @@ export function CreateRaffleWizard() {
     setInfo(null)
 
     try {
-      const tokens = session
 
       const orgsRes = await fetch('/api/platform/me/orgs')
       const orgsJson = await orgsRes.json()
@@ -326,6 +473,7 @@ export function CreateRaffleWizard() {
       }
 
       const payload = json.data as Published
+      clearSignupDraft()
       setPublished(payload)
       if (payload.needsCheckout) {
         try {
@@ -530,7 +678,9 @@ export function CreateRaffleWizard() {
                   return
                 }
                 reportTrialFunnel('wizard_step_completed', { wizardStep: 1, result: 'ok' })
-                setStep(2)
+                const draft = readSignupDraft()
+                if (draft && draftHasRaffleProgress(draft)) applyDraft(draft)
+                setStep(resumeStepAfterAccount(resumeStepRef.current))
               } catch {
                 setError('Error al registrarse')
               } finally {
