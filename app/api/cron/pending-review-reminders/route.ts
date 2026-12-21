@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { runOrganizerActivation } from '@/lib/activation-run'
+import { closePastDrawRaffles } from '@/lib/close-past-raffles'
 import { cronAuthorized } from '@/lib/emails/cron-auth'
 import { runLowVisitsReminderCron } from '@/lib/emails/low-visits-reminder-run'
 import { runReviewReminderCron } from '@/lib/emails/review-reminder-run'
@@ -9,8 +10,9 @@ export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 /**
- * Daily cron: pending-review reminders, organizer activation, and the
- * 24h low-visits reminder. Vercel Cron calls GET with Authorization: Bearer CRON_SECRET.
+ * Daily cron: pending-review reminders, organizer activation, the
+ * 24h low-visits reminder, and closing active raffles past their draw date.
+ * Vercel Cron calls GET with Authorization: Bearer CRON_SECRET.
  */
 export async function GET(request: Request) {
   if (!cronAuthorized(request.headers.get('authorization'), process.env.CRON_SECRET)) {
@@ -49,7 +51,18 @@ export async function GET(request: Request) {
       console.error('Low-visits reminder failed', message.slice(0, 200))
       lowVisits = { ok: false, skipped: 'failed', sent: 0 }
     }
-    return NextResponse.json({ ...result, activation, lowVisits })
+    let closedRaffles: { ok: boolean; closed: number; skipped?: string } = {
+      ok: true,
+      closed: 0,
+    }
+    try {
+      closedRaffles = await closePastDrawRaffles(admin)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'failed'
+      console.error('Close past raffles failed', message.slice(0, 200))
+      closedRaffles = { ok: false, closed: 0, skipped: 'failed' }
+    }
+    return NextResponse.json({ ...result, activation, lowVisits, closedRaffles })
   } catch (err) {
     console.error('Pending review reminders failed', err)
     return NextResponse.json({ ok: false, error: 'failed' }, { status: 500 })
