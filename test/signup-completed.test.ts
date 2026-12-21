@@ -302,7 +302,8 @@ describe("signup wiring", () => {
     assert.match(wizard, /Las contraseñas no coinciden/);
     const publishBody = wizard.slice(wizard.indexOf("const publish"));
     assert.equal(publishBody.includes(".signUp("), false);
-    assert.match(wizard, /setStep\(2\)/);
+    assert.match(wizard, /resumeStepAfterAccount/);
+    assert.match(wizard, /auth\.getUser\(\)/);
 
     const reporter = read("../src/lib/signup-completed.ts");
     assert.match(reporter, /trackMetaCompleteRegistration\(eventId\)/);
