@@ -256,7 +256,13 @@ export default function EditRafflePage() {
         }),
       })
       const json = await res.json()
-      if (!json.success) throw new Error(json.error)
+      if (!json.success) {
+        if (json.code === 'PLAN_REQUIRED') {
+          router.push('/admin/billing?upgrade=plus')
+          return
+        }
+        throw new Error(json.error)
+      }
       toast({ title: 'Guardado' })
       navigation.allowNextLeave()
       router.push('/admin/raffles')

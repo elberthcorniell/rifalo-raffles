@@ -10,6 +10,7 @@ import { parsePaidOrgPlan } from '@/lib/billing'
 import { readMetaBrowserIds } from '@/lib/meta-browser'
 import { planOffer } from '@/lib/plan-offers'
 import { PlanPurchasePixel } from '@/components/admin/PlanPurchasePixel'
+import { TrialStartPixel } from '@/components/admin/TrialStartPixel'
 
 interface Quota {
   plan: OrgPlan
@@ -36,6 +37,10 @@ interface BillingData {
   stripeSubscriptionStatus: string | null
   customDomain: string | null
   plans: PlanCard[]
+  billingLegacy?: boolean
+  trialEligible?: boolean
+  needsPlan?: boolean
+  grandfathered?: boolean
 }
 
 export default function AdminBillingPage() {
@@ -157,10 +162,13 @@ export default function AdminBillingPage() {
   return (
     <div className="space-y-8 max-w-5xl">
       <PlanPurchasePixel />
+      <TrialStartPixel />
       <div>
         <h1 className="text-2xl font-bold text-[#0B2447]">Facturación</h1>
         <p className="text-muted-foreground">
-          Empieza gratis. Mejora tu plan cuando necesites más boletos.
+          {data?.grandfathered
+            ? 'Mejora tu plan cuando necesites más boletos.'
+            : 'Los primeros 7 días no pagas nada. Cancelas cuando quieras desde este panel.'}
         </p>
       </div>
 
@@ -245,8 +253,10 @@ export default function AdminBillingPage() {
         )}
       </Card>
 
-      <div className="grid md:grid-cols-3 gap-4">
-        {(data?.plans || []).map((plan) => {
+      <div className={`grid gap-4 ${data?.grandfathered ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+        {(data?.plans || [])
+          .filter((plan) => data?.grandfathered || plan.id !== 'free')
+          .map((plan) => {
           const isCurrent = data?.plan === plan.id
           const isPurchased = data?.purchasedPlan === plan.id
           const isPaid = plan.id !== 'free'
@@ -263,6 +273,11 @@ export default function AdminBillingPage() {
                   {isCurrent && (
                     <span className="text-xs rounded-full bg-[#1976D2]/10 text-[#1976D2] px-2 py-0.5">
                       Actual
+                    </span>
+                  )}
+                  {plan.id === 'plus' && data?.trialEligible && (
+                    <span className="text-xs rounded-full bg-[#FFD000]/40 text-[#0B2447] px-2 py-0.5">
+                      7 días de prueba
                     </span>
                   )}
                   {isPurchased && !isCurrent && (

@@ -351,11 +351,43 @@ function browserOnceStorage(): OnceStorage {
 }
 
 const firedRegistrations = new Set<string>();
+const firedTrials = new Set<string>();
 
 /**
  * Browser CompleteRegistration. eventId is signup_<user id>, the same id CAPI sends.
  * No-ops off rifalo.do. A blocked pixel must not throw.
  */
+/**
+ * Browser StartTrial. eventId is trial_<subscription id>, the same id CAPI sends.
+ */
+export function trackMetaStartTrial(input: {
+  eventId: string
+  value: number
+  contentIds: string[]
+  contentName: string
+}): boolean {
+  try {
+    if (!isMetaBrowserEnabled() || typeof window.fbq !== "function") return false;
+    if (!sanitizeMetaEventId(input.eventId) || firedTrials.has(input.eventId)) return false;
+    firedTrials.add(input.eventId);
+    const customData = {
+      content_ids: input.contentIds,
+      content_name: input.contentName,
+      content_type: "product" as const,
+      value: input.value,
+      currency: "USD" as const,
+    };
+    if (isolateOwnerPixel()) {
+      window.fbq("trackSingle", activeRifaloPixelId, "StartTrial", customData, { eventID: input.eventId });
+    } else {
+      window.fbq("track", "StartTrial", customData, { eventID: input.eventId });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function trackMetaCompleteRegistration(eventId: string): boolean {
   try {
     if (!isMetaBrowserEnabled() || typeof window.fbq !== "function") return false;

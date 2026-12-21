@@ -16,11 +16,11 @@ faq:
     a: No lo sabemos todavía. Las cifras de esta guía vienen de una sola rifa, la que más ha vendido en Rifalo. Solo el 8.6% de las rifas publicadas usa paquetes hoy (n=35 rifas), así que no hay suficientes para comparar.
   - q: ¿Hay un máximo de boletos por compra?
     a: Sí. En Rifalo, una sola compra puede llevar hasta el 10% del total de boletos de la rifa. Los paquetes más grandes que ese límite no le aparecen al comprador.
-  - q: ¿Se pueden poner paquetes en el plan gratis?
-    a: Sí. Los paquetes se arman desde el panel al crear o editar la rifa, en cualquier plan. Crear tu cuenta es gratis y no pide tarjeta.
+  - q: ¿Se pueden poner paquetes al armar la rifa?
+    a: Sí. Los paquetes se arman desde el panel al crear o editar la rifa. Crear tu cuenta no pide tarjeta. Al publicar empiezas 7 días de prueba.
 ctaTitle: Tu próxima rifa puede vender más de un boleto por compra.
-ctaText: Crea tu rifa gratis en Rifalo y arma tus paquetes desde el panel. Tus compradores pagan por transferencia, suben un solo comprobante y tú lo apruebas en un solo lugar. Sin tarjeta.
-ctaButton: Crear mi rifa gratis
+ctaText: Empieza tu prueba de 7 días en Rifalo y arma tus paquetes desde el panel. Tus compradores pagan por transferencia, suben un solo comprobante y tú lo apruebas en un solo lugar. Al publicar pones tu tarjeta.
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de Supabase de Rifalo al 1 de diciembre de 2026. Compras: 446 compras confirmadas de la rifa que más ha vendido en Rifalo. Compradores que repiten: 413 compradores de esa misma rifa. Uso de paquetes: 35 rifas publicadas, sin contar cuentas de prueba ni internas. Una compra cuenta como paquete cuando su cantidad coincide con un paquete de esa rifa. Es un solo caso, no una regla general.
 emailSubjects:

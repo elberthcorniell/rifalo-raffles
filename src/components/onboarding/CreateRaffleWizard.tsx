@@ -10,6 +10,7 @@ import { reportSignupCompleted } from '@/lib/signup-completed'
 import { isNewlyCreatedAuthUser } from '@/lib/signup-user'
 import { getRootDomain, slugifyOrgName, isValidSlug, type OrgPlan } from '@/lib/constants'
 import { adminBillingUpgradePath, shouldShowPlanUpsell, type PaidOrgPlan } from '@/lib/billing'
+import { readMetaBrowserIds, trackMetaStartTrial } from '@/lib/meta-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -35,6 +36,7 @@ import {
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
 import { PublishShareStep } from '@/components/onboarding/PublishShareStep'
 import { PlanUpsellStep } from '@/components/onboarding/PlanUpsellStep'
+import { PublishCardStep } from '@/components/onboarding/PublishCardStep'
 import {
   DEFAULT_ORG_THEME,
   DEFAULT_PRIMARY_COLOR,
@@ -81,6 +83,7 @@ type Published = {
   raffleTitle: string
   plan?: OrgPlan
   planOverride?: OrgPlan | null
+  needsCheckout?: boolean
 }
 
 function formatRd(amount: number) {
@@ -98,8 +101,10 @@ export function CreateRaffleWizard() {
   const [saving, setSaving] = useState(false)
   const [session, setSession] = useState<SessionTokens | null>(null)
   const [published, setPublished] = useState<Published | null>(null)
-  const [afterShare, setAfterShare] = useState<'share' | 'plans'>('share')
+  const [afterShare, setAfterShare] = useState<'share' | 'plans' | 'card'>('share')
   const [upgrading, setUpgrading] = useState<PaidOrgPlan | null>(null)
+  const [checkoutPlan, setCheckoutPlan] = useState<PaidOrgPlan>('plus')
+  const [trialEligible, setTrialEligible] = useState(true)
   const [copied, setCopied] = useState<string | null>(null)
 
   const [raffleTitle, setRaffleTitle] = useState('')
@@ -159,15 +164,33 @@ export function CreateRaffleWizard() {
         const json = await res.json()
         if (cancelled) return
         if (json.success && json.data?.length) {
-          redirecting = true
-          const adminUrl = json.data[0].adminUrl as string
-          window.location.href = getSessionHandoffUrl(adminUrl, {
-            access_token: current.access_token,
-            refresh_token: current.refresh_token,
-          })
+          const org = json.data[0]
+          if (org.onboardingCompleted) {
+            redirecting = true
+            window.location.href = getSessionHandoffUrl(org.adminUrl as string, {
+              access_token: current.access_token,
+              refresh_token: current.refresh_token,
+            })
+            return
+          }
+        }
+        const params = new URLSearchParams(window.location.search)
+        if (params.get('trial') === 'success' && params.get('session_id')) {
+          await confirmTrialReturn(params.get('session_id') || '')
           return
         }
-        setStep(2)
+        if (params.get('trial') === 'cancel') {
+          try {
+            const raw = window.sessionStorage.getItem('rifalo-pending-publish')
+            if (raw) setPublished(JSON.parse(raw) as Published)
+          } catch {
+            // The card step can still start checkout from the saved org.
+          }
+          setInfo('Puedes publicar tu rifa cuando pongas tu tarjeta.')
+          setAfterShare('card')
+          setStep(6)
+        }
+        setStep((currentStep) => (currentStep === 6 ? 6 : 2))
       } catch {
         // Guest flow continues.
       } finally {
@@ -287,7 +310,18 @@ export function CreateRaffleWizard() {
         return
       }
 
-      setPublished(json.data as Published)
+      const payload = json.data as Published
+      setPublished(payload)
+      if (payload.needsCheckout) {
+        try {
+          window.sessionStorage.setItem('rifalo-pending-publish', JSON.stringify(payload))
+        } catch {
+          // Checkout can still use the in-memory raffle id.
+        }
+        setAfterShare('card')
+        setStep(6)
+        return
+      }
       setAfterShare('share')
       setStep(6)
       if (justSignedUp.current) {
@@ -352,6 +386,79 @@ export function CreateRaffleWizard() {
       return
     }
     window.location.href = published.adminUrl
+  }
+
+  const confirmTrialReturn = async (sessionId: string) => {
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/platform/billing/confirm?session_id=${encodeURIComponent(sessionId)}`)
+      const json = await res.json()
+      if (!json.success || !json.data?.ready) {
+        setError(json.error || 'Estamos confirmando tu prueba. Inténtalo de nuevo en unos segundos.')
+        setAfterShare('card')
+        setStep(6)
+        return
+      }
+      if (json.data.trial?.eventId) {
+        trackMetaStartTrial({
+          eventId: String(json.data.trial.eventId),
+          value: Number(json.data.trial.value),
+          contentIds: Array.isArray(json.data.trial.contentIds)
+            ? json.data.trial.contentIds.map(String)
+            : [],
+          contentName: String(json.data.trial.contentName || ''),
+        })
+      }
+      setPublished(json.data as Published)
+      setAfterShare('share')
+      setStep(6)
+      if (justSignedUp.current) {
+        justSignedUp.current = false
+        requestWelcomeEmail()
+      }
+    } catch {
+      setError('No se pudo confirmar la prueba')
+      setAfterShare('card')
+      setStep(6)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const startPublishCheckout = async () => {
+    if (saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      let meta: { fbp: string | null; fbc: string | null } = { fbp: null, fbc: null }
+      try {
+        meta = readMetaBrowserIds()
+      } catch {
+        meta = { fbp: null, fbc: null }
+      }
+      const res = await fetch('/api/platform/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan: checkoutPlan,
+          raffleId: published?.raffleId,
+          fbp: meta.fbp,
+          fbc: meta.fbc,
+        }),
+      })
+      const json = await res.json()
+      if (!json.success || !json.data?.url) {
+        setError(json.error || 'No se pudo iniciar el checkout')
+        return
+      }
+      setTrialEligible(json.data.trial !== false)
+      window.location.href = json.data.url
+    } catch {
+      setError('No se pudo iniciar el checkout')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const goUpgrade = (plan: PaidOrgPlan) => {
@@ -879,6 +986,22 @@ export function CreateRaffleWizard() {
               </Button>
             </div>
           </form>
+        </Card>
+      )}
+
+      {step === 6 && afterShare === 'card' && (
+        <Card className="p-6 sm:p-8">
+          <PublishCardStep
+            plan={checkoutPlan}
+            onPlanChange={setCheckoutPlan}
+            onPublish={() => void startPublishCheckout()}
+            loading={saving}
+            trialEligible={trialEligible}
+          />
+          {error && <ErrorBox message={error} />}
+          {info && (
+            <p className="mt-3 text-sm text-blue-700 bg-blue-50 rounded-md px-3 py-2">{info}</p>
+          )}
         </Card>
       )}
 

@@ -17,10 +17,10 @@ faq:
   - q: ¿Sirven los anuncios pagados?
     a: En el caso que estudiamos, trajeron el 12% de las visitas. El link en la bio trajo más.
   - q: ¿Cuesta crear la cuenta?
-    a: No. Crear tu cuenta es gratis y no pide tarjeta. El plan gratis incluye hasta 250 boletos al mes. La tarjeta solo se pide si pasas a Plus o Unlimited.
+    a: No. Crear tu cuenta no pide tarjeta. Al publicar pones una tarjeta de débito o crédito y los primeros 7 días no pagas nada.
 ctaTitle: Tu rifa merece un link que se pueda compartir.
 ctaText: Crea tu cuenta en Rifalo, publica tu rifa y descarga la imagen lista para Instagram y WhatsApp. Tus compradores suben el comprobante y tú lo apruebas en un solo lugar.
-ctaButton: Crear mi cuenta gratis
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de PostHog de Rifalo. Origen de las visitas: 6,048 sesiones del organizador de alto volumen y 158 sesiones de otra rifa más pequeña, agrupadas por la etiqueta del link (utm). WhatsApp no envía de dónde viene la visita, por eso no aparece como origen. Es un solo caso, no una regla general.
 emailSubjects:

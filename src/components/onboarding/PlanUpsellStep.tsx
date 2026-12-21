@@ -21,7 +21,7 @@ export function PlanUpsellStep({
           Vende más con números bendecidos, tu propio .com y mide tus anuncios
         </h1>
         <p className="text-sm text-muted-foreground">
-          Sigue gratis, o pasa a un plan cuando la rifa ya se está moviendo.
+          Pasa a un plan cuando la rifa ya se está moviendo.
         </p>
       </div>
 
@@ -69,7 +69,7 @@ export function PlanUpsellStep({
         disabled={upgrading != null}
         onClick={onContinue}
       >
-        Continuar gratis
+        Ir al panel
       </Button>
     </div>
   )

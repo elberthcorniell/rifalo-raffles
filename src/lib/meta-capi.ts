@@ -29,6 +29,7 @@ export type MetaEventName =
   | "AddPaymentInfo"
   | "Purchase"
   | "CompleteRegistration"
+  | "StartTrial"
   | typeof TICKET_VOUCHER_EVENT_NAME;
 
 export type MetaCurrency = "DOP" | "USD";
@@ -134,6 +135,21 @@ function outboundCustomData(
 ): Record<string, string | number | string[]> | null {
   if (event.eventName === "CompleteRegistration") {
     return { status: "completed" };
+  }
+  if (event.eventName === "StartTrial") {
+    const commerce = event.customData;
+    if (!commerce || commerce.currency !== "USD") return null;
+    if (!Number.isFinite(commerce.value) || commerce.value < 0) return null;
+    const customData: Record<string, string | number | string[]> = {
+      content_ids: commerce.content_ids,
+      content_type: "product",
+      value: commerce.value,
+      currency: "USD",
+    };
+    if (commerce.content_name) customData.content_name = commerce.content_name;
+    if (commerce.num_items != null) customData.num_items = commerce.num_items;
+    if (commerce.order_id) customData.order_id = commerce.order_id;
+    return customData;
   }
   const commerce = event.customData;
   if (!commerce || (commerce.currency !== "DOP" && commerce.currency !== "USD")) return null;

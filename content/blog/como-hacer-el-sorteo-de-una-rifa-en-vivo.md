@@ -21,8 +21,8 @@ faq:
   - q: ¿Qué se publica cuando registro un ganador?
     a: En la página Ganadores de tu sitio aparecen el lugar, el premio, el nombre del comprador, el número de boleto y el día. El WhatsApp o el correo del comprador no se publican.
 ctaTitle: "Organizador: haz un sorteo que nadie pueda discutir."
-ctaText: Crea tu rifa gratis en Rifalo o mejora la que ya tienes. Escribe tu regla en la descripción, aprueba los comprobantes desde tu panel y, el día del sorteo, registra a tu ganador en Ganadores. No pide tarjeta.
-ctaButton: Crear mi rifa gratis
+ctaText: Empieza tu prueba de 7 días en Rifalo o mejora la que ya tienes. Escribe tu regla en la descripción, aprueba los comprobantes desde tu panel y, el día del sorteo, registra a tu ganador en Ganadores. Al publicar pones tu tarjeta y los primeros 7 días no pagas nada.
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de Supabase y PostHog de Rifalo al 8 de diciembre de 2026, sin contar cuentas de prueba ni internas. Compras pendientes: 588 compras de 18 rifas con compras. Visitas a Ganadores: 10,067 visitantes de las páginas públicas de rifas desde el 27 de septiembre. Las cifras de una sola rifa son de la rifa que más ha vendido en Rifalo. Los datos describen; no prueban que un sorteo en vivo venda más. Ley 86-26, Gaceta Oficial núm. 11263, artículos 112 y 113.
 emailSubjects:

@@ -14,7 +14,7 @@ coverImage: /blog/como-hacer-una-rifa-online/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:
   - q: ¿Cuánto cuesta hacer una rifa online en Rifalo?
-    a: Crear tu cuenta es gratis y no pide tarjeta. El plan gratis incluye hasta 250 boletos al mes. La tarjeta solo se pide si pasas a Plus o Unlimited.
+    a: Crear tu cuenta no pide tarjeta. Al publicar pones una tarjeta de débito o crédito y los primeros 7 días no pagas nada.
   - q: ¿Cómo me pagan los compradores?
     a: Te transfieren directo a tu cuenta y suben el comprobante en tu rifa. Tú lo apruebas desde tu panel.
   - q: ¿Cuántos boletos puede comprar una persona?
@@ -23,7 +23,7 @@ faq:
     a: Tú decides cómo. Puedes sortear desde tu panel de Rifalo o anotar el número que saques con tu método. La transmisión en vivo la haces tú.
 ctaTitle: Tu rifa online puede estar publicada hoy.
 ctaText: Crea tu cuenta en Rifalo, arma tu rifa con tu nombre y tus paquetes, y comparte tu link. Tus compradores suben el comprobante y tú lo apruebas en un solo lugar.
-ctaButton: Crear mi cuenta gratis
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de PostHog y Supabase de Rifalo. Celular: 4,178 visitantes del organizador de alto volumen y 209 visitantes de otras rifas. Compras grandes: 341 compras confirmadas del organizador de alto volumen. Es un solo caso, no una regla general.
 emailSubjects:
@@ -73,7 +73,7 @@ Qué hacer: revisa bien el número y el nombre antes de publicar. Un error aquí
 
 ## Paso 6: Crea tu cuenta y publica
 
-Con tu correo y una contraseña publicas la rifa. Al terminar ves el enlace de tu rifa, el de tu sitio y un botón para compartirla por WhatsApp. Crear la cuenta es gratis y no pide tarjeta.
+Con tu correo y una contraseña publicas la rifa. Al terminar ves el enlace de tu rifa, el de tu sitio y un botón para compartirla por WhatsApp. Crear la cuenta no pide tarjeta. Al publicar empiezas 7 días de prueba.
 
 Qué hacer: copia el enlace y ponlo en la bio de Instagram antes de hacer cualquier otra cosa.
 

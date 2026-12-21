@@ -1,6 +1,6 @@
 # Rifalo (multi-tenant)
 
-Plataforma de gestión de rifas (Next.js 15) con **organizaciones** en subdominios, backend en **Supabase** y panel de administración por tenant. Empieza gratis (250 boletos/mes, sin tarjeta).
+Plataforma de gestión de rifas (Next.js 15) con **organizaciones** en subdominios, backend en **Supabase** y panel de administración por tenant. Publica tu rifa con 7 días de prueba en Plus.
 
 ## Stack
 
@@ -101,9 +101,10 @@ Planes mensuales por organización (conteo de boletos en compras `pending`/`conf
 
 | Plan      | Precio | Límite                                                           |
 | --------- | ------ | ---------------------------------------------------------------- |
-| Gratis    | $0     | 250 boletos/mes                                                  |
-| Plus      | $20    | 50,000 boletos/mes                                               |
+| Plus      | $20    | 50,000 boletos/mes. 7 días de prueba al publicar                 |
 | Ilimitado | $50    | Sin límite + dominio propio + varios admins + analítica avanzada |
+
+Las organizaciones creadas antes de este cambio (`billing_legacy`) conservan el plan Gratis de 250 boletos/mes.
 
 Configura en `.env.local` (crea los Prices mensuales en el Dashboard de Stripe):
 

@@ -20,10 +20,10 @@ faq:
   - q: ¿Cómo les aviso a los clientes que entran al local?
     a: Con un letrero en caja con el link de tu rifa, o un código QR hecho con ese link. Y diciéndoselo en persona cuando pagan.
   - q: ¿Cuánto cuesta empezar?
-    a: Crear tu cuenta es gratis y no pide tarjeta.
+    a: Crear tu cuenta no pide tarjeta. Al publicar empiezas 7 días de prueba.
 ctaTitle: Haz la rifa de tu negocio en una página, no en WhatsApp.
-ctaText: Crea tu rifa gratis en Rifalo. Tus clientes compran, pagan directo a tu cuenta y suben su comprobante. Tú apruebas todo en un solo panel. Sin tarjeta.
-ctaButton: Crear mi rifa gratis
+ctaText: Empieza tu prueba de 7 días en Rifalo. Tus clientes compran, pagan directo a tu cuenta y suben su comprobante. Tú apruebas todo en un solo panel. Al publicar pones tu tarjeta.
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de PostHog de Rifalo al 2 de diciembre de 2026. Celular: visitantes únicos de las páginas públicas de las rifas (sin panel de administración), contando como celular a quien hizo más de la mitad de sus visitas desde un teléfono. 9,034 visitantes de la rifa que más ha vendido en Rifalo y 447 visitantes de las demás rifas, sin contar cuentas de prueba ni internas.
 emailSubjects:

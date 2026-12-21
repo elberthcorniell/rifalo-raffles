@@ -19,10 +19,10 @@ faq:
   - q: ¿Rifalo hace el sorteo?
     a: Rifalo te da la herramienta para sortear desde tu panel. Tú decides cuándo y cómo, y lo anuncias desde el principio. Hazlo en vivo para que tu gente lo vea.
   - q: ¿Cuánto cuesta crear la rifa en Rifalo?
-    a: Crear tu cuenta es gratis y no pide tarjeta.
+    a: Crear tu cuenta no pide tarjeta. Al publicar empiezas 7 días de prueba.
 ctaTitle: "Organizador de rifa benéfica: que tu gente vea a dónde va su dinero."
-ctaText: Crea tu rifa gratis en Rifalo. Explica tu causa en tu página, pon la cuenta a nombre de quien recibe la ayuda y aprueba cada comprobante desde tu panel. No pide tarjeta.
-ctaButton: Crear mi rifa gratis
+ctaText: Empieza tu prueba de 7 días en Rifalo. Explica tu causa en tu página, pon la cuenta a nombre de quien recibe la ayuda y aprueba cada comprobante desde tu panel. Al publicar pones tu tarjeta y los primeros 7 días no pagas nada.
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de Supabase y PostHog de Rifalo al 3 de diciembre de 2026, sin contar cuentas de prueba ni internas. Páginas de rifa: 44 rifas publicadas. Reglamento y Verificar Boletos: 1,749 visitantes de las páginas de rifas desde que cada sitio tiene su reglamento. Ninguna de estas cifras viene de una rifa benéfica. Ley 86-26, Gaceta Oficial núm. 11263, artículos 112 y 113.
 emailSubjects:

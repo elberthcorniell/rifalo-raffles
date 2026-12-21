@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { effectiveOrgPlan, parseOrgPlanOverride, parseQuotaRow, purchasedOrgPlan } from '@/lib/billing'
+import { orgCanPublishRaffle, orgIsGrandfathered, orgTrialEligible, organizerNeedsPlan } from '@/lib/publish-access'
 import { PLAN_LIMITS, PLAN_PRICES } from '@/lib/constants'
 import { PLAN_OFFER_LIST } from '@/lib/plan-offers'
 
@@ -38,6 +39,11 @@ export async function GET() {
       stripeCustomerId: org.stripe_customer_id ?? null,
       stripeSubscriptionId: org.stripe_subscription_id ?? null,
       stripeSubscriptionStatus: org.stripe_subscription_status ?? null,
+      billingLegacy: org.billing_legacy === true,
+      trialEligible: orgTrialEligible(org),
+      canPublish: orgCanPublishRaffle(org),
+      needsPlan: organizerNeedsPlan(org),
+      grandfathered: orgIsGrandfathered(org),
       customDomain: org.custom_domain ?? null,
       plans: PLAN_OFFER_LIST.map((plan) => ({
         id: plan.id,

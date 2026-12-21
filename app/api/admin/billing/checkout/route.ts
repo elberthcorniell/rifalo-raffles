@@ -1,20 +1,16 @@
 import { NextResponse } from 'next/server'
-import { headers } from 'next/headers'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
-import { getTenantUrl, type OrgPlan } from '@/lib/constants'
+import { type OrgPlan } from '@/lib/constants'
 import { normalizeOrgPlan } from '@/lib/billing'
+import { isStripeConfigured } from '@/lib/stripe'
 import {
-  getStripe,
-  isStripeConfigured,
-  priceIdForPlan,
-} from '@/lib/stripe'
-import { captureServerEvent } from '@/lib/posthog-server'
-import { cookieFromHeader } from '@/lib/meta-host'
-import { checkoutAttributionMetadata } from '@/lib/meta-plan-purchase'
-
-/** Dark wordmark on a transparent background, for Checkout's white header. */
-const CHECKOUT_BRAND_LOGO_URL =
-  'https://www.rifalo.do/rifalo_logo_clear_dark.png'
+  createPlanCheckoutSession,
+  tenantBillingCancelUrl,
+  tenantBillingSuccessUrl,
+  tenantPublishCancelUrl,
+  tenantPublishSuccessUrl,
+} from '@/lib/billing-checkout'
+import { orgCanPublishRaffle, orgTrialEligible } from '@/lib/publish-access'
 
 export async function POST(request: Request) {
   const auth = await requireOrgAdmin()
@@ -34,6 +30,8 @@ export async function POST(request: Request) {
   const { admin, org, user } = auth
   const body = await request.json().catch(() => ({}))
   const plan = String(body.plan || '') as Exclude<OrgPlan, 'free'>
+  const publish = body.publish === true
+  const raffleId = typeof body.raffleId === 'string' ? body.raffleId : null
 
   if (plan !== 'plus' && plan !== 'unlimited') {
     return NextResponse.json(
@@ -43,90 +41,45 @@ export async function POST(request: Request) {
   }
 
   const currentPlan = normalizeOrgPlan(org.plan)
-  if (currentPlan === plan && org.stripe_subscription_status === 'active') {
+  if (
+    currentPlan === plan &&
+    org.stripe_subscription_status === 'active' &&
+    !publish
+  ) {
     return NextResponse.json(
       { success: false, error: 'Ya tienes este plan activo.' },
       { status: 400 }
     )
   }
 
+  if (publish && orgCanPublishRaffle(org) && raffleId) {
+    return NextResponse.json(
+      { success: false, error: 'Tu rifa ya se puede publicar.' },
+      { status: 400 }
+    )
+  }
+
   try {
-    const stripe = getStripe()
-    let customerId = org.stripe_customer_id || null
-
-    if (!customerId) {
-      const customer = await stripe.customers.create({
-        email: user.email || org.admin_email || org.email || undefined,
-        name: org.name,
-        metadata: {
-          org_id: org.id,
-          org_slug: org.slug,
-        },
-      })
-      customerId = customer.id
-      await admin
-        .from('organizations')
-        .update({ stripe_customer_id: customerId })
-        .eq('id', org.id)
-    }
-
-    const headerList = await headers()
-    const cookieHeader = headerList.get('cookie')
-    const successPath = '/admin/billing?checkout=success'
-    const attribution = checkoutAttributionMetadata({
-      fbp: body.fbp || cookieFromHeader(cookieHeader, '_fbp'),
-      fbc: body.fbc || cookieFromHeader(cookieHeader, '_fbc'),
-      clientIp: headerList.get('x-forwarded-for') || headerList.get('x-real-ip'),
-      userAgent: headerList.get('user-agent'),
-      eventSourceUrl: getTenantUrl(org.slug, successPath),
-    })
-    const metadata = {
-      org_id: org.id,
-      org_slug: org.slug,
+    const startTrial = orgTrialEligible(org)
+    const session = await createPlanCheckoutSession({
+      admin,
+      org,
+      userId: user.id,
+      email: user.email,
       plan,
-      ...attribution,
-    }
-
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer: customerId,
-      line_items: [{ price: priceIdForPlan(plan), quantity: 1 }],
-      success_url: getTenantUrl(
-        org.slug,
-        '/admin/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}'
-      ),
-      cancel_url: getTenantUrl(org.slug, '/admin/billing?checkout=cancel'),
-      allow_promotion_codes: true,
-      branding_settings: {
-        display_name: 'Rifalo',
-        logo: { type: 'url', url: CHECKOUT_BRAND_LOGO_URL },
-        // The shared account defaults to a black page, which hides this dark
-        // wordmark. The app canvas is white (--background).
-        background_color: '#FFFFFF',
-        button_color: '#1976D2',
-        border_style: 'rounded',
-        font_family: 'montserrat',
-      },
-      metadata,
-      subscription_data: {
-        metadata,
-      },
+      fbp: body.fbp,
+      fbc: body.fbc,
+      successUrl: publish
+        ? tenantPublishSuccessUrl(org.slug)
+        : tenantBillingSuccessUrl(org.slug),
+      cancelUrl: publish
+        ? tenantPublishCancelUrl(org.slug)
+        : tenantBillingCancelUrl(org.slug),
+      publishRaffleId: publish ? raffleId : null,
+      startTrial,
     })
 
-    if (!session.url) {
-      return NextResponse.json(
-        { success: false, error: 'No se pudo crear la sesión de Stripe' },
-        { status: 500 }
-      )
-    }
-
-    await captureServerEvent(user.id, 'billing_checkout_started', {
-      organization_id: org.id,
-      requested_plan: plan,
-      current_plan: currentPlan,
-    })
-
-    return NextResponse.json({ success: true, data: { url: session.url } })
+    return NextResponse.json({ success: true, data: { url: session.url, trial: session.trial } })
   } catch (error) {
     console.error('Stripe checkout error:', error)
     return NextResponse.json(

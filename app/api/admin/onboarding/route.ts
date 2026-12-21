@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { getOrgBrand } from '@/lib/tenant'
 import { captureServerEvent } from '@/lib/posthog-server'
+import { orgCanPublishRaffle } from '@/lib/publish-access'
 
 export async function GET() {
   const auth = await requireOrgAdmin()
@@ -16,7 +17,7 @@ export async function GET() {
       .eq('org_id', org.id),
     admin
       .from('raffles')
-      .select('id, title')
+      .select('id, title, status')
       .eq('org_id', org.id)
       .order('created_at', { ascending: false })
       .limit(1),
@@ -58,6 +59,31 @@ export async function POST() {
   if (!raffleCount) {
     return NextResponse.json(
       { success: false, error: 'Crea tu primera rifa para terminar la configuración' },
+      { status: 400 }
+    )
+  }
+
+  if (!orgCanPublishRaffle(org)) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Pon tu tarjeta para publicar tu rifa. No te cobramos nada hasta el día 8.',
+      },
+      { status: 402 }
+    )
+  }
+
+  const { data: activeRaffle } = await admin
+    .from('raffles')
+    .select('id')
+    .eq('org_id', org.id)
+    .eq('status', 'active')
+    .limit(1)
+    .maybeSingle()
+
+  if (!activeRaffle) {
+    return NextResponse.json(
+      { success: false, error: 'Publica tu rifa para terminar la configuración' },
       { status: 400 }
     )
   }

@@ -44,6 +44,7 @@ export interface Raffle {
   referralEnabled?: boolean
   referralRewardTickets?: number
   blessedNumbers?: BlessedNumber[]
+  salesOpen?: boolean
 }
 
 export interface BankAccount {
@@ -77,6 +78,7 @@ export interface DbRaffle {
   verification_note?: string | null
   referral_enabled?: boolean
   referral_reward_tickets?: number
+  sales_grandfathered?: boolean
   created_at?: string
   updated_at?: string
 }

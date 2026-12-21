@@ -19,8 +19,8 @@ faq:
   - q: ¿Cada cuánto debo revisar los comprobantes?
     a: Por lo menos una vez al día, a una hora fija. En la rifa que más ha vendido en Rifalo, el 44% de los comprobantes llegó entre las 6 de la tarde y la medianoche (n=493), así que una revisión en la noche o temprano en la mañana cubre a mucha gente.
 ctaTitle: Todos tus comprobantes, en un solo lugar.
-ctaText: Crea tu rifa gratis en Rifalo. Tus compradores te transfieren directo, suben el comprobante y tú lo apruebas o rechazas desde tu panel, con el monto y la cuenta a la vista. Sin tarjeta.
-ctaButton: Crear mi rifa gratis
+ctaText: Empieza tu prueba de 7 días en Rifalo. Tus compradores te transfieren directo, suben el comprobante y tú lo apruebas o rechazas desde tu panel, con el monto y la cuenta a la vista. Al publicar pones tu tarjeta.
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de Supabase y PostHog de Rifalo al 2 de diciembre de 2026, en hora de República Dominicana. Tiempos de revisión: 478 comprobantes ya revisados de la rifa que más ha vendido en Rifalo y 17 de otras rifas, sin contar cuentas de prueba ni internas. Llegada de comprobantes: 493 comprobantes enviados en esa rifa. Compradores que revisan sus boletos: 368 personas que usaron "Verificar Boletos" en esa rifa. Es un solo caso, no una regla general.
 emailSubjects:

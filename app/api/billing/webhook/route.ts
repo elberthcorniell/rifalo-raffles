@@ -11,7 +11,11 @@ import {
   invoicePriceId,
   reportCheckoutPlanPurchase,
   reportInvoicePlanPurchase,
+  resolvePaidPlan,
 } from '@/lib/meta-plan-purchase'
+import { reportStartTrial } from '@/lib/meta-trial'
+import { markTrialUsed, publishRaffleForOrg } from '@/lib/publish-raffle'
+import { hasLiveSubscription } from '@/lib/publish-access'
 
 export const runtime = 'nodejs'
 
@@ -135,6 +139,37 @@ export async function POST(request: Request) {
           subscription,
           planMeta === 'plus' || planMeta === 'unlimited' ? planMeta : undefined
         )
+        if (hasLiveSubscription(subscription.status)) {
+          await publishRaffleForOrg(orgId, session.metadata?.publish_raffle_id)
+        }
+        if (subscription.status === 'trialing') {
+          const firstTrial = await markTrialUsed(orgId)
+          if (firstTrial) {
+            const paidPlan = resolvePaidPlan(
+              session.metadata?.plan,
+              subscription.items.data[0]?.price?.id
+            )
+            if (paidPlan) {
+              const admin = createAdminClient()
+              const { data: org } = await admin
+                .from('organizations')
+                .select('created_by, admin_email, email, name')
+                .eq('id', orgId)
+                .maybeSingle()
+              await reportStartTrial({
+                userId: org?.created_by || orgId,
+                orgId,
+                subscriptionId: subscription.id,
+                plan: paidPlan,
+                metadata: session.metadata,
+                email: session.customer_details?.email || session.customer_email || org?.admin_email,
+                name: session.customer_details?.name || org?.name,
+                phone: session.customer_details?.phone,
+                fallbackEventSourceUrl: billingReturnUrl(session.metadata?.org_slug),
+              })
+            }
+          }
+        }
         try {
           await reportCheckoutPlanPurchase(
             session,
@@ -190,6 +225,28 @@ export async function POST(request: Request) {
         const orgId = await findOrgIdFromSubscription(subscription)
         if (!orgId) break
         await applySubscriptionToOrg(orgId, subscription)
+        if (hasLiveSubscription(subscription.status)) {
+          await publishRaffleForOrg(orgId, subscription.metadata?.publish_raffle_id)
+        }
+        if (subscription.status === 'trialing') {
+          const firstTrial = await markTrialUsed(orgId)
+          if (firstTrial) {
+            const paidPlan = resolvePaidPlan(
+              subscription.metadata?.plan,
+              subscription.items.data[0]?.price?.id
+            )
+            if (paidPlan) {
+              await reportStartTrial({
+                userId: orgId,
+                orgId,
+                subscriptionId: subscription.id,
+                plan: paidPlan,
+                metadata: subscription.metadata,
+                fallbackEventSourceUrl: billingReturnUrl(subscription.metadata?.org_slug),
+              })
+            }
+          }
+        }
         break
       }
       case 'customer.subscription.deleted': {

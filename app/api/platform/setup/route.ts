@@ -12,6 +12,7 @@ import { orgAdminPath } from '@/lib/onboarding'
 import { isHexColor, normalizeHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { effectiveOrgPlan, parseOrgPlanOverride } from '@/lib/billing'
+import { orgCanPublishRaffle } from '@/lib/publish-access'
 import { normalizeWhatsappE164 } from '@/lib/whatsapp'
 import {
   DEFAULT_ORG_SITE_SECTIONS,
@@ -53,7 +54,11 @@ async function uploadImage(
   return path
 }
 
-function setupPayload(org: Organization, raffle: { id: string; title: string }) {
+function setupPayload(
+  org: Organization,
+  raffle: { id: string; title: string },
+  extra?: { needsCheckout?: boolean }
+) {
   return {
     slug: org.slug,
     name: org.name,
@@ -65,6 +70,7 @@ function setupPayload(org: Organization, raffle: { id: string; title: string }) 
     raffleTitle: raffle.title,
     plan: effectiveOrgPlan(org),
     planOverride: parseOrgPlanOverride(org.plan_override),
+    needsCheckout: extra?.needsCheckout === true,
   }
 }
 
@@ -311,12 +317,13 @@ export async function POST(request: Request) {
 
     const { data: existingRaffles } = await admin
       .from('raffles')
-      .select('id, title')
+      .select('id, title, status')
       .eq('org_id', org.id)
       .order('created_at', { ascending: false })
       .limit(1)
 
     let raffle = existingRaffles?.[0] ?? null
+    const canPublish = orgCanPublishRaffle(org)
 
     if (!raffle) {
       let imagePath: string | null = null
@@ -344,10 +351,10 @@ export async function POST(request: Request) {
           min_tickets: 1,
           end_date: endDate,
           featured: true,
-          status: 'active',
+          status: canPublish ? 'active' : 'draft',
           image_path: imagePath,
         })
-        .select('id, title')
+        .select('id, title, status')
         .single()
 
       if (raffleError || !createdRaffle) {
@@ -374,11 +381,26 @@ export async function POST(request: Request) {
       raffle = createdRaffle
     }
 
+    if (!canPublish) {
+      await admin
+        .from('organizations')
+        .update({ pending_publish_raffle_id: raffle.id })
+        .eq('id', org.id)
+      return NextResponse.json({
+        success: true,
+        data: setupPayload(org, raffle, { needsCheckout: true }),
+      })
+    }
+
+    if (raffle.status !== 'active') {
+      await admin.from('raffles').update({ status: 'active' }).eq('id', raffle.id)
+    }
+
     if (!org.onboarding_completed_at) {
       const completedAt = new Date().toISOString()
       const { error: doneError } = await admin
         .from('organizations')
-        .update({ onboarding_completed_at: completedAt })
+        .update({ onboarding_completed_at: completedAt, pending_publish_raffle_id: null })
         .eq('id', org.id)
 
       if (doneError) {

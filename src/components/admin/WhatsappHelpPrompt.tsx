@@ -114,7 +114,7 @@ export function WhatsappHelpPrompt({
             </DialogTitle>
             <DialogDescription className="mt-2 text-left text-sm leading-relaxed text-slate-600">
               Nuestro equipo revisa tu rifa contigo por WhatsApp y te dice qué cambiar para vender
-              más. Es gratis.
+              más.
             </DialogDescription>
           </div>
 
