@@ -676,7 +676,7 @@ export default function PurchaseDialog({
                   "Datos inválidos",
               );
             })}
-            className="space-y-6"
+            className="min-w-0 space-y-6"
           >
             {referralCode && (
               <p className="rounded-xl bg-white/10 px-3 py-2 text-sm text-white/90">
