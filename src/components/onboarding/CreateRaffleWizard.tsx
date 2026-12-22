@@ -399,7 +399,8 @@ export function CreateRaffleWizard() {
   const publish = async (e: React.FormEvent) => {
     e.preventDefault()
     reportTrialFunnel('publish_clicked')
-    const endDateError = pastEndDateError(endDate)
+    const resolvedEndDate = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? `${endDate}T23:59` : endDate
+    const endDateError = pastEndDateError(resolvedEndDate)
     if (endDateError) {
       setInfo(null)
       setError(endDateError)
@@ -457,7 +458,7 @@ export function CreateRaffleWizard() {
       form.set('raffleDescription', raffleDescription)
       form.set('ticketPrice', ticketPrice)
       form.set('rangeEnd', String(Math.max(1, parseInt(rangeEnd, 10) || 1)))
-      if (endDate) form.set('endDate', endDate)
+      if (resolvedEndDate) form.set('endDate', resolvedEndDate)
       if (logoFile) form.set('logo', await compressUploadImage(logoFile, { maxEdge: 800 }))
       if (raffleImage) form.set('raffleImage', await compressUploadImage(raffleImage, { maxEdge: 1600 }))
 
@@ -767,9 +768,27 @@ export function CreateRaffleWizard() {
             <p className="text-sm text-muted-foreground mt-1">Empieza por el premio.</p>
           </div>
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
-              const endDateError = pastEndDateError(endDate)
+              if (!raffleTitle.trim()) {
+                setError('Escribe el título de la rifa')
+                return
+              }
+              const price = parseFloat(ticketPrice)
+              if (!Number.isFinite(price) || price < 0) {
+                setError('Indica el precio del boleto')
+                return
+              }
+              const tickets = parseInt(rangeEnd, 10)
+              if (!Number.isFinite(tickets) || tickets < 1) {
+                setError('Indica cuántos boletos tendrá la rifa')
+                return
+              }
+              const resolvedEndDate = /^\d{4}-\d{2}-\d{2}$/.test(endDate)
+                ? `${endDate}T23:59`
+                : endDate
+              const endDateError = pastEndDateError(resolvedEndDate)
               if (endDateError) {
                 setError(endDateError)
                 return
@@ -842,10 +861,36 @@ export function CreateRaffleWizard() {
               <Label htmlFor="endDate">Fecha de cierre (opcional)</Label>
               <Input
                 id="endDate"
-                type="datetime-local"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                type="date"
+                value={endDate.slice(0, 10)}
+                onChange={(e) => {
+                  const day = e.target.value
+                  if (!day) {
+                    setEndDate('')
+                    return
+                  }
+                  const time = endDate.includes('T') ? endDate.slice(11, 16) : ''
+                  setEndDate(time ? `${day}T${time}` : day)
+                }}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="endTime">Hora (opcional)</Label>
+              <Input
+                id="endTime"
+                type="time"
+                value={endDate.includes('T') ? endDate.slice(11, 16) : ''}
+                disabled={!/^\d{4}-\d{2}-\d{2}$/.test(endDate.slice(0, 10))}
+                onChange={(e) => {
+                  const day = endDate.slice(0, 10)
+                  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return
+                  const time = e.target.value
+                  setEndDate(time ? `${day}T${time}` : day)
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                Si no pones hora, la rifa cierra a las 11:59 p. m.
+              </p>
             </div>
             <div className="space-y-2">
               <Label>Imagen del premio</Label>
@@ -875,9 +920,18 @@ export function CreateRaffleWizard() {
             </p>
           </div>
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
+              if (orgName.trim().length < 2) {
+                setError('Escribe el nombre de tu organización')
+                return
+              }
               const finalSlug = effectiveSlug.toLowerCase().trim()
+              if (!finalSlug) {
+                setError('Elige un subdominio')
+                return
+              }
               if (!isValidSlug(finalSlug)) {
                 setError('Subdominio inválido. Usa 3–32 caracteres: letras, números y guiones.')
                 return
@@ -1077,11 +1131,19 @@ export function CreateRaffleWizard() {
             </p>
           </div>
           <form
+            noValidate
             onSubmit={(e) => {
-              const bankName = bank === 'Otro' ? customBank.trim() : bank
-              if (!bankName) {
-                e.preventDefault()
+              e.preventDefault()
+              if (!bank) {
                 setError('Elige un banco')
+                return
+              }
+              if (bank === 'Otro' && !customBank.trim()) {
+                setError('Escribe el nombre del banco')
+                return
+              }
+              if (!accountNumber.trim()) {
+                setError('Escribe el número de cuenta')
                 return
               }
               setError(null)
@@ -1156,7 +1218,7 @@ export function CreateRaffleWizard() {
               <Button
                 type="submit"
                 className="sm:ml-auto bg-[#FFD000] text-black hover:bg-[#F0C400]"
-                disabled={!bank || saving}
+                disabled={saving}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Publicar mi rifa'}
               </Button>
