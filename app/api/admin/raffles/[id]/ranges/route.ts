@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { captureServerEvent } from '@/lib/posthog-server'
-import { generateTicketRange } from '@/lib/raffles'
+import { enqueueTicketGeneration, kickTicketGeneration } from '@/lib/ticket-generation'
+
+export const maxDuration = 300
 
 export async function POST(
   request: Request,
@@ -35,11 +37,13 @@ export async function POST(
     )
   }
 
-  const { data, error } = await generateTicketRange(admin, id, start, end)
+  const { error } = await enqueueTicketGeneration(admin, id, start, end)
 
   if (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 400 })
   }
+
+  kickTicketGeneration(id)
 
   await captureServerEvent(user.id, 'raffle_ticket_range_added', {
     raffle_id: id,
@@ -49,5 +53,5 @@ export async function POST(
     ticket_count: end - start + 1,
   })
 
-  return NextResponse.json({ success: true, data: { rangeId: data } })
+  return NextResponse.json({ success: true, data: { rangeId: null } })
 }

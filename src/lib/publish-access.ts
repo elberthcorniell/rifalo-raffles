@@ -28,6 +28,7 @@ export type PublishOrg = {
 export type PublishRaffle = {
   sales_grandfathered?: unknown
   status?: unknown
+  tickets_status?: unknown
 }
 
 export function hasLiveSubscription(status: unknown): boolean {
@@ -57,6 +58,7 @@ export function orgTrialEligible(org: PublishOrg): boolean {
 }
 
 export function raffleCanAcceptPurchases(org: PublishOrg, raffle: PublishRaffle): boolean {
+  if (raffle.tickets_status === 'generating' || raffle.tickets_status === 'failed') return false
   if (raffle.sales_grandfathered === true) return true
   return orgCanPublishRaffle(org)
 }

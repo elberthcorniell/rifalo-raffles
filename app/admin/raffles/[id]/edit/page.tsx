@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import RaffleAvailableNumbers from '@/components/admin/RaffleAvailableNumbers'
+import TicketGenerationNotice from '@/components/TicketGenerationNotice'
 import RaffleBlessedNumberFields from '@/components/admin/RaffleBlessedNumberFields'
 import RaffleBundleFields from '@/components/admin/RaffleBundleFields'
 import RaffleReferralFields from '@/components/admin/RaffleReferralFields'
@@ -78,6 +79,10 @@ export default function EditRafflePage() {
   const [newStart, setNewStart] = useState('')
   const [newEnd, setNewEnd] = useState('')
   const [addingRange, setAddingRange] = useState(false)
+  const [ticketsStatus, setTicketsStatus] = useState<Raffle['ticketsStatus']>('ready')
+  const [ticketsGenerated, setTicketsGenerated] = useState(0)
+  const [ticketsTarget, setTicketsTarget] = useState(0)
+  const [retryingTickets, setRetryingTickets] = useState(false)
   const [form, setForm] = useState<EditorState | null>(null)
   const baseline = useRef('')
   const dirty =
@@ -131,6 +136,9 @@ export default function EditRafflePage() {
     setImage(raffle.image || null)
     setRanges((json.data.ranges || []) as Range[])
     setCounts(nextCounts)
+    setTicketsStatus(raffle.ticketsStatus || 'ready')
+    setTicketsGenerated(raffle.ticketsGenerated || 0)
+    setTicketsTarget(raffle.ticketsTarget || 0)
     baseline.current = JSON.stringify(next)
   }, [])
 
@@ -160,6 +168,34 @@ export default function EditRafflePage() {
       active = false
     }
   }, [id, applyDetail])
+
+  useEffect(() => {
+    if (ticketsStatus !== 'generating') return
+    const timer = window.setInterval(async () => {
+      const detailRes = await fetch(`/api/admin/raffles/${id}`)
+      const json = await detailRes.json()
+      if (json.success) applyDetail(json)
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [id, ticketsStatus, applyDetail])
+
+  const retryTickets = async () => {
+    setRetryingTickets(true)
+    try {
+      const res = await fetch(`/api/admin/raffles/${id}/tickets`, { method: 'POST' })
+      const json = await res.json()
+      if (!json.success) throw new Error(json.error || 'No se pudo reintentar')
+      setTicketsStatus('generating')
+    } catch (err: any) {
+      toast({
+        title: 'Error',
+        description: err.message || 'No se pudo reintentar',
+        variant: 'destructive',
+      })
+    } finally {
+      setRetryingTickets(false)
+    }
+  }
 
   const goToList = () => {
     navigation.leave(() => router.push('/admin/raffles'))
@@ -353,6 +389,14 @@ export default function EditRafflePage() {
             Ver números disponibles
           </a>
         </p>
+      </div>
+
+      <div className="mb-6">
+        <TicketGenerationNotice
+          raffle={{ ticketsStatus, ticketsGenerated, ticketsTarget }}
+          onRetry={retryTickets}
+          retrying={retryingTickets}
+        />
       </div>
 
       {verificationStatus === 'verified' ? (

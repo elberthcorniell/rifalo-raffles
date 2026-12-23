@@ -13,7 +13,7 @@ import { isHexColor, normalizeHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { effectiveOrgPlan, parseOrgPlanOverride } from '@/lib/billing'
 import { orgCanPublishRaffle } from '@/lib/publish-access'
-import { generateTicketRange } from '@/lib/raffles'
+import { kickTicketGeneration } from '@/lib/ticket-generation'
 import { logTrialFunnel } from '@/lib/trial-funnel'
 import { normalizeWhatsappE164 } from '@/lib/whatsapp'
 import {
@@ -23,6 +23,8 @@ import {
   normalizeOrgTheme,
   type Organization,
 } from '@/types/org'
+
+export const maxDuration = 300
 
 function text(form: FormData, key: string): string {
   const value = form.get(key)
@@ -168,6 +170,12 @@ export async function POST(request: Request) {
     if (!Number.isFinite(rangeEnd) || rangeEnd < 1) {
       return NextResponse.json(
         { success: false, error: 'Indica cuántos boletos tendrá la rifa' },
+        { status: 400 }
+      )
+    }
+    if (rangeEnd > 100000) {
+      return NextResponse.json(
+        { success: false, error: 'El total no puede superar 100,000 boletos' },
         { status: 400 }
       )
     }
@@ -359,6 +367,14 @@ export async function POST(request: Request) {
           featured: true,
           status: canPublish ? 'active' : 'draft',
           image_path: imagePath,
+          tickets_status: 'generating',
+          tickets_target: rangeEnd,
+          tickets_generated: 0,
+          tickets_gen_start: 1,
+          tickets_gen_end: rangeEnd,
+          tickets_gen_next: 1,
+          tickets_gen_attempts: 0,
+          tickets_gen_heartbeat_at: new Date().toISOString(),
         })
         .select('id, title, status')
         .single()
@@ -370,21 +386,7 @@ export async function POST(request: Request) {
         )
       }
 
-      const { error: rangeError } = await generateTicketRange(
-        admin,
-        createdRaffle.id,
-        1,
-        rangeEnd
-      )
-
-      if (rangeError) {
-        await admin.from('raffles').delete().eq('id', createdRaffle.id)
-        return NextResponse.json(
-          { success: false, error: rangeError.message || 'Error al generar los boletos' },
-          { status: 400 }
-        )
-      }
-
+      kickTicketGeneration(createdRaffle.id)
       raffle = createdRaffle
     }
 

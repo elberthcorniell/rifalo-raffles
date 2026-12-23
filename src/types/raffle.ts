@@ -1,6 +1,7 @@
 export type RaffleStatus = 'draft' | 'active' | 'ended' | 'cancelled'
 export type RaffleVerificationStatus = 'none' | 'pending' | 'verified' | 'rejected'
 export type TicketStatus = 'available' | 'reserved' | 'sold'
+export type TicketsStatus = 'generating' | 'ready' | 'failed'
 export type PurchaseStatus = 'pending' | 'confirmed' | 'rejected'
 
 export type TicketBundleBadge = '' | 'best' | 'vip'
@@ -45,6 +46,9 @@ export interface Raffle {
   referralRewardTickets?: number
   blessedNumbers?: BlessedNumber[]
   salesOpen?: boolean
+  ticketsStatus?: TicketsStatus
+  ticketsGenerated?: number
+  ticketsTarget?: number
 }
 
 export interface BankAccount {
@@ -79,6 +83,9 @@ export interface DbRaffle {
   referral_enabled?: boolean
   referral_reward_tickets?: number
   sales_grandfathered?: boolean
+  tickets_status?: TicketsStatus
+  tickets_target?: number | null
+  tickets_generated?: number | null
   created_at?: string
   updated_at?: string
 }

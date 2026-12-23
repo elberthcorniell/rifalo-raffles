@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, Ticket, Star, ArrowLeft } from "lucide-react";
 import { BlessedNumbers } from "@/components/BlessedNumbers";
+import TicketGenerationNotice from "@/components/TicketGenerationNotice";
 import { useToast } from "@/hooks/use-toast";
 import { maxTicketsPerPurchase } from "@/lib/ticket-bundles";
 import { getImageSrc } from "@/lib/utils";
@@ -66,6 +67,16 @@ export default function RaffleDetailPage() {
       fetchRaffle();
     }
   }, [params.id, toast]);
+
+  useEffect(() => {
+    if (raffle?.ticketsStatus !== "generating" || !params.id) return;
+    const timer = window.setInterval(async () => {
+      const response = await fetch(`/api/raffles/${params.id}`);
+      const result = await response.json();
+      if (result.success) setRaffle(result.data);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [params.id, raffle?.ticketsStatus]);
 
   const metaRaffleId = raffle?.id;
   const metaTicketPrice = raffle?.ticketPrice;
@@ -144,7 +155,7 @@ export default function RaffleDetailPage() {
       </main>
 
       {/* Mobile Sticky Button */}
-      {raffle && raffle.salesOpen !== false && (
+      {raffle && raffle.salesOpen !== false && raffle.ticketsStatus !== "generating" && raffle.ticketsStatus !== "failed" && (
         <>
           <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-background border-t border-card-border shadow-lg p-4">
             <div className="container mx-auto px-4">
@@ -361,7 +372,16 @@ function RaffleDetail({
           )}
 
           <div className="mt-auto space-y-6">
-            {raffle.salesOpen === false ? (
+            {raffle.ticketsStatus === "generating" || raffle.ticketsStatus === "failed" ? (
+              <div className="space-y-2">
+                <TicketGenerationNotice raffle={raffle} />
+                <p className="text-sm text-muted-foreground">
+                  {raffle.ticketsStatus === "failed"
+                    ? "Los boletos de esta rifa aún no están listos. Intenta más tarde."
+                    : "Los boletos se están creando. Intenta de nuevo en un momento."}
+                </p>
+              </div>
+            ) : raffle.salesOpen === false ? (
               <p className="rounded-md border bg-slate-50 px-3 py-3 text-sm text-muted-foreground">
                 Esta rifa no está aceptando compras en este momento. Intenta más tarde.
               </p>

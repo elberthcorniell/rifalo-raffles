@@ -15,6 +15,7 @@ import {
 import type { PurchaseMetaRecord } from '@/lib/meta-host'
 import { effectiveOrgPlan } from '@/lib/billing'
 import { raffleCanAcceptPurchases, SALES_PAUSED_BUYER_COPY } from '@/lib/publish-access'
+import { ticketsBuyerCopy } from '@/lib/ticket-generation-status'
 import { logTrialFunnel } from '@/lib/trial-funnel'
 import { ownerPixelHosts } from '@/lib/owner-meta'
 import { maxTicketsPerPurchase, moneyEquals, priceForQuantity } from '@/lib/ticket-bundles'
@@ -150,10 +151,15 @@ export async function processVoucherPurchase({
 
   const { data: salesRow, error: salesError } = await supabase
     .from('raffles')
-    .select('sales_grandfathered')
+    .select('sales_grandfathered, tickets_status')
     .eq('id', raffleId)
     .eq('org_id', org.id)
     .maybeSingle()
+
+  const ticketsCopy = ticketsBuyerCopy(salesRow?.tickets_status)
+  if (!salesError && ticketsCopy) {
+    return NextResponse.json({ success: false, error: ticketsCopy }, { status: 409 })
+  }
 
   if (!salesError && !raffleCanAcceptPurchases(org, salesRow || {})) {
     await logTrialFunnel('publish_blocked', {
