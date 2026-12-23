@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { captureServerEvent } from '@/lib/posthog-server'
+import { generateTicketRange } from '@/lib/raffles'
 
 export async function POST(
   request: Request,
@@ -34,11 +35,7 @@ export async function POST(
     )
   }
 
-  const { data, error } = await admin.rpc('generate_ticket_range', {
-    p_raffle_id: id,
-    p_start: start,
-    p_end: end,
-  })
+  const { data, error } = await generateTicketRange(admin, id, start, end)
 
   if (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 400 })

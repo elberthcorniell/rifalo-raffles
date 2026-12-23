@@ -13,6 +13,7 @@ import { isHexColor, normalizeHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { effectiveOrgPlan, parseOrgPlanOverride } from '@/lib/billing'
 import { orgCanPublishRaffle } from '@/lib/publish-access'
+import { generateTicketRange } from '@/lib/raffles'
 import { logTrialFunnel } from '@/lib/trial-funnel'
 import { normalizeWhatsappE164 } from '@/lib/whatsapp'
 import {
@@ -369,11 +370,12 @@ export async function POST(request: Request) {
         )
       }
 
-      const { error: rangeError } = await admin.rpc('generate_ticket_range', {
-        p_raffle_id: createdRaffle.id,
-        p_start: 1,
-        p_end: rangeEnd,
-      })
+      const { error: rangeError } = await generateTicketRange(
+        admin,
+        createdRaffle.id,
+        1,
+        rangeEnd
+      )
 
       if (rangeError) {
         await admin.from('raffles').delete().eq('id', createdRaffle.id)

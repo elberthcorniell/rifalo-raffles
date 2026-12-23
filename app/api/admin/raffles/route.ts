@@ -3,7 +3,7 @@ import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { effectiveOrgPlan, isPaidOrgPlan } from '@/lib/billing'
 import { orgCanPublishRaffle } from '@/lib/publish-access'
 import { logTrialFunnel } from '@/lib/trial-funnel'
-import { getTicketCounts, mapRaffle, replaceRaffleBundles } from '@/lib/raffles'
+import { generateTicketRange, getTicketCounts, mapRaffle, replaceRaffleBundles } from '@/lib/raffles'
 import {
   BLESSED_NUMBERS_PLAN_ERROR,
   parseBlessedNumberInputs,
@@ -163,11 +163,7 @@ export async function POST(request: Request) {
     const start = parseInt(rangeStart, 10)
     const end = parseInt(rangeEnd, 10)
     if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
-      const { error: rangeError } = await admin.rpc('generate_ticket_range', {
-        p_raffle_id: raffle.id,
-        p_start: start,
-        p_end: end,
-      })
+      const { error: rangeError } = await generateTicketRange(admin, raffle.id, start, end)
       if (rangeError) {
         await admin.from('raffles').delete().eq('id', raffle.id)
         return NextResponse.json(
