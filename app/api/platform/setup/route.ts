@@ -330,6 +330,19 @@ export async function POST(request: Request) {
     let raffle = existingRaffles?.[0] ?? null
     const canPublish = orgCanPublishRaffle(org)
 
+    if (raffle) {
+      const { count: rangeCount } = await admin
+        .from('ticket_ranges')
+        .select('id', { count: 'exact', head: true })
+        .eq('raffle_id', raffle.id)
+      if (!rangeCount) {
+        return NextResponse.json(
+          { success: false, error: 'Error al generar los boletos' },
+          { status: 400 }
+        )
+      }
+    }
+
     if (!raffle) {
       let imagePath: string | null = null
       if (raffleImage) {
@@ -376,7 +389,13 @@ export async function POST(request: Request) {
       })
 
       if (rangeError) {
-        await admin.from('raffles').delete().eq('id', createdRaffle.id)
+        const { count: rangeCount } = await admin
+          .from('ticket_ranges')
+          .select('id', { count: 'exact', head: true })
+          .eq('raffle_id', createdRaffle.id)
+        if (!rangeCount) {
+          await admin.from('raffles').delete().eq('id', createdRaffle.id)
+        }
         return NextResponse.json(
           { success: false, error: rangeError.message || 'Error al generar los boletos' },
           { status: 400 }
