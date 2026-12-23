@@ -1,6 +1,6 @@
 export const PLATFORM = {
   name: 'Rifalo',
-  tagline: 'Haz tus rifas gratis. Sin tarjeta. Tu propio sitio y panel de administración.',
+  tagline: 'Publica tu rifa con tu propia página y panel. Los primeros 7 días no pagas nada.',
   email: 'hola@rifalo.do',
   copyright: `© ${new Date().getFullYear()} Rifalo`,
 } as const

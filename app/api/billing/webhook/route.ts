@@ -11,7 +11,12 @@ import {
   invoicePriceId,
   reportCheckoutPlanPurchase,
   reportInvoicePlanPurchase,
+  resolvePaidPlan,
 } from '@/lib/meta-plan-purchase'
+import { reportStartTrial } from '@/lib/meta-trial'
+import { markTrialUsed, publishRaffleForOrg } from '@/lib/publish-raffle'
+import { hasLiveSubscription } from '@/lib/publish-access'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 
 export const runtime = 'nodejs'
 
@@ -92,6 +97,10 @@ function billingReturnUrl(slug: string | null | undefined): string | null {
 export async function POST(request: Request) {
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
   if (!webhookSecret) {
+    await logTrialFunnel('webhook_handled', {
+      result: 'error',
+      reason: 'webhook_secret_missing',
+    })
     return NextResponse.json(
       { success: false, error: 'STRIPE_WEBHOOK_SECRET no configurado' },
       { status: 503 }
@@ -100,6 +109,10 @@ export async function POST(request: Request) {
 
   const signature = request.headers.get('stripe-signature')
   if (!signature) {
+    await logTrialFunnel('webhook_handled', {
+      result: 'error',
+      reason: 'signature_missing',
+    })
     return NextResponse.json({ success: false, error: 'Firma ausente' }, { status: 400 })
   }
 
@@ -110,6 +123,10 @@ export async function POST(request: Request) {
     event = getStripe().webhooks.constructEvent(body, signature, webhookSecret)
   } catch (error) {
     console.error('Stripe webhook signature error:', error)
+    await logTrialFunnel('webhook_handled', {
+      result: 'error',
+      reason: 'signature_invalid',
+    })
     return NextResponse.json({ success: false, error: 'Firma inválida' }, { status: 400 })
   }
 
@@ -118,7 +135,15 @@ export async function POST(request: Request) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded': {
         const session = event.data.object as Stripe.Checkout.Session
-        if (session.mode !== 'subscription') break
+        if (session.mode !== 'subscription') {
+          await logTrialFunnel('webhook_handled', {
+            stripeEvent: event.type,
+            sessionId: session.id,
+            result: 'skipped',
+            reason: 'not_subscription_mode',
+          })
+          break
+        }
 
         const orgId = session.metadata?.org_id
         const planMeta = session.metadata?.plan as OrgPlan | undefined
@@ -127,7 +152,18 @@ export async function POST(request: Request) {
             ? session.subscription
             : session.subscription?.id
 
-        if (!orgId || !subscriptionId) break
+        if (!orgId || !subscriptionId) {
+          await logTrialFunnel('webhook_handled', {
+            stripeEvent: event.type,
+            sessionId: session.id,
+            orgId,
+            subscriptionId,
+            plan: planMeta,
+            result: 'skipped',
+            reason: 'missing_org_or_subscription',
+          })
+          break
+        }
 
         const subscription = await getStripe().subscriptions.retrieve(subscriptionId)
         await applySubscriptionToOrg(
@@ -135,6 +171,37 @@ export async function POST(request: Request) {
           subscription,
           planMeta === 'plus' || planMeta === 'unlimited' ? planMeta : undefined
         )
+        if (hasLiveSubscription(subscription.status)) {
+          await publishRaffleForOrg(orgId, session.metadata?.publish_raffle_id)
+        }
+        if (subscription.status === 'trialing') {
+          const firstTrial = await markTrialUsed(orgId)
+          if (firstTrial) {
+            const paidPlan = resolvePaidPlan(
+              session.metadata?.plan,
+              subscription.items.data[0]?.price?.id
+            )
+            if (paidPlan) {
+              const admin = createAdminClient()
+              const { data: org } = await admin
+                .from('organizations')
+                .select('created_by, admin_email, email, name')
+                .eq('id', orgId)
+                .maybeSingle()
+              await reportStartTrial({
+                userId: org?.created_by || orgId,
+                orgId,
+                subscriptionId: subscription.id,
+                plan: paidPlan,
+                metadata: session.metadata,
+                email: session.customer_details?.email || session.customer_email || org?.admin_email,
+                name: session.customer_details?.name || org?.name,
+                phone: session.customer_details?.phone,
+                fallbackEventSourceUrl: billingReturnUrl(session.metadata?.org_slug),
+              })
+            }
+          }
+        }
         try {
           await reportCheckoutPlanPurchase(
             session,
@@ -146,6 +213,15 @@ export async function POST(request: Request) {
             error instanceof Error ? error.message : 'unknown'
           )
         }
+        await logTrialFunnel('webhook_handled', {
+          stripeEvent: event.type,
+          orgId,
+          sessionId: session.id,
+          subscriptionId,
+          plan: planMeta,
+          trial: subscription.status === 'trialing',
+          result: subscription.status,
+        })
         break
       }
       case 'invoice.paid': {
@@ -153,13 +229,15 @@ export async function POST(request: Request) {
         const renewing =
           invoice.billing_reason === 'subscription_cycle' ||
           invoice.billing_reason === 'subscription_update'
-        if (renewing) {
-          const subscriptionId = invoiceSubscriptionId(invoice)
-          if (subscriptionId) {
-            const subscription = await getStripe().subscriptions.retrieve(subscriptionId)
-            const orgId = await findOrgIdFromSubscription(subscription)
-            if (orgId) await applySubscriptionToOrg(orgId, subscription)
-          }
+        const paidSubscriptionId = invoiceSubscriptionId(invoice)
+        let paidOrgId: string | null = null
+        if (renewing && paidSubscriptionId) {
+          const subscription = await getStripe().subscriptions.retrieve(paidSubscriptionId)
+          paidOrgId = await findOrgIdFromSubscription(subscription)
+          if (paidOrgId) await applySubscriptionToOrg(paidOrgId, subscription)
+        } else if (paidSubscriptionId) {
+          const subscription = await getStripe().subscriptions.retrieve(paidSubscriptionId)
+          paidOrgId = await findOrgIdFromSubscription(subscription)
         }
         const metadata = invoice.parent?.subscription_details?.metadata
         try {
@@ -182,20 +260,126 @@ export async function POST(request: Request) {
             error instanceof Error ? error.message : 'unknown'
           )
         }
+        await logTrialFunnel('webhook_handled', {
+          stripeEvent: event.type,
+          orgId: paidOrgId,
+          subscriptionId: paidSubscriptionId,
+          plan: metadata?.plan,
+          amountPaid: invoice.amount_paid,
+          result: invoice.amount_paid === 0 ? 'trial_invoice_paid' : 'paid',
+          reason: invoice.billing_reason,
+        })
+        break
+      }
+      case 'invoice.payment_failed': {
+        const invoice = event.data.object as Stripe.Invoice
+        const failedSubscriptionId = invoiceSubscriptionId(invoice)
+        let failedOrgId: string | null = null
+        if (failedSubscriptionId) {
+          const subscription = await getStripe().subscriptions.retrieve(failedSubscriptionId)
+          failedOrgId = await findOrgIdFromSubscription(subscription)
+          if (failedOrgId) await applySubscriptionToOrg(failedOrgId, subscription)
+        }
+        await logTrialFunnel('webhook_handled', {
+          stripeEvent: event.type,
+          orgId: failedOrgId,
+          subscriptionId: failedSubscriptionId,
+          amountPaid: invoice.amount_paid,
+          result: 'payment_failed',
+          reason: invoice.billing_reason || 'invoice_payment_failed',
+        })
+        if (failedOrgId) {
+          await logTrialFunnel('publish_blocked', {
+            orgId: failedOrgId,
+            subscriptionId: failedSubscriptionId,
+            result: 'blocked',
+            reason: 'invoice_payment_failed',
+          })
+        }
+        break
+      }
+      case 'customer.subscription.trial_will_end': {
+        const subscription = event.data.object as Stripe.Subscription
+        const orgId = await findOrgIdFromSubscription(subscription)
+        await logTrialFunnel('webhook_handled', {
+          stripeEvent: event.type,
+          orgId,
+          subscriptionId: subscription.id,
+          plan: subscription.metadata?.plan,
+          trial: true,
+          result: orgId ? 'noted' : 'org_missing',
+          reason: orgId ? null : 'org_not_found',
+        })
         break
       }
       case 'customer.subscription.updated':
       case 'customer.subscription.created': {
         const subscription = event.data.object as Stripe.Subscription
         const orgId = await findOrgIdFromSubscription(subscription)
-        if (!orgId) break
+        if (!orgId) {
+          await logTrialFunnel('webhook_handled', {
+            stripeEvent: event.type,
+            subscriptionId: subscription.id,
+            plan: subscription.metadata?.plan,
+            result: 'skipped',
+            reason: 'org_not_found',
+          })
+          break
+        }
         await applySubscriptionToOrg(orgId, subscription)
+        if (hasLiveSubscription(subscription.status)) {
+          await publishRaffleForOrg(orgId, subscription.metadata?.publish_raffle_id)
+        }
+        if (subscription.status === 'trialing') {
+          const firstTrial = await markTrialUsed(orgId)
+          if (firstTrial) {
+            const paidPlan = resolvePaidPlan(
+              subscription.metadata?.plan,
+              subscription.items.data[0]?.price?.id
+            )
+            if (paidPlan) {
+              await reportStartTrial({
+                userId: orgId,
+                orgId,
+                subscriptionId: subscription.id,
+                plan: paidPlan,
+                metadata: subscription.metadata,
+                fallbackEventSourceUrl: billingReturnUrl(subscription.metadata?.org_slug),
+              })
+            }
+          }
+        }
+        await logTrialFunnel('webhook_handled', {
+          stripeEvent: event.type,
+          orgId,
+          subscriptionId: subscription.id,
+          plan: subscription.metadata?.plan,
+          trial: subscription.status === 'trialing',
+          result: subscription.status,
+        })
+        if (!hasLiveSubscription(subscription.status)) {
+          await logTrialFunnel('publish_blocked', {
+            orgId,
+            subscriptionId: subscription.id,
+            plan: subscription.metadata?.plan,
+            result: 'blocked',
+            reason: `subscription_${subscription.status}`,
+          })
+        }
         break
       }
       case 'customer.subscription.deleted': {
         const subscription = event.data.object as Stripe.Subscription
         const orgId = await findOrgIdFromSubscription(subscription)
-        if (!orgId) break
+        if (!orgId) {
+          await logTrialFunnel('webhook_handled', {
+            stripeEvent: event.type,
+            subscriptionId: subscription.id,
+            result: 'skipped',
+            reason: 'org_not_found',
+          })
+          break
+        }
         await createAdminClient()
           .from('organizations')
           .update({
@@ -204,13 +388,36 @@ export async function POST(request: Request) {
             stripe_subscription_status: 'canceled',
           })
           .eq('id', orgId)
+        await logTrialFunnel('webhook_handled', {
+          stripeEvent: event.type,
+          orgId,
+          subscriptionId: subscription.id,
+          plan: subscription.metadata?.plan,
+          result: 'canceled',
+        })
+        await logTrialFunnel('publish_blocked', {
+          orgId,
+          subscriptionId: subscription.id,
+          result: 'blocked',
+          reason: 'subscription_canceled',
+        })
         break
       }
       default:
+        await logTrialFunnel('webhook_handled', {
+          stripeEvent: event.type,
+          result: 'ignored',
+          reason: 'unhandled_event',
+        })
         break
     }
   } catch (error) {
     console.error('Stripe webhook handler error:', error)
+    await logTrialFunnel('webhook_handled', {
+      stripeEvent: event.type,
+      result: 'error',
+      reason: error instanceof Error ? error.message : 'handler_failed',
+    })
     return NextResponse.json(
       { success: false, error: 'Error al procesar el webhook' },
       { status: 500 }

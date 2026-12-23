@@ -14,7 +14,7 @@ export const BLOG_AUDIENCE_LABELS: Record<BlogAudienceId, string> = {
   all: 'Todos los organizadores',
   published: 'Con una rifa publicada',
   paying: 'Planes de pago',
-  free: 'Solo plan gratis',
+  free: 'Sin plan de pago',
   no_sales: 'Con rifa activa y 0 boletos vendidos',
 }
 

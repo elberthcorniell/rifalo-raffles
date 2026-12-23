@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { effectiveOrgPlan, isPaidOrgPlan } from '@/lib/billing'
+import { orgCanPublishRaffle } from '@/lib/publish-access'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 import { getTicketCounts, listRaffleBundles, mapRaffle, replaceRaffleBundles, syncRaffleTicketTotal } from '@/lib/raffles'
 import {
   BLESSED_NUMBERS_PLAN_ERROR,
@@ -130,7 +132,26 @@ export async function PATCH(
     updates.end_date = body.endDate || null
   }
   if (body.featured != null) updates.featured = Boolean(body.featured)
-  if (body.status != null) updates.status = body.status
+  if (body.status != null) {
+    if (body.status === 'active' && !orgCanPublishRaffle(org)) {
+      await logTrialFunnel('publish_blocked', {
+        userId: user.id,
+        orgId: org.id,
+        raffleId: id,
+        result: 'blocked',
+        reason: 'subscription_required',
+      })
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'PLAN_REQUIRED',
+          error: 'Pon tu tarjeta para publicar tu rifa. No te cobramos nada hasta el día 8.',
+        },
+        { status: 402 }
+      )
+    }
+    updates.status = body.status
+  }
   if (body.imagePath !== undefined) updates.image_path = body.imagePath || null
   if (body.referralEnabled != null) updates.referral_enabled = Boolean(body.referralEnabled)
   if (body.referralRewardTickets != null) {

@@ -289,7 +289,7 @@ export function parseBlogSource(raw: string, filename = 'post.md'): BlogPost {
     faq,
     ctaTitle: asString(data.ctaTitle),
     ctaText: asString(data.ctaText),
-    ctaButton: asString(data.ctaButton) || 'Crear mi cuenta gratis',
+    ctaButton: asString(data.ctaButton) || 'Empieza tu prueba de 7 días',
     ctaHref,
     methodNote: asString(data.methodNote),
     emailSubjects,

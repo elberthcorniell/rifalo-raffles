@@ -14,6 +14,8 @@ import {
 } from '@/lib/meta-server'
 import type { PurchaseMetaRecord } from '@/lib/meta-host'
 import { effectiveOrgPlan } from '@/lib/billing'
+import { raffleCanAcceptPurchases, SALES_PAUSED_BUYER_COPY } from '@/lib/publish-access'
+import { logTrialFunnel } from '@/lib/trial-funnel'
 import { ownerPixelHosts } from '@/lib/owner-meta'
 import { maxTicketsPerPurchase, moneyEquals, priceForQuantity } from '@/lib/ticket-bundles'
 import { normalizePhone } from '@/lib/phone'
@@ -144,6 +146,28 @@ export async function processVoucherPurchase({
       )
     }
     throw quotaError
+  }
+
+  const { data: salesRow, error: salesError } = await supabase
+    .from('raffles')
+    .select('sales_grandfathered')
+    .eq('id', raffleId)
+    .eq('org_id', org.id)
+    .maybeSingle()
+
+  if (!salesError && !raffleCanAcceptPurchases(org, salesRow || {})) {
+    await logTrialFunnel('publish_blocked', {
+      orgId: org.id,
+      raffleId,
+      result: 'blocked',
+      reason: org.stripe_subscription_status
+        ? `subscription_${org.stripe_subscription_status}`
+        : 'trial_ended_or_canceled',
+    })
+    return NextResponse.json(
+      { success: false, error: SALES_PAUSED_BUYER_COPY },
+      { status: 402 }
+    )
   }
 
   let raffleQuery = supabase

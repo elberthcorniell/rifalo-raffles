@@ -144,7 +144,7 @@ export default function RaffleDetailPage() {
       </main>
 
       {/* Mobile Sticky Button */}
-      {raffle && (
+      {raffle && raffle.salesOpen !== false && (
         <>
           <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-background border-t border-card-border shadow-lg p-4">
             <div className="container mx-auto px-4">
@@ -324,7 +324,10 @@ function RaffleDetail({
                     <button
                       key={bundle.id}
                       type="button"
-                      onClick={() => onPurchase(bundle.quantity)}
+                      onClick={() => {
+                        if (raffle.salesOpen === false) return;
+                        onPurchase(bundle.quantity);
+                      }}
                       className="flex w-full items-center justify-between gap-3 rounded-lg border border-card-border bg-background px-4 py-3 text-left transition-colors hover:border-primary/30"
                     >
                       <span className="min-w-0">
@@ -349,18 +352,27 @@ function RaffleDetail({
             <div className="border-t border-card-border pt-6">
               <BlessedNumbers
                 numbers={raffle.blessedNumbers}
-                onSelect={() => onPurchase()}
+                onSelect={() => {
+                  if (raffle.salesOpen === false) return;
+                  onPurchase();
+                }}
               />
             </div>
           )}
 
           <div className="mt-auto space-y-6">
+            {raffle.salesOpen === false ? (
+              <p className="rounded-md border bg-slate-50 px-3 py-3 text-sm text-muted-foreground">
+                Esta rifa no está aceptando compras en este momento. Intenta más tarde.
+              </p>
+            ) : (
             <PurchaseButton
               onClick={() => onPurchase()}
               raffleId={raffle.id}
               ticketPrice={raffle.ticketPrice}
               quantity={raffle.minTickets}
             />
+            )}
             <div className="space-y-2 border-t border-card-border pt-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <span>✓</span>

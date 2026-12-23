@@ -10,6 +10,8 @@ import { parsePaidOrgPlan } from '@/lib/billing'
 import { readMetaBrowserIds } from '@/lib/meta-browser'
 import { planOffer } from '@/lib/plan-offers'
 import { PlanPurchasePixel } from '@/components/admin/PlanPurchasePixel'
+import { reportTrialFunnel } from '@/lib/trial-funnel-client'
+import { TrialStartPixel } from '@/components/admin/TrialStartPixel'
 
 interface Quota {
   plan: OrgPlan
@@ -36,6 +38,10 @@ interface BillingData {
   stripeSubscriptionStatus: string | null
   customDomain: string | null
   plans: PlanCard[]
+  billingLegacy?: boolean
+  trialEligible?: boolean
+  needsPlan?: boolean
+  grandfathered?: boolean
 }
 
 export default function AdminBillingPage() {
@@ -64,6 +70,7 @@ export default function AdminBillingPage() {
   }, [])
 
   const startCheckout = useCallback(async (plan: Exclude<OrgPlan, 'free'>) => {
+    reportTrialFunnel('plan_selected', { plan })
     setActionLoading(plan)
     setError(null)
     try {
@@ -80,6 +87,11 @@ export default function AdminBillingPage() {
       })
       const json = await res.json()
       if (!json.success || !json.data?.url) {
+        reportTrialFunnel('plan_selected', {
+          plan,
+          result: 'error',
+          reason: json.error || 'checkout_failed',
+        })
         setError(json.error || 'No se pudo iniciar el checkout')
         try {
           sessionStorage.removeItem(`rifalo-billing-upgrade:${plan}`)
@@ -105,9 +117,14 @@ export default function AdminBillingPage() {
     load()
     const params = new URLSearchParams(window.location.search)
     if (params.get('checkout') === 'success') {
+      reportTrialFunnel('stripe_returned', {
+        sessionId: params.get('session_id') || '',
+        result: 'success',
+      })
       setInfo('Pago recibido. Tu plan se actualizará en unos segundos.')
       setTimeout(load, 2000)
     } else if (params.get('checkout') === 'cancel') {
+      reportTrialFunnel('stripe_returned', { result: 'cancel' })
       setInfo('Checkout cancelado. Puedes intentarlo de nuevo cuando quieras.')
     }
 
@@ -157,10 +174,13 @@ export default function AdminBillingPage() {
   return (
     <div className="space-y-8 max-w-5xl">
       <PlanPurchasePixel />
+      <TrialStartPixel />
       <div>
         <h1 className="text-2xl font-bold text-[#0B2447]">Facturación</h1>
         <p className="text-muted-foreground">
-          Empieza gratis. Mejora tu plan cuando necesites más boletos.
+          {data?.grandfathered
+            ? 'Mejora tu plan cuando necesites más boletos.'
+            : 'Plus e Ilimitado incluyen 7 días de prueba. Cancelas cuando quieras desde este panel.'}
         </p>
       </div>
 
@@ -245,8 +265,10 @@ export default function AdminBillingPage() {
         )}
       </Card>
 
-      <div className="grid md:grid-cols-3 gap-4">
-        {(data?.plans || []).map((plan) => {
+      <div className={`grid gap-4 ${data?.grandfathered ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+        {(data?.plans || [])
+          .filter((plan) => data?.grandfathered || plan.id !== 'free')
+          .map((plan) => {
           const isCurrent = data?.plan === plan.id
           const isPurchased = data?.purchasedPlan === plan.id
           const isPaid = plan.id !== 'free'
@@ -263,6 +285,11 @@ export default function AdminBillingPage() {
                   {isCurrent && (
                     <span className="text-xs rounded-full bg-[#1976D2]/10 text-[#1976D2] px-2 py-0.5">
                       Actual
+                    </span>
+                  )}
+                  {(plan.id === 'plus' || plan.id === 'unlimited') && data?.trialEligible && (
+                    <span className="text-xs rounded-full bg-[#FFD000]/40 text-[#0B2447] px-2 py-0.5">
+                      7 días de prueba
                     </span>
                   )}
                   {isPurchased && !isCurrent && (

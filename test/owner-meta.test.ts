@@ -449,7 +449,7 @@ describe("owner pixel wiring", () => {
     assert.equal(PLAN_OFFERS.plus.features.includes(bullet), false);
     assert.equal(PLAN_OFFERS.free.features.includes(bullet), false);
     assert.equal(billing.includes("PLAN_OFFER_LIST"), true);
-    assert.equal(platform.includes("planOffer"), true);
+    assert.equal(platform.includes("PAID_PLAN_OFFERS"), true);
     assert.equal(billing.includes("Conecta tu píxel de Meta"), false);
     assert.equal(platform.includes("Conecta tu píxel de Meta"), false);
     assert.equal(settings.includes("Cuándo sale cada evento"), true);

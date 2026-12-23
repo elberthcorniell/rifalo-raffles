@@ -11,7 +11,7 @@ faq:
   - q: ¿Qué es un número bendecido en una rifa?
     a: Es un número de tu rifa al que le pones un premio extra, aparte del premio principal. En Rifalo se ve en la página de tu rifa y en la ventana de compra, con su premio y su estado.
   - q: ¿Qué plan necesito para usar números bendecidos en Rifalo?
-    a: Plus o Ilimitado. En el plan gratis la sección aparece con un aviso para mejorar el plan, y si una cuenta baja de plan, sus números bendecidos dejan de mostrarse al público.
+    a: Plus o Ilimitado. Si la cuenta no tiene Plus o Ilimitado activo, la sección aparece con un aviso para mejorar el plan, y si una cuenta baja de plan, sus números bendecidos dejan de mostrarse al público.
   - q: ¿Mi comprador puede escoger su número?
     a: No. Cuando alguien compra, tu panel escoge el número al momento entre los boletos disponibles. Tocar un número bendecido en tu página abre la compra, pero no lo reserva.
   - q: ¿Cuándo aparece un número bendecido como Ganado?
@@ -21,7 +21,7 @@ faq:
   - q: ¿Un número bendecido es lo mismo que el sorteo?
     a: No. El número bendecido es un premio extra ligado a un boleto. El sorteo del premio principal es aparte: en Ganadores tienes una herramienta para hacerlo, y tú decides cuándo y cómo.
 ctaTitle: "Ponle un premio extra a tu rifa antes que los demás."
-ctaText: "Crea tu cuenta en Rifalo y arma tu rifa. Con Plus o Ilimitado agregas tus números bendecidos al crearla o al editarla, y tu gente los ve en la página de tu rifa con su premio."
+ctaText: "Empieza tu prueba de 7 días en Rifalo. Con Plus o Ilimitado agregas tus números bendecidos al crearla o al editarla, y tu gente los ve en la página de tu rifa con su premio. Tú apruebas cada comprobante desde tu panel."
 ctaButton: Crear mi rifa
 ctaHref: /signup
 methodNote: Lo que hace la función sale del código de Rifalo. Ley 86-26, Gaceta Oficial núm. 11263, artículos 112 y 113.
@@ -61,7 +61,7 @@ Qué hacer: pon los números en la creación de la rifa, antes de publicar, para
 
 Qué pasa según tu plan, según el código:
 - En Plus e Ilimitado, la sección funciona.
-- En el plan gratis, la sección te muestra un aviso para mejorar tu plan, y Rifalo no deja guardar números bendecidos.
+- Si no tienes Plus o Ilimitado activo, la sección te muestra un aviso para mejorar tu plan, y Rifalo no deja guardar números bendecidos.
 - Si tu cuenta baja de plan, tus números dejan de mostrarse en la página pública.
 
 ## Lo que ve tu comprador

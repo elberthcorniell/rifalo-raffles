@@ -18,10 +18,10 @@ faq:
   - q: ¿Cómo revisa un comprador sus boletos?
     a: En "Verificar boletos", con su número de WhatsApp.
   - q: ¿Cuesta crear la cuenta?
-    a: No. Crear tu cuenta es gratis y no pide tarjeta. El plan gratis incluye hasta 250 boletos al mes. La tarjeta solo se pide si pasas a Plus o Unlimited.
+    a: No. Crear tu cuenta no pide tarjeta. Al publicar pones una tarjeta de débito o crédito y los primeros 7 días no pagas nada.
 ctaTitle: Una rifa que se ve seria vende con menos explicaciones.
 ctaText: Crea tu cuenta en Rifalo y publica tu rifa con su propia página. Tus compradores reciben su número al azar al subir el comprobante, lo pueden revisar cuando quieran, y tú apruebas todo en un solo lugar.
-ctaButton: Crear mi cuenta gratis
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de PostHog y Supabase de la rifa más activa en Rifalo. "Revisó sus boletos" = visitantes que entraron a la página de verificar boletos, sobre el total de visitantes. "Aprobados" = comprobantes confirmados sobre los enviados. Es un solo caso, no una regla general.
 emailSubjects:

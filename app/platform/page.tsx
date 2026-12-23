@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PLATFORM, PLAN_LIMITS, type OrgPlan } from '@/lib/constants'
-import { formatTicketCount, planOffer } from '@/lib/plan-offers'
+import { formatTicketCount, PAID_PLAN_OFFERS } from '@/lib/plan-offers'
 import { Button } from '@/components/ui/button'
 import {
   Ticket,
@@ -52,7 +52,7 @@ const showcaseRaffles = [
 export const metadata: Metadata = {
   title: `${PLATFORM.name} — Publica tu rifa y vende boletos hoy`,
   description:
-    'Crea tu rifa, comparte tu página y cobra por transferencia. Empieza gratis, sin tarjeta.',
+    'Crea tu rifa, comparte tu página y cobra por transferencia. Los primeros 7 días no pagas nada.',
 }
 
 const features = [
@@ -128,7 +128,7 @@ const contrasts = [
 const faqs = [
   {
     q: '¿Necesito tarjeta?',
-    a: 'No para crear tu rifa. El plan Gratis no pide tarjeta. Solo la agregas si más adelante activas Plus o Ilimitado.',
+    a: 'No para crear tu cuenta ni armar tu rifa. La tarjeta se pide al publicar. Aceptamos débito y crédito. No te cobramos nada hasta el día 8.',
   },
   {
     q: '¿Necesito saber programar?',
@@ -152,55 +152,48 @@ const faqs = [
   },
   {
     q: '¿Puedo usar mi propio dominio?',
-    a: 'Sí, en el plan Ilimitado. En Gratis y Plus tu rifa vive en tu subdominio.',
+    a: 'Sí, en el plan Ilimitado. En Plus tu rifa vive en tu subdominio.',
   },
   {
     q: '¿Puedo tener varios administradores?',
-    a: 'En el plan Ilimitado. Gratis y Plus incluyen un organizador.',
+    a: 'En el plan Ilimitado. Plus incluye un organizador.',
   },
   {
-    q: `¿Qué pasa cuando vendo más de ${PLAN_LIMITS.free} boletos?`,
-    a: `Esos ${PLAN_LIMITS.free} son para que pruebes de verdad, cada mes. Si llegas al tope, pasas a Plus y sigues vendiendo, hasta ${formatTicketCount(PLAN_LIMITS.plus ?? 0)} boletos. Si rifas seguido, Ilimitado no tiene tope.`,
+    q: `¿Qué pasa cuando vendo más de ${formatTicketCount(PLAN_LIMITS.plus ?? 0)} boletos?`,
+    a: `Plus incluye hasta ${formatTicketCount(PLAN_LIMITS.plus ?? 0)} boletos al mes. Si rifas seguido, Ilimitado no tiene tope.`,
   },
   {
     q: '¿Puedo cancelar?',
-    a: 'Sí. El plan Gratis no ata a nada. Si activas un plan de pago, lo cancelas desde facturación cuando quieras.',
+    a: 'Sí. Cancelas cuando quieras desde facturación en tu panel.',
   },
 ]
 
 const landingPlanCopy: Record<
-  OrgPlan,
+  Exclude<OrgPlan, 'free'>,
   { audience: string; description: string; highlight: boolean; cta: string; href: string }
 > = {
-  free: {
-    audience: 'Para probar tu primera rifa',
-    description: 'Lanza la rifa completa por $0 y mira si vende.',
-    highlight: true,
-    cta: 'Crear mi rifa gratis',
-    href: '/signup',
-  },
   plus: {
-    audience: 'Para rifas que ya están creciendo',
-    description: `Cuando pasaste los ${PLAN_LIMITS.free} y la rifa sigue moviéndose.`,
-    highlight: false,
-    cta: 'Crear mi rifa gratis',
+    audience: 'Para publicar tu rifa',
+    description: '7 días de prueba. Después, US$20 al mes.',
+    highlight: true,
+    cta: 'Prueba Rifalo 7 días',
     href: '/signup',
   },
   unlimited: {
     audience: 'Para quien rifa seguido',
-    description: 'Organizaciones que lanzan rifas una y otra vez.',
+    description: '7 días de prueba. Después, US$50 al mes.',
     highlight: false,
-    cta: 'Crear mi rifa gratis',
+    cta: 'Prueba Rifalo 7 días',
     href: '/signup',
   },
 }
 
-const plans = (['free', 'plus', 'unlimited'] as const).map((id) => {
-  const offer = planOffer(id)
+const plans = PAID_PLAN_OFFERS.map((offer) => {
+  const id = offer.id as Exclude<OrgPlan, 'free'>
   return {
     ...offer,
     ...landingPlanCopy[id],
-    priceLabel: offer.price === 0 ? 'Gratis' : `$${offer.price}`,
+    priceLabel: `$${offer.price}`,
   }
 })
 
@@ -253,11 +246,10 @@ export default async function PlatformLandingPage({
                 {proof}
               </p>
               <p className="order-6 text-sm font-medium text-white md:order-none">
-                Gratis hasta 250 boletos al mes.
+                Los primeros 7 días no pagas nada.
               </p>
               <p className="order-7 text-sm text-white/60 md:order-none">
-                Empieza gratis · Sin tarjeta · Sin permanencia · Tus primeros 250
-                boletos de cada mes son gratis
+                Arma tu rifa · Publicas con débito o crédito · Cancelas cuando quieras
               </p>
             </div>
             <div className="relative mx-auto h-[200px] w-full min-[400px]:h-[230px] sm:h-[340px]">
@@ -388,14 +380,14 @@ export default async function PlatformLandingPage({
         <section id="planes" className="max-w-6xl mx-auto px-4 py-20">
           <div className="text-center mb-12 space-y-3">
             <h2 className="text-3xl font-bold text-[#111111]">
-              Lanza la primera rifa gratis 
+              Prueba Rifalo 7 días
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Sin tarjeta. Sin permanencia. Prueba la rifa completa antes de
-              pagar. Si vende, el software sigue siendo una fracción del volumen.
+              Arma tu rifa. Al publicar pones débito o crédito.
+              No te cobramos nada hasta el día 8 y cancelas cuando quieras.
             </p>
           </div>
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
             {plans.map((plan) => (
               <div
                 key={plan.id}
@@ -464,8 +456,8 @@ export default async function PlatformLandingPage({
             Tu rifa puede estar en línea hoy.
           </h2>
           <p className="text-muted-foreground">
-            Crea la rifa, comparte el link y empieza a vender. Sin tarjeta.
-            Sin programador.
+            Crea la rifa, comparte el link y empieza a vender. Los primeros 7
+            días no pagas nada. Sin programador.
           </p>
           <Button size="lg" className="bg-[#FFD000] text-black hover:bg-[#F0C400]" asChild>
             <Link href="/signup">

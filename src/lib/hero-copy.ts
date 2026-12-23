@@ -31,7 +31,7 @@ const COPY_4A: HeroCopy = {
 const COPY_5A: HeroCopy = {
   title: 'Haz tu rifa y cobra a tu cuenta',
   subtitle:
-    'Armas tu página con tu marca, tu gente te compra los boletos y te pagan por transferencia directo a tu cuenta. Tu primera rifa es gratis, sin tarjeta.',
+    'Armas tu página con tu marca, tu gente te compra los boletos y te pagan por transferencia directo a tu cuenta. Pruébalo 7 días sin pagar.',
 }
 
 const COPY_5B: HeroCopy = {

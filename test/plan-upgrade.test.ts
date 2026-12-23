@@ -36,7 +36,7 @@ describe("plan upgrade copy", () => {
   it("uses Elbert's Ilimitado line and a Plus result line without an invented stat", () => {
     assert.equal(
       UNLIMITED_UPGRADE_PROOF,
-      "Las rifas con plan Ilimitado venden 80 veces más que las rifas en plan gratis."
+      "Las rifas con plan Ilimitado venden 80 veces más."
     );
     assert.equal(PLUS_UPGRADE_PROOF, "Tu rifa no se frena a los 250 boletos.");
     assert.equal(PLUS_UPGRADE_PROOF.includes("80"), false);

@@ -10,6 +10,8 @@ import { reportSignupCompleted } from '@/lib/signup-completed'
 import { isNewlyCreatedAuthUser } from '@/lib/signup-user'
 import { getRootDomain, slugifyOrgName, isValidSlug, type OrgPlan } from '@/lib/constants'
 import { adminBillingUpgradePath, shouldShowPlanUpsell, type PaidOrgPlan } from '@/lib/billing'
+import { readMetaBrowserIds, trackMetaStartTrial } from '@/lib/meta-browser'
+import { reportTrialFunnel } from '@/lib/trial-funnel-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -35,6 +37,7 @@ import {
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
 import { PublishShareStep } from '@/components/onboarding/PublishShareStep'
 import { PlanUpsellStep } from '@/components/onboarding/PlanUpsellStep'
+import { PublishCardStep } from '@/components/onboarding/PublishCardStep'
 import {
   DEFAULT_ORG_THEME,
   DEFAULT_PRIMARY_COLOR,
@@ -44,6 +47,14 @@ import {
 import { extractPaletteFromImage, isHexColor } from '@/lib/colors'
 import { pastEndDateError } from '@/lib/raffle-end-date'
 import { compressUploadImage } from '@/lib/compress-upload-image'
+import { resolveSignupBoot, resumeStepAfterAccount } from '@/lib/signup-start'
+import {
+  clearSignupDraft,
+  draftHasRaffleProgress,
+  readSignupDraft,
+  writeSignupDraft,
+  type SignupDraft,
+} from '@/lib/signup-draft'
 import { cn } from '@/lib/utils'
 
 const STEPS = [
@@ -81,6 +92,7 @@ type Published = {
   raffleTitle: string
   plan?: OrgPlan
   planOverride?: OrgPlan | null
+  needsCheckout?: boolean
 }
 
 function formatRd(amount: number) {
@@ -98,8 +110,10 @@ export function CreateRaffleWizard() {
   const [saving, setSaving] = useState(false)
   const [session, setSession] = useState<SessionTokens | null>(null)
   const [published, setPublished] = useState<Published | null>(null)
-  const [afterShare, setAfterShare] = useState<'share' | 'plans'>('share')
+  const [afterShare, setAfterShare] = useState<'share' | 'plans' | 'card'>('share')
   const [upgrading, setUpgrading] = useState<PaidOrgPlan | null>(null)
+  const [checkoutPlan, setCheckoutPlan] = useState<PaidOrgPlan>('plus')
+  const [trialEligible, setTrialEligible] = useState(true)
   const [copied, setCopied] = useState<string | null>(null)
 
   const [raffleTitle, setRaffleTitle] = useState('')
@@ -117,6 +131,8 @@ export function CreateRaffleWizard() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const logoPreviewRef = useRef<string | null>(null)
   const justSignedUp = useRef(false)
+  const resumeStepRef = useRef(2)
+  const draftReady = useRef(false)
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY_COLOR)
   const [secondaryColor, setSecondaryColor] = useState(DEFAULT_SECONDARY_COLOR)
   const [theme, setTheme] = useState<OrgTheme>(DEFAULT_ORG_THEME)
@@ -139,45 +155,190 @@ export function CreateRaffleWizard() {
   const ticketCount = Math.max(1, parseInt(rangeEnd, 10) || 0)
   const priceNum = parseFloat(ticketPrice)
 
+  const currentDraft = (nextResumeStep = resumeStepRef.current): SignupDraft => ({
+    raffleTitle,
+    raffleDescription,
+    ticketPrice,
+    rangeEnd,
+    endDate,
+    orgName,
+    slug,
+    slugTouched,
+    primaryColor,
+    secondaryColor,
+    theme,
+    bank,
+    customBank,
+    accountNumber,
+    accountType,
+    holderName,
+    email,
+    whatsapp,
+    resumeStep: nextResumeStep,
+  })
+
+  const applyDraft = (draft: SignupDraft) => {
+    setRaffleTitle(draft.raffleTitle)
+    setRaffleDescription(draft.raffleDescription)
+    setTicketPrice(draft.ticketPrice)
+    setRangeEnd(draft.rangeEnd)
+    setEndDate(draft.endDate)
+    setOrgName(draft.orgName)
+    setSlug(draft.slug)
+    setSlugTouched(draft.slugTouched)
+    if (draft.primaryColor) setPrimaryColor(draft.primaryColor)
+    if (draft.secondaryColor) setSecondaryColor(draft.secondaryColor)
+    if (draft.theme === 'light' || draft.theme === 'dark' || draft.theme === 'custom') {
+      setTheme(draft.theme)
+    }
+    setBank(draft.bank)
+    setCustomBank(draft.customBank)
+    setAccountNumber(draft.accountNumber)
+    setAccountType(draft.accountType)
+    setHolderName(draft.holderName)
+    if (draft.email) setEmail(draft.email)
+    if (draft.whatsapp) setWhatsapp(draft.whatsapp)
+    resumeStepRef.current = resumeStepAfterAccount(draft.resumeStep)
+  }
+
+  useEffect(() => {
+    reportTrialFunnel('signup_page_view')
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       let redirecting = false
       try {
+        const draft = readSignupDraft()
+        if (draft && draftHasRaffleProgress(draft)) applyDraft(draft)
+
         const supabase = createClient()
+        // getSession() trusts a leftover cookie. getUser() checks it with Auth.
+        const { data: userData, error: userError } = await supabase.auth.getUser()
         const { data } = await supabase.auth.getSession()
         const current = data.session
-        if (!current) return
+        const params = new URLSearchParams(window.location.search)
+        if (userError || !userData.user || !current) {
+          if (cancelled) return
+          setSession(null)
+          setStep(1)
+          return
+        }
         if (cancelled) return
         setSession({
           access_token: current.access_token,
           refresh_token: current.refresh_token,
         })
-        setEmail(current.user.email || '')
+        setEmail(current.user.email || userData.user.email || '')
 
         const res = await fetch('/api/platform/me/orgs')
         const json = await res.json()
         if (cancelled) return
-        if (json.success && json.data?.length) {
+        const completedOrg = Boolean(
+          json.success && json.data?.length && json.data[0].onboardingCompleted
+        )
+        const action = resolveSignupBoot({
+          validUser: true,
+          completedOrg,
+          trial: params.get('trial'),
+          sessionId: params.get('session_id'),
+        })
+        if (action === 'admin') {
           redirecting = true
-          const adminUrl = json.data[0].adminUrl as string
-          window.location.href = getSessionHandoffUrl(adminUrl, {
+          window.location.href = getSessionHandoffUrl(json.data[0].adminUrl as string, {
             access_token: current.access_token,
             refresh_token: current.refresh_token,
           })
           return
         }
-        setStep(2)
+        if (action === 'trial-success') {
+          reportTrialFunnel('stripe_returned', {
+            sessionId: params.get('session_id') || '',
+            result: 'success',
+          })
+          await confirmTrialReturn(params.get('session_id') || '')
+          return
+        }
+        if (action === 'trial-cancel') {
+          reportTrialFunnel('stripe_returned', { result: 'cancel' })
+          try {
+            const raw = window.sessionStorage.getItem('rifalo-pending-publish')
+            if (raw) setPublished(JSON.parse(raw) as Published)
+          } catch {
+            // The card step can still start checkout from the saved org.
+          }
+          setInfo('Puedes publicar tu rifa cuando pongas tu tarjeta.')
+          setAfterShare('card')
+          setStep(6)
+          return
+        }
+        setStep((currentStep) => (currentStep === 6 ? 6 : resumeStepAfterAccount(resumeStepRef.current)))
       } catch {
-        // Guest flow continues.
+        // Guest flow continues on the account step.
+        if (!cancelled) setStep(1)
       } finally {
-        if (!cancelled && !redirecting) setBootLoading(false)
+        if (!cancelled && !redirecting) {
+          draftReady.current = true
+          setBootLoading(false)
+        }
       }
     })()
     return () => {
       cancelled = true
     }
   }, [])
+
+  useEffect(() => {
+    if (bootLoading || !draftReady.current || published) return
+    const next = {
+      raffleTitle,
+      raffleDescription,
+      ticketPrice,
+      rangeEnd,
+      endDate,
+      orgName,
+      slug,
+      slugTouched,
+      primaryColor,
+      secondaryColor,
+      theme,
+      bank,
+      customBank,
+      accountNumber,
+      accountType,
+      holderName,
+      email,
+      whatsapp,
+      resumeStep: step >= 2 && step <= 5 ? step : resumeStepRef.current,
+    }
+    const existing = readSignupDraft()
+    // The first paint after boot can still have empty fields while the restored draft is in storage.
+    if (!draftHasRaffleProgress(next) && draftHasRaffleProgress(existing)) return
+    writeSignupDraft(next)
+  }, [
+    bootLoading,
+    published,
+    step,
+    raffleTitle,
+    raffleDescription,
+    ticketPrice,
+    rangeEnd,
+    endDate,
+    orgName,
+    slug,
+    slugTouched,
+    primaryColor,
+    secondaryColor,
+    theme,
+    bank,
+    customBank,
+    accountNumber,
+    accountType,
+    holderName,
+    email,
+    whatsapp,
+  ])
 
   useEffect(() => {
     return () => {
@@ -237,14 +398,36 @@ export function CreateRaffleWizard() {
 
   const publish = async (e: React.FormEvent) => {
     e.preventDefault()
-    const endDateError = pastEndDateError(endDate)
+    reportTrialFunnel('publish_clicked')
+    const resolvedEndDate = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? `${endDate}T23:59` : endDate
+    const endDateError = pastEndDateError(resolvedEndDate)
     if (endDateError) {
       setInfo(null)
       setError(endDateError)
       return
     }
-    if (!session) {
+    const supabase = createClient()
+    const { data: userData, error: userError } = await supabase.auth.getUser()
+    if (userError || !userData.user) {
+      resumeStepRef.current = 5
+      writeSignupDraft(currentDraft(5))
+      setSession(null)
+      setInfo(null)
       setError('Debes crear tu cuenta para publicar la rifa')
+      setStep(1)
+      return
+    }
+    let tokens = session
+    if (!tokens) {
+      const { data } = await supabase.auth.getSession()
+      tokens = rememberSession(data.session)
+    }
+    if (!tokens) {
+      resumeStepRef.current = 5
+      writeSignupDraft(currentDraft(5))
+      setInfo(null)
+      setError('Debes crear tu cuenta para publicar la rifa')
+      setStep(1)
       return
     }
     setSaving(true)
@@ -252,7 +435,6 @@ export function CreateRaffleWizard() {
     setInfo(null)
 
     try {
-      const tokens = session
 
       const orgsRes = await fetch('/api/platform/me/orgs')
       const orgsJson = await orgsRes.json()
@@ -276,18 +458,34 @@ export function CreateRaffleWizard() {
       form.set('raffleDescription', raffleDescription)
       form.set('ticketPrice', ticketPrice)
       form.set('rangeEnd', String(Math.max(1, parseInt(rangeEnd, 10) || 1)))
-      if (endDate) form.set('endDate', endDate)
+      if (resolvedEndDate) form.set('endDate', resolvedEndDate)
       if (logoFile) form.set('logo', await compressUploadImage(logoFile, { maxEdge: 800 }))
       if (raffleImage) form.set('raffleImage', await compressUploadImage(raffleImage, { maxEdge: 1600 }))
 
       const res = await fetch('/api/platform/setup', { method: 'POST', body: form })
       const json = await res.json()
       if (!json.success) {
+        reportTrialFunnel('publish_clicked', {
+          result: 'error',
+          reason: json.error || 'setup_failed',
+        })
         setError(json.error || 'No se pudo publicar la rifa')
         return
       }
 
-      setPublished(json.data as Published)
+      const payload = json.data as Published
+      clearSignupDraft()
+      setPublished(payload)
+      if (payload.needsCheckout) {
+        try {
+          window.sessionStorage.setItem('rifalo-pending-publish', JSON.stringify(payload))
+        } catch {
+          // Checkout can still use the in-memory raffle id.
+        }
+        setAfterShare('card')
+        setStep(6)
+        return
+      }
       setAfterShare('share')
       setStep(6)
       if (justSignedUp.current) {
@@ -354,6 +552,85 @@ export function CreateRaffleWizard() {
     window.location.href = published.adminUrl
   }
 
+  const confirmTrialReturn = async (sessionId: string) => {
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/platform/billing/confirm?session_id=${encodeURIComponent(sessionId)}`)
+      const json = await res.json()
+      if (!json.success || !json.data?.ready) {
+        setError(json.error || 'Estamos confirmando tu prueba. Inténtalo de nuevo en unos segundos.')
+        setAfterShare('card')
+        setStep(6)
+        return
+      }
+      if (json.data.trial?.eventId) {
+        trackMetaStartTrial({
+          eventId: String(json.data.trial.eventId),
+          value: Number(json.data.trial.value),
+          contentIds: Array.isArray(json.data.trial.contentIds)
+            ? json.data.trial.contentIds.map(String)
+            : [],
+          contentName: String(json.data.trial.contentName || ''),
+        })
+      }
+      setPublished(json.data as Published)
+      setAfterShare('share')
+      setStep(6)
+      if (justSignedUp.current) {
+        justSignedUp.current = false
+        requestWelcomeEmail()
+      }
+    } catch {
+      setError('No se pudo confirmar la prueba')
+      setAfterShare('card')
+      setStep(6)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const startPublishCheckout = async () => {
+    if (saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      let meta: { fbp: string | null; fbc: string | null } = { fbp: null, fbc: null }
+      try {
+        meta = readMetaBrowserIds()
+      } catch {
+        meta = { fbp: null, fbc: null }
+      }
+      const res = await fetch('/api/platform/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan: checkoutPlan,
+          raffleId: published?.raffleId,
+          fbp: meta.fbp,
+          fbc: meta.fbc,
+        }),
+      })
+      const json = await res.json()
+      if (!json.success || !json.data?.url) {
+        reportTrialFunnel('publish_clicked', {
+          plan: checkoutPlan,
+          raffleId: published?.raffleId,
+          result: 'error',
+          reason: json.error || 'checkout_failed',
+        })
+        setError(json.error || 'No se pudo iniciar el checkout')
+        return
+      }
+      setTrialEligible(json.data.trial !== false)
+      window.location.href = json.data.url
+    } catch {
+      setError('No se pudo iniciar el checkout')
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const goUpgrade = (plan: PaidOrgPlan) => {
     if (!published || upgrading) return
     setUpgrading(plan)
@@ -401,7 +678,10 @@ export function CreateRaffleWizard() {
                   window.location.href = getSessionHandoffUrl(orgsJson.data[0].adminUrl, tokens)
                   return
                 }
-                setStep(2)
+                reportTrialFunnel('wizard_step_completed', { wizardStep: 1, result: 'ok' })
+                const draft = readSignupDraft()
+                if (draft && draftHasRaffleProgress(draft)) applyDraft(draft)
+                setStep(resumeStepAfterAccount(resumeStepRef.current))
               } catch {
                 setError('Error al registrarse')
               } finally {
@@ -488,14 +768,33 @@ export function CreateRaffleWizard() {
             <p className="text-sm text-muted-foreground mt-1">Empieza por el premio.</p>
           </div>
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
-              const endDateError = pastEndDateError(endDate)
+              if (!raffleTitle.trim()) {
+                setError('Escribe el título de la rifa')
+                return
+              }
+              const price = parseFloat(ticketPrice)
+              if (!Number.isFinite(price) || price < 0) {
+                setError('Indica el precio del boleto')
+                return
+              }
+              const tickets = parseInt(rangeEnd, 10)
+              if (!Number.isFinite(tickets) || tickets < 1) {
+                setError('Indica cuántos boletos tendrá la rifa')
+                return
+              }
+              const resolvedEndDate = /^\d{4}-\d{2}-\d{2}$/.test(endDate)
+                ? `${endDate}T23:59`
+                : endDate
+              const endDateError = pastEndDateError(resolvedEndDate)
               if (endDateError) {
                 setError(endDateError)
                 return
               }
               setError(null)
+              reportTrialFunnel('wizard_step_completed', { wizardStep: 2, result: 'ok' })
               setStep(3)
             }}
             className="space-y-4"
@@ -562,10 +861,36 @@ export function CreateRaffleWizard() {
               <Label htmlFor="endDate">Fecha de cierre (opcional)</Label>
               <Input
                 id="endDate"
-                type="datetime-local"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                type="date"
+                value={endDate.slice(0, 10)}
+                onChange={(e) => {
+                  const day = e.target.value
+                  if (!day) {
+                    setEndDate('')
+                    return
+                  }
+                  const time = endDate.includes('T') ? endDate.slice(11, 16) : ''
+                  setEndDate(time ? `${day}T${time}` : day)
+                }}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="endTime">Hora (opcional)</Label>
+              <Input
+                id="endTime"
+                type="time"
+                value={endDate.includes('T') ? endDate.slice(11, 16) : ''}
+                disabled={!/^\d{4}-\d{2}-\d{2}$/.test(endDate.slice(0, 10))}
+                onChange={(e) => {
+                  const day = endDate.slice(0, 10)
+                  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return
+                  const time = e.target.value
+                  setEndDate(time ? `${day}T${time}` : day)
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                Si no pones hora, la rifa cierra a las 11:59 p. m.
+              </p>
             </div>
             <div className="space-y-2">
               <Label>Imagen del premio</Label>
@@ -595,14 +920,24 @@ export function CreateRaffleWizard() {
             </p>
           </div>
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault()
+              if (orgName.trim().length < 2) {
+                setError('Escribe el nombre de tu organización')
+                return
+              }
               const finalSlug = effectiveSlug.toLowerCase().trim()
+              if (!finalSlug) {
+                setError('Elige un subdominio')
+                return
+              }
               if (!isValidSlug(finalSlug)) {
                 setError('Subdominio inválido. Usa 3–32 caracteres: letras, números y guiones.')
                 return
               }
               setError(null)
+              reportTrialFunnel('wizard_step_completed', { wizardStep: 3, result: 'ok' })
               setStep(4)
             }}
             className="space-y-4"
@@ -699,6 +1034,7 @@ export function CreateRaffleWizard() {
                 return
               }
               setError(null)
+              reportTrialFunnel('wizard_step_completed', { wizardStep: 4, result: 'ok' })
               setStep(5)
             }}
             className="space-y-5"
@@ -772,6 +1108,7 @@ export function CreateRaffleWizard() {
                 className="sm:ml-auto"
                 onClick={() => {
                   setError(null)
+                  reportTrialFunnel('wizard_step_completed', { wizardStep: 4, result: 'skipped' })
                   setStep(5)
                 }}
               >
@@ -794,11 +1131,19 @@ export function CreateRaffleWizard() {
             </p>
           </div>
           <form
+            noValidate
             onSubmit={(e) => {
-              const bankName = bank === 'Otro' ? customBank.trim() : bank
-              if (!bankName) {
-                e.preventDefault()
+              e.preventDefault()
+              if (!bank) {
                 setError('Elige un banco')
+                return
+              }
+              if (bank === 'Otro' && !customBank.trim()) {
+                setError('Escribe el nombre del banco')
+                return
+              }
+              if (!accountNumber.trim()) {
+                setError('Escribe el número de cuenta')
                 return
               }
               setError(null)
@@ -873,12 +1218,28 @@ export function CreateRaffleWizard() {
               <Button
                 type="submit"
                 className="sm:ml-auto bg-[#FFD000] text-black hover:bg-[#F0C400]"
-                disabled={!bank || saving}
+                disabled={saving}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Publicar mi rifa'}
               </Button>
             </div>
           </form>
+        </Card>
+      )}
+
+      {step === 6 && afterShare === 'card' && (
+        <Card className="p-6 sm:p-8">
+          <PublishCardStep
+            plan={checkoutPlan}
+            onPlanChange={setCheckoutPlan}
+            onPublish={() => void startPublishCheckout()}
+            loading={saving}
+            trialEligible={trialEligible}
+          />
+          {error && <ErrorBox message={error} />}
+          {info && (
+            <p className="mt-3 text-sm text-blue-700 bg-blue-50 rounded-md px-3 py-2">{info}</p>
+          )}
         </Card>
       )}
 

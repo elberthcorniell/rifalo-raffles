@@ -21,8 +21,8 @@ faq:
   - q: ¿La duración de la rifa tiene que ver con la licencia?
     a: La Ley 86-26, en su artículo 112, dice que la licencia del Consejo de Juegos de Azar se otorga por el tiempo de duración de la rifa. Pregunta en la DGJA cómo declarar la duración de la tuya y qué pasa si la cambias.
 ctaTitle: "Organizador: cierra tu rifa a tiempo y sin enredos."
-ctaText: Crea tu rifa gratis en Rifalo y ponle fecha de cierre desde el primer día. Cuando termine, la pasas a Finalizada desde tu panel y haces tu sorteo. No pide tarjeta.
-ctaButton: Crear mi rifa gratis
+ctaText: Empieza tu prueba de 7 días en Rifalo y ponle fecha de cierre desde el primer día. Cuando termine, la pasas a Finalizada desde tu panel y haces tu sorteo. Al publicar pones tu tarjeta y los primeros 7 días no pagas nada.
+ctaButton: Empieza tu prueba de 7 días
 ctaHref: /signup
 methodNote: Datos de Supabase y PostHog de Rifalo al 6 de diciembre de 2026, sin contar cuentas de prueba ni internas. Plazos y fechas de cierre: 53 rifas publicadas, 37 con plazo medible. Primer comprobante y rifas con más de 7 días: 13 rifas con al menos un comprobante y 28 rifas con más de 7 días. Las cifras de una sola rifa son de la rifa que más ha vendido en Rifalo, con 467 compras confirmadas y 9,325 visitantes. Los datos describen; no prueban que un plazo venda más. Ley 86-26, Gaceta Oficial núm. 11263, artículo 112.
 emailSubjects:

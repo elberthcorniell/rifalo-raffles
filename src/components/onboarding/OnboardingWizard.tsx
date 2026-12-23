@@ -27,9 +27,14 @@ import {
 import { OnboardingShell } from '@/components/onboarding/OnboardingShell'
 import { PublishShareStep } from '@/components/onboarding/PublishShareStep'
 import { PlanUpsellStep } from '@/components/onboarding/PlanUpsellStep'
+import { PublishCardStep } from '@/components/onboarding/PublishCardStep'
+import { TrialStartPixel } from '@/components/admin/TrialStartPixel'
 import { useOrg } from '@/components/OrgBrandProvider'
 import { getTenantUrl } from '@/lib/constants'
 import { adminBillingUpgradePath, shouldShowPlanUpsell, type PaidOrgPlan } from '@/lib/billing'
+import { orgCanPublishRaffle } from '@/lib/publish-access'
+import { readMetaBrowserIds } from '@/lib/meta-browser'
+import { reportTrialFunnel } from '@/lib/trial-funnel-client'
 import { rafflePublicUrl } from '@/lib/raffle-share'
 import {
   DEFAULT_ORG_THEME,
@@ -101,8 +106,11 @@ export function OnboardingWizard() {
   const [raffleImage, setRaffleImage] = useState<File | null>(null)
   const [createdRaffle, setCreatedRaffle] = useState<RaffleSummary | null>(null)
   const [offerUpgrade, setOfferUpgrade] = useState(false)
-  const [afterShare, setAfterShare] = useState<'share' | 'plans'>('share')
+  const [afterShare, setAfterShare] = useState<'share' | 'plans' | 'card'>('share')
   const [upgrading, setUpgrading] = useState<PaidOrgPlan | null>(null)
+  const [checkoutPlan, setCheckoutPlan] = useState<PaidOrgPlan>('plus')
+  const [trialEligible, setTrialEligible] = useState(true)
+  const [canPublish, setCanPublish] = useState(true)
 
   const [copied, setCopied] = useState<string | null>(null)
 
@@ -130,6 +138,8 @@ export function OnboardingWizard() {
         setCustomDomain(o.custom_domain || null)
         setName(o.name || '')
         setOfferUpgrade(shouldShowPlanUpsell(o))
+        setCanPublish(orgCanPublishRaffle(o))
+        setTrialEligible(!o.trial_used_at && !o.billing_legacy)
         setLogoPath(o.logo_path)
         setLogoPreview(brand?.logo && !brand.logo.endsWith('/logo.jpg') ? brand.logo : null)
         setPrimaryColor(o.primary_color || DEFAULT_PRIMARY_COLOR)
@@ -139,9 +149,35 @@ export function OnboardingWizard() {
           setCreatedRaffle(json.data.raffle)
         }
 
-        if (json.data.hasRaffle) {
+        const params = new URLSearchParams(window.location.search)
+        if (params.get('trial') === 'success' && params.get('session_id')) {
+          reportTrialFunnel('stripe_returned', {
+            sessionId: params.get('session_id') || '',
+            result: 'success',
+          })
+          const confirm = await fetch(
+            `/api/admin/billing/trial?session_id=${encodeURIComponent(params.get('session_id') || '')}`
+          )
+          const confirmJson = await confirm.json()
+          if (confirmJson.success && confirmJson.data?.ready) {
+            if (confirmJson.data.raffleId) {
+              setCreatedRaffle({
+                id: confirmJson.data.raffleId,
+                title: confirmJson.data.raffleTitle || json.data.raffle?.title || o.name,
+              })
+            }
+            setAfterShare('share')
+            setStep(5)
+            return
+          }
+        }
+        if (json.data.hasRaffle && json.data.raffle?.status === 'active') {
           setStep(5)
           fetch('/api/admin/onboarding', { method: 'POST' }).catch(() => {})
+        } else if (json.data.hasRaffle && !orgCanPublishRaffle(o)) {
+          setCreatedRaffle(json.data.raffle)
+          setAfterShare('card')
+          setStep(5)
         } else if (json.data.hasBankAccount) {
           setStep(4)
         }
@@ -316,7 +352,7 @@ export function OnboardingWizard() {
           minTickets: 1,
           endDate: endDate || null,
           featured: true,
-          status: 'active',
+          status: canPublish ? 'active' : 'draft',
           imagePath,
           rangeStart: 1,
           rangeEnd: end,
@@ -325,7 +361,16 @@ export function OnboardingWizard() {
       const json = await res.json()
       if (!json.success) throw new Error(json.error || 'Error al crear la rifa')
 
+      reportTrialFunnel('publish_clicked', {
+        raffleId: json.data.id,
+        result: canPublish ? 'published' : 'needs_checkout',
+      })
       setCreatedRaffle({ id: json.data.id, title: json.data.title })
+      if (!canPublish) {
+        setAfterShare('card')
+        setStep(5)
+        return
+      }
       setAfterShare('share')
 
       const done = await fetch('/api/admin/onboarding', { method: 'POST' })
@@ -334,6 +379,10 @@ export function OnboardingWizard() {
 
       setStep(5)
     } catch (err) {
+      reportTrialFunnel('publish_clicked', {
+        result: 'error',
+        reason: err instanceof Error ? err.message : 'publish_failed',
+      })
       setError(err instanceof Error ? err.message : 'Error al crear la rifa')
     } finally {
       setSaving(false)
@@ -753,6 +802,54 @@ export function OnboardingWizard() {
               </Button>
             </div>
           </form>
+        </Card>
+      )}
+
+      <TrialStartPixel confirmPath="/api/admin/billing/trial" />
+
+      {step === 5 && afterShare === 'card' && (
+        <Card className="p-6 sm:p-8">
+          <PublishCardStep
+            plan={checkoutPlan}
+            onPlanChange={setCheckoutPlan}
+            loading={saving}
+            trialEligible={trialEligible}
+            onPublish={() => {
+              void (async () => {
+                if (!createdRaffle || saving) return
+                setSaving(true)
+                setError(null)
+                try {
+                  let meta: { fbp: string | null; fbc: string | null } = { fbp: null, fbc: null }
+                  try {
+                    meta = readMetaBrowserIds()
+                  } catch {
+                    meta = { fbp: null, fbc: null }
+                  }
+                  const res = await fetch('/api/admin/billing/checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      plan: checkoutPlan,
+                      publish: true,
+                      raffleId: createdRaffle.id,
+                      fbp: meta.fbp,
+                      fbc: meta.fbc,
+                    }),
+                  })
+                  const json = await res.json()
+                  if (!json.success || !json.data?.url) {
+                    throw new Error(json.error || 'No se pudo iniciar el checkout')
+                  }
+                  window.location.href = json.data.url
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'No se pudo iniciar el checkout')
+                  setSaving(false)
+                }
+              })()
+            }}
+          />
+          {error && <ErrorBox message={error} />}
         </Card>
       )}
 
