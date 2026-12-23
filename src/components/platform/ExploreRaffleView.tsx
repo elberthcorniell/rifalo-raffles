@@ -6,6 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { BlessedNumbers } from '@/components/BlessedNumbers'
 import PurchaseButton from '@/components/PurchaseButton'
+import TicketGenerationNotice from '@/components/TicketGenerationNotice'
 import ReferralShare from '@/components/ReferralShare'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -249,12 +250,16 @@ export function ExploreRaffleView({
                       RD${raffle.ticketPrice.toLocaleString()}
                     </span>
                   </div>
+                  {raffle.ticketsStatus === 'generating' || raffle.ticketsStatus === 'failed' ? (
+                    <TicketGenerationNotice raffle={raffle} />
+                  ) : (
                   <PurchaseButton
                     onClick={openPurchase}
                     raffleId={raffle.id}
                     ticketPrice={raffle.ticketPrice}
                     quantity={raffle.minTickets}
                   />
+                  )}
                 </Card>
               </div>
             </div>
@@ -262,7 +267,7 @@ export function ExploreRaffleView({
         )}
       </main>
 
-      {raffle && org && (
+      {raffle && org && raffle.salesOpen !== false && (
         <>
           <div
             className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-background border-t shadow-lg p-4"

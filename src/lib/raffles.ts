@@ -5,6 +5,8 @@ import { createAdminClient, hasSupabaseConfig } from '@/lib/supabase/admin'
 import type { BundlePrice } from '@/lib/ticket-bundles'
 import type { DbRaffle, Raffle, TicketBundle } from '@/types/raffle'
 import type { OrgPlan } from '@/lib/constants'
+import { ticketGenerationProgress, ticketsAreReady } from '@/lib/ticket-generation-status'
+
 
 export function getPublicImageUrl(path: string | null | undefined): string {
   if (!path) return '/placeholder.svg'
@@ -263,6 +265,15 @@ export async function syncRaffleTicketTotal(
     throw new Error(`El total no puede superar ${MAX_RAFFLE_TICKETS.toLocaleString('es-DO')} boletos`)
   }
 
+  const { data: raffleRow } = await admin
+    .from('raffles')
+    .select('tickets_status')
+    .eq('id', raffleId)
+    .maybeSingle()
+  if (raffleRow && !ticketsAreReady(raffleRow.tickets_status)) {
+    throw new Error('Espera a que terminen de crearse los boletos')
+  }
+
   const rows = await fetchAllTickets(admin, raffleId)
   const taken = rows.filter((ticket) => ticket.status !== 'available').length
   if (desired < taken) {
@@ -275,13 +286,15 @@ export async function syncRaffleTicketTotal(
   if (desired > rows.length) {
     const add = desired - rows.length
     const maxNumber = rows.length ? rows[rows.length - 1].number : 0
-    const { error: rangeError } = await admin.rpc('generate_ticket_range', {
-      p_raffle_id: raffleId,
-      p_start: maxNumber + 1,
-      p_end: maxNumber + add,
-    })
+    const { enqueueTicketGeneration, kickTicketGeneration } = await import('@/lib/ticket-generation')
+    const { error: rangeError } = await enqueueTicketGeneration(
+      admin,
+      raffleId,
+      maxNumber + 1,
+      maxNumber + add
+    )
     if (rangeError) throw new Error(rangeError.message)
-    await mergeAdjacentRanges(admin, raffleId)
+    kickTicketGeneration(raffleId)
     return
   }
 
@@ -321,6 +334,7 @@ export function mapRaffle(
     verificationReviewedAt: row.verification_reviewed_at ?? null,
     referralEnabled: row.referral_enabled === true,
     referralRewardTickets: Math.max(1, Number(row.referral_reward_tickets) || 1),
+    ...ticketGenerationProgress(row),
   }
 }
 
@@ -411,7 +425,9 @@ export async function fetchRaffleById(id: string, orgId: string): Promise<Raffle
     ...mapRaffle(data as DbRaffle, counts[id]),
     bundles: bundles[id] || [],
     blessedNumbers,
-    salesOpen: raffleCanAcceptPurchases(orgRow, data as DbRaffle),
+    salesOpen:
+      ticketsAreReady((data as DbRaffle).tickets_status) &&
+      raffleCanAcceptPurchases(orgRow, data as DbRaffle),
   }
 }
 

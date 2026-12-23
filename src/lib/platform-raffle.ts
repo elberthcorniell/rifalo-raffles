@@ -4,6 +4,7 @@ import { getTenantUrl } from "@/lib/constants";
 import { effectiveOrgPlan } from "@/lib/billing";
 import { listPublicBlessedNumbers } from "@/lib/blessed-numbers-store";
 import { getTicketCounts, listRaffleBundles, mapRaffle } from "@/lib/raffles";
+import { resumeTicketGenerationIfStale } from "@/lib/ticket-generation";
 import { normalizeCheckoutFields, type CheckoutFields } from "@/types/org";
 import type { DbRaffle, Raffle } from "@/types/raffle";
 
@@ -67,6 +68,7 @@ export const getVerifiedPlatformRaffle = cache(
         };
       }
 
+      await resumeTicketGenerationIfStale(supabase, id, raffle);
       const plan = effectiveOrgPlan(org);
       const [counts, bundles, blessedNumbers] = await Promise.all([
         getTicketCounts([id]),
@@ -83,6 +85,7 @@ export const getVerifiedPlatformRaffle = cache(
             ...mapRaffle(row, counts[id]),
             bundles: bundles[id] || [],
             blessedNumbers,
+            salesOpen: row.tickets_status !== 'generating' && row.tickets_status !== 'failed',
           },
           org: {
             id: org.id,

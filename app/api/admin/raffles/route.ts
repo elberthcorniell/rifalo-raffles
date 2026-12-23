@@ -4,6 +4,7 @@ import { effectiveOrgPlan, isPaidOrgPlan } from '@/lib/billing'
 import { orgCanPublishRaffle } from '@/lib/publish-access'
 import { logTrialFunnel } from '@/lib/trial-funnel'
 import { getTicketCounts, mapRaffle, replaceRaffleBundles } from '@/lib/raffles'
+import { enqueueTicketGeneration, kickTicketGeneration } from '@/lib/ticket-generation'
 import {
   BLESSED_NUMBERS_PLAN_ERROR,
   parseBlessedNumberInputs,
@@ -15,6 +16,8 @@ import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseReferralRewardTickets } from '@/lib/referrals'
 import type { DbRaffle } from '@/types/raffle'
 import { captureServerEvent } from '@/lib/posthog-server'
+
+export const maxDuration = 300
 
 export async function GET() {
   const auth = await requireOrgAdmin()
@@ -163,11 +166,7 @@ export async function POST(request: Request) {
     const start = parseInt(rangeStart, 10)
     const end = parseInt(rangeEnd, 10)
     if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
-      const { error: rangeError } = await admin.rpc('generate_ticket_range', {
-        p_raffle_id: raffle.id,
-        p_start: start,
-        p_end: end,
-      })
+      const { error: rangeError } = await enqueueTicketGeneration(admin, raffle.id, start, end)
       if (rangeError) {
         await admin.from('raffles').delete().eq('id', raffle.id)
         return NextResponse.json(
@@ -175,6 +174,7 @@ export async function POST(request: Request) {
           { status: 400 }
         )
       }
+      kickTicketGeneration(raffle.id)
     }
   }
 

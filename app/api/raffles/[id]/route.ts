@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { fetchRaffleById } from '@/lib/raffles'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { resumeTicketGenerationIfStale } from '@/lib/ticket-generation'
 import { getOrgFromHeaders } from '@/lib/tenant'
 
 const UUID_RE =
@@ -27,6 +29,7 @@ export async function GET(
       )
     }
 
+    await resumeTicketGenerationIfStale(createAdminClient(), id)
     const raffle = await fetchRaffleById(id, org.id)
 
     if (!raffle) {

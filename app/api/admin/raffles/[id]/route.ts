@@ -15,6 +15,9 @@ import { pastEndDateError } from '@/lib/raffle-end-date'
 import { parseReferralRewardTickets } from '@/lib/referrals'
 import type { DbRaffle } from '@/types/raffle'
 import { captureServerEvent } from '@/lib/posthog-server'
+import { resumeTicketGenerationIfStale } from '@/lib/ticket-generation'
+
+export const maxDuration = 300
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -45,6 +48,8 @@ export async function GET(
   if (!raffle) {
     return NextResponse.json({ success: false, error: 'Rifa no encontrada' }, { status: 404 })
   }
+
+  await resumeTicketGenerationIfStale(admin, id, raffle)
 
   const { data: ranges } = await admin
     .from('ticket_ranges')

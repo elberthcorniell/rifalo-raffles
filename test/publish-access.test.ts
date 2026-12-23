@@ -45,6 +45,13 @@ describe("publish access", () => {
     assert.equal(raffleCanAcceptPurchases(lapsed, { sales_grandfathered: true }), true);
     assert.equal(raffleCanAcceptPurchases(lapsed, { sales_grandfathered: false }), false);
   });
+
+  it("blocks purchases while tickets are generating or failed", () => {
+    const live = { billing_legacy: false, stripe_subscription_status: "active" };
+    assert.equal(raffleCanAcceptPurchases(live, { tickets_status: "generating" }), false);
+    assert.equal(raffleCanAcceptPurchases(live, { tickets_status: "failed" }), false);
+    assert.equal(raffleCanAcceptPurchases(live, { tickets_status: "ready" }), true);
+  });
 });
 
 describe("StartTrial ids", () => {

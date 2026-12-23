@@ -4,6 +4,7 @@ import { cronAuthorized } from '@/lib/emails/cron-auth'
 import { runLowVisitsReminderCron } from '@/lib/emails/low-visits-reminder-run'
 import { runReviewReminderCron } from '@/lib/emails/review-reminder-run'
 import { createAdminClient, hasSupabaseConfig } from '@/lib/supabase/admin'
+import { resumeStuckTicketGenerations } from '@/lib/ticket-generation'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -48,6 +49,12 @@ export async function GET(request: Request) {
       const message = err instanceof Error ? err.message : 'failed'
       console.error('Low-visits reminder failed', message.slice(0, 200))
       lowVisits = { ok: false, skipped: 'failed', sent: 0 }
+    }
+    try {
+      await resumeStuckTicketGenerations(admin)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'failed'
+      console.error('Ticket generation resume failed', message.slice(0, 200))
     }
     return NextResponse.json({ ...result, activation, lowVisits })
   } catch (err) {
