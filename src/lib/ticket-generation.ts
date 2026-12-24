@@ -194,6 +194,9 @@ async function mergeAdjacentRanges(admin: AdminClient, raffleId: string) {
       .from('tickets')
       .update({ range_id: current.id })
       .eq('range_id', next.id)
+      .eq('raffle_id', raffleId)
+      .gte('number', next.start_number)
+      .lte('number', next.end_number)
     if (moveError) throw new Error(moveError.message)
 
     const { error: updateError } = await admin
