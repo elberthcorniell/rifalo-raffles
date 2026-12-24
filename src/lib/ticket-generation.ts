@@ -181,6 +181,10 @@ async function mergeAdjacentRanges(admin: AdminClient, raffleId: string) {
       p_raffle_id: raffleId,
     })
     if (error) throw new Error(error.message)
+    await admin
+      .from('raffles')
+      .update({ tickets_gen_heartbeat_at: new Date().toISOString() })
+      .eq('id', raffleId)
     if (!more) return
   }
 }

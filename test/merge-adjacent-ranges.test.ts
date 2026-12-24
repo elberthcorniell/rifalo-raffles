@@ -22,6 +22,7 @@ const RAFFLE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 const rpcCalls: { name: string; args: Record<string, unknown> }[] = [];
 const ticketUpdates: unknown[] = [];
+const heartbeatUpdates: Record<string, unknown>[] = [];
 let mergeResults: boolean[] = [];
 
 function chain(table: string) {
@@ -29,8 +30,11 @@ function chain(table: string) {
     select() {
       return api;
     },
-    update() {
+    update(values: Record<string, unknown>) {
       if (table === "tickets") ticketUpdates.push(table);
+      if (table === "raffles" && values.tickets_gen_heartbeat_at && !values.tickets_status) {
+        heartbeatUpdates.push(values);
+      }
       return api;
     },
     delete() {
@@ -103,6 +107,7 @@ describe("mergeAdjacentRanges ticket updates", () => {
   it("calls merge_ticket_ranges until the raffle ranges are merged", async () => {
     rpcCalls.length = 0;
     ticketUpdates.length = 0;
+    heartbeatUpdates.length = 0;
     mergeResults = [true, false];
     await runTicketGeneration(RAFFLE_ID);
 
@@ -114,6 +119,9 @@ describe("mergeAdjacentRanges ticket updates", () => {
       ]
     );
     assert.equal(ticketUpdates.length, 0);
+    assert.equal(heartbeatUpdates.length, 2);
+    assert.equal(typeof heartbeatUpdates[0].tickets_gen_heartbeat_at, "string");
+    assert.equal(typeof heartbeatUpdates[1].tickets_gen_heartbeat_at, "string");
   });
 
   it("merges overlapping and contiguous ranges onto the earliest range", () => {
