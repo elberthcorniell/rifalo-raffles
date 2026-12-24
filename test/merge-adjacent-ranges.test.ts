@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { describe, it, mock } from "node:test";
 
@@ -18,46 +19,30 @@ register(
 );
 
 const RAFFLE_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const RANGE_A = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const RANGE_B = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-const RANGE_C = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
-type Filter = { op: "eq" | "gte" | "lte"; column: string; value: unknown };
-type TicketUpdate = {
-  values: Record<string, unknown>;
-  filters: Filter[];
-};
-
-const ticketUpdates: TicketUpdate[] = [];
+const rpcCalls: { name: string; args: Record<string, unknown> }[] = [];
+const ticketUpdates: unknown[] = [];
+let mergeResults: boolean[] = [];
 
 function chain(table: string) {
-  const filters: Filter[] = [];
-  let mode: "select" | "update" | "delete" = "select";
-  let values: Record<string, unknown> | null = null;
-
   const api = {
     select() {
       return api;
     },
-    update(next: Record<string, unknown>) {
-      mode = "update";
-      values = next;
+    update() {
+      if (table === "tickets") ticketUpdates.push(table);
       return api;
     },
     delete() {
-      mode = "delete";
       return api;
     },
-    eq(column: string, value: unknown) {
-      filters.push({ op: "eq", column, value });
+    eq() {
       return api;
     },
-    gte(column: string, value: unknown) {
-      filters.push({ op: "gte", column, value });
+    gte() {
       return api;
     },
-    lte(column: string, value: unknown) {
-      filters.push({ op: "lte", column, value });
+    lte() {
       return api;
     },
     order() {
@@ -82,18 +67,7 @@ function chain(table: string) {
       onFulfilled: (value: unknown) => unknown,
       onRejected?: (reason: unknown) => unknown
     ) {
-      if (table === "tickets" && mode === "update" && values) {
-        ticketUpdates.push({ values, filters: [...filters] });
-      }
-      const data =
-        table === "ticket_ranges" && mode === "select"
-          ? [
-              { id: RANGE_A, start_number: 1, end_number: 2000 },
-              { id: RANGE_B, start_number: 2001, end_number: 4000 },
-              { id: RANGE_C, start_number: 4001, end_number: 6000 },
-            ]
-          : null;
-      return Promise.resolve({ data, error: null }).then(onFulfilled, onRejected);
+      return Promise.resolve({ data: null, error: null }).then(onFulfilled, onRejected);
     },
   };
   return api;
@@ -106,7 +80,12 @@ mock.module("@/lib/supabase/admin", {
       from(table: string) {
         return chain(table);
       },
-      rpc() {
+      rpc(name: string, args: Record<string, unknown>) {
+        rpcCalls.push({ name, args });
+        if (name === "merge_ticket_ranges") {
+          const more = mergeResults.shift() ?? false;
+          return Promise.resolve({ data: more, error: null });
+        }
         return Promise.resolve({ data: 0, error: null });
       },
     }),
@@ -115,29 +94,40 @@ mock.module("@/lib/supabase/admin", {
 
 const { runTicketGeneration } = await import("../src/lib/ticket-generation.ts");
 
+const MIGRATION = readFileSync(
+  new URL("../supabase/migrations/20261224040000_merge_ticket_ranges.sql", import.meta.url),
+  "utf8"
+);
+
 describe("mergeAdjacentRanges ticket updates", () => {
-  it("scopes each range merge to raffle_id and the next number span", async () => {
+  it("calls merge_ticket_ranges until the raffle ranges are merged", async () => {
+    rpcCalls.length = 0;
     ticketUpdates.length = 0;
+    mergeResults = [true, false];
     await runTicketGeneration(RAFFLE_ID);
 
-    assert.equal(ticketUpdates.length, 2);
-    assert.deepEqual(ticketUpdates[0], {
-      values: { range_id: RANGE_A },
-      filters: [
-        { op: "eq", column: "range_id", value: RANGE_B },
-        { op: "eq", column: "raffle_id", value: RAFFLE_ID },
-        { op: "gte", column: "number", value: 2001 },
-        { op: "lte", column: "number", value: 4000 },
-      ],
-    });
-    assert.deepEqual(ticketUpdates[1], {
-      values: { range_id: RANGE_A },
-      filters: [
-        { op: "eq", column: "range_id", value: RANGE_C },
-        { op: "eq", column: "raffle_id", value: RAFFLE_ID },
-        { op: "gte", column: "number", value: 4001 },
-        { op: "lte", column: "number", value: 6000 },
-      ],
-    });
+    assert.deepEqual(
+      rpcCalls.filter((call) => call.name === "merge_ticket_ranges"),
+      [
+        { name: "merge_ticket_ranges", args: { p_raffle_id: RAFFLE_ID } },
+        { name: "merge_ticket_ranges", args: { p_raffle_id: RAFFLE_ID } },
+      ]
+    );
+    assert.equal(ticketUpdates.length, 0);
+  });
+
+  it("merges overlapping and contiguous ranges onto the earliest range", () => {
+    const fn = MIGRATION.slice(
+      MIGRATION.indexOf("FUNCTION private.merge_ticket_ranges"),
+      MIGRATION.indexOf("FUNCTION public.merge_ticket_ranges")
+    );
+    assert.match(fn, /v_starts\[i \+ 1\] <= v_ends\[i\] \+ 1/);
+    assert.match(fn, /LEAST\(v_keep_start, v_absorb_start\)/);
+    assert.match(fn, /GREATEST\(v_keep_end, v_absorb_end\)/);
+    assert.match(fn, /SET range_id = v_keep_id/);
+    assert.match(fn, /WHERE t\.range_id = v_absorb_id/);
+    assert.match(fn, /DELETE FROM public\.ticket_ranges WHERE id = v_absorb_id/);
+    assert.match(fn, /v_budget integer := 8000/);
+    assert.match(MIGRATION, /GRANT EXECUTE ON FUNCTION public\.merge_ticket_ranges\(uuid\) TO authenticated, service_role/);
   });
 });
