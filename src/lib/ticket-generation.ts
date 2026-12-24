@@ -176,41 +176,12 @@ export async function retryTicketGeneration(
 }
 
 async function mergeAdjacentRanges(admin: AdminClient, raffleId: string) {
-  const { data: ranges, error } = await admin
-    .from('ticket_ranges')
-    .select('id, start_number, end_number')
-    .eq('raffle_id', raffleId)
-    .order('start_number', { ascending: true })
-
-  if (error) throw new Error(error.message)
-  if (!ranges || ranges.length < 2) return
-
-  for (let i = 0; i < ranges.length - 1; i++) {
-    const current = ranges[i]
-    const next = ranges[i + 1]
-    if (current.end_number + 1 !== next.start_number) continue
-
-    const { error: moveError } = await admin
-      .from('tickets')
-      .update({ range_id: current.id })
-      .eq('range_id', next.id)
-      .eq('raffle_id', raffleId)
-      .gte('number', next.start_number)
-      .lte('number', next.end_number)
-    if (moveError) throw new Error(moveError.message)
-
-    const { error: updateError } = await admin
-      .from('ticket_ranges')
-      .update({ end_number: next.end_number })
-      .eq('id', current.id)
-    if (updateError) throw new Error(updateError.message)
-
-    const { error: deleteError } = await admin.from('ticket_ranges').delete().eq('id', next.id)
-    if (deleteError) throw new Error(deleteError.message)
-
-    current.end_number = next.end_number
-    ranges.splice(i + 1, 1)
-    i -= 1
+  for (;;) {
+    const { data: more, error } = await admin.rpc('merge_ticket_ranges', {
+      p_raffle_id: raffleId,
+    })
+    if (error) throw new Error(error.message)
+    if (!more) return
   }
 }
 
