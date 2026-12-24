@@ -95,7 +95,7 @@ mock.module("@/lib/supabase/admin", {
 const { runTicketGeneration } = await import("../src/lib/ticket-generation.ts");
 
 const MIGRATION = readFileSync(
-  new URL("../supabase/migrations/20261224040000_merge_ticket_ranges.sql", import.meta.url),
+  new URL("../supabase/migrations/20261224050000_merge_ticket_ranges_direct_update.sql", import.meta.url),
   "utf8"
 );
 
@@ -117,17 +117,16 @@ describe("mergeAdjacentRanges ticket updates", () => {
   });
 
   it("merges overlapping and contiguous ranges onto the earliest range", () => {
-    const fn = MIGRATION.slice(
-      MIGRATION.indexOf("FUNCTION private.merge_ticket_ranges"),
-      MIGRATION.indexOf("FUNCTION public.merge_ticket_ranges")
-    );
+    const fn = MIGRATION.slice(MIGRATION.indexOf("FUNCTION private.merge_ticket_ranges"));
     assert.match(fn, /v_starts\[i \+ 1\] <= v_ends\[i\] \+ 1/);
     assert.match(fn, /LEAST\(v_keep_start, v_absorb_start\)/);
     assert.match(fn, /GREATEST\(v_keep_end, v_absorb_end\)/);
     assert.match(fn, /SET range_id = v_keep_id/);
-    assert.match(fn, /WHERE t\.range_id = v_absorb_id/);
+    assert.match(fn, /AND range_id = v_absorb_id/);
+    assert.match(fn, /AND number BETWEEN v_lo AND v_lo \+ v_budget - 1/);
+    assert.match(fn, /SELECT MIN\(t\.number\)/);
     assert.match(fn, /DELETE FROM public\.ticket_ranges WHERE id = v_absorb_id/);
-    assert.match(fn, /v_budget integer := 8000/);
-    assert.match(MIGRATION, /GRANT EXECUTE ON FUNCTION public\.merge_ticket_ranges\(uuid\) TO authenticated, service_role/);
+    assert.match(fn, /v_budget integer := 2000/);
+    assert.equal(fn.includes("FROM batch"), false);
   });
 });
