@@ -40,6 +40,7 @@ export type MetaCommerceData = {
   content_type: "product";
   value: number;
   currency: MetaCurrency;
+  predicted_ltv?: number;
   num_items?: number;
   order_id?: string;
 };
@@ -147,6 +148,9 @@ function outboundCustomData(
       currency: "USD",
     };
     if (commerce.content_name) customData.content_name = commerce.content_name;
+    if (commerce.predicted_ltv != null && Number.isFinite(commerce.predicted_ltv)) {
+      customData.predicted_ltv = commerce.predicted_ltv;
+    }
     if (commerce.num_items != null) customData.num_items = commerce.num_items;
     if (commerce.order_id) customData.order_id = commerce.order_id;
     return customData;

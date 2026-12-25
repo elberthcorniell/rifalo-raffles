@@ -39,7 +39,7 @@ export function buildStartTrialEvent(input: {
   const eventSourceUrl = sanitizeEventSourceUrl(input.eventSourceUrl)
   if (!eventId || !eventSourceUrl) return null
 
-  const value = input.plan === 'unlimited' ? PLAN_PRICES.unlimited : PLAN_PRICES.plus
+  const predictedLtv = input.plan === 'unlimited' ? PLAN_PRICES.unlimited : PLAN_PRICES.plus
   return {
     eventName: 'StartTrial',
     eventId,
@@ -57,8 +57,9 @@ export function buildStartTrialEvent(input: {
       content_ids: [input.plan],
       content_name: input.plan === 'unlimited' ? 'Ilimitado' : 'Plus',
       content_type: 'product',
-      value,
+      value: 0,
       currency: 'USD',
+      predicted_ltv: predictedLtv,
       num_items: 1,
       order_id: input.subscriptionId,
     },

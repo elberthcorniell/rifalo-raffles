@@ -66,6 +66,7 @@ describe("StartTrial ids", () => {
     assert.equal(event?.eventName, "StartTrial");
     assert.equal(event?.eventId, "trial_sub_123abc");
     assert.equal(event?.customData?.currency, "USD");
-    assert.equal(event?.customData?.value, 20);
+    assert.equal(event?.customData?.value, 0);
+    assert.equal(event?.customData?.predicted_ltv, 20);
   });
 });
