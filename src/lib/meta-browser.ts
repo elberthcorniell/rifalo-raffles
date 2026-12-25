@@ -374,8 +374,9 @@ export function trackMetaStartTrial(input: {
       content_ids: input.contentIds,
       content_name: input.contentName,
       content_type: "product" as const,
-      value: input.value,
+      value: 0,
       currency: "USD" as const,
+      predicted_ltv: input.value,
     };
     if (isolateOwnerPixel()) {
       window.fbq("trackSingle", activeRifaloPixelId, "StartTrial", customData, { eventID: input.eventId });

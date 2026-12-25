@@ -55,7 +55,8 @@ describe("trial funnel", () => {
       plan: "unlimited",
       eventSourceUrl: "https://www.rifalo.do/signup?trial=success",
     });
-    assert.equal(unlimited?.customData?.value, 50);
+    assert.equal(unlimited?.customData?.value, 0);
+    assert.equal(unlimited?.customData?.predicted_ltv, 50);
     assert.equal(unlimited?.customData?.content_ids[0], "unlimited");
   });
 });
