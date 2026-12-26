@@ -3,8 +3,8 @@ slug: foto-del-premio-de-una-rifa
 seoTitle: Foto del premio de una rifa: cómo presentarlo bien
 h1: La foto del premio de tu rifa: cómo presentarlo para que se vea claro
 metaDescription: Cómo presentar el premio de tu rifa con una foto: dónde subirla en Rifalo, dónde aparece y qué revisar antes de compartir tu link.
-date: 2026-12-21
-published: false
+date: 2026-12-26
+published: true
 coverImage: /blog/foto-del-premio-de-una-rifa/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:
