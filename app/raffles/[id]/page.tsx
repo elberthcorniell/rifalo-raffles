@@ -252,8 +252,8 @@ function RaffleDetail({
           <h1 className="mb-4 text-4xl font-bold text-gradient-primary">
             {raffle.title}
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
-            {raffle.description}
+          <p className="whitespace-pre-line break-words text-lg leading-relaxed text-muted-foreground">
+            {raffle.description.trim()}
           </p>
           {raffle.referralEnabled && (
             <div className="mt-6">
