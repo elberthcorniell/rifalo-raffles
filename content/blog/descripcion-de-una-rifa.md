@@ -39,7 +39,7 @@ emailBody: |
   - Mándate el link y mira el texto de la vista previa.
 ---
 
-De las rifas publicadas en Rifalo con una descripción de 100 caracteres o más, el 24.2% tiene al menos una compra aprobada (n=33 rifas). De las que tienen menos, el 7.0% (n=128 rifas). El grupo largo es pequeño y eso no prueba que escribir más venda más. Pero sí enseña un hueco: el 79.5% de las rifas tiene menos de 100 caracteres (n=161 rifas), y hay descripciones que solo dicen el nombre del premio, como "Una bocina Bluetooth". Eso le dice a tu comprador qué se rifa, pero no lo que quiere saber antes de pagar: cómo y cuándo se escoge al ganador, cómo recibe el premio y quién organiza la rifa.
+Si tu rifa dice solo "Una bocina Bluetooth", tu comprador sabe qué se rifa, pero no lo que quiere saber antes de pagar: cómo y cuándo se escoge al ganador, cómo recibe el premio y quién organiza la rifa. La mayoría de las rifas en Rifalo tienen una descripción de una o dos líneas, y ahí se quedan sin responder esas dudas.
 
 En esta guía te explicamos dónde aparece la descripción en Rifalo, qué poner en ella, un ejemplo para copiar y adaptar, y qué revisar antes de compartir tu link. Todo lo que sigue sobre Rifalo sale de lo que hace el código hoy.
 
