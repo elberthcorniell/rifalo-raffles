@@ -16,8 +16,6 @@ faq:
     a: Debajo del título en la página de tu rifa, en las tarjetas de rifa de tu sitio (solo las dos primeras líneas) y en el texto de la vista previa del link que compartes.
   - q: ¿Puedo cambiar la descripción después de publicar?
     a: Sí, desde Editar. Si tu rifa está verificada, cambiar el título, la descripción o la imagen la devuelve a revisión.
-  - q: ¿Los saltos de línea se ven en la página de la rifa?
-    a: En la página de tu rifa, no. El texto se muestra seguido, aunque lo hayas escrito en varias líneas. Por eso conviene separar las ideas con puntos o con símbolos como ✅.
   - q: ¿Qué no debo poner en la descripción?
     a: Datos personales que no quieras mostrar, como tu dirección o tu cédula, y reglas que no vas a cumplir. Escribe solo lo que puedas sostener el día del sorteo.
 ctaTitle: "Que tu comprador sepa todo antes de pagar."
@@ -67,8 +65,6 @@ La imagen para redes que armas en tu panel no incluye la descripción. Ahí sale
 
 Un detalle: si tu rifa está verificada, cambiar el título, la descripción o la imagen la devuelve a revisión.
 
-Otro detalle: en la página de tu rifa, los saltos de línea no se ven. Aunque escribas la descripción en varias líneas, el texto sale seguido. El 23.0% de las rifas publicadas tiene saltos de línea en su descripción (n=161 rifas). Si quieres separar ideas, usa puntos o símbolos como ✅.
-
 ## Qué poner en la descripción
 
 Estas son recomendaciones prácticas, no datos de Rifalo. Una buena descripción responde, en pocas líneas, lo que un comprador preguntaría antes de pagar:
@@ -113,9 +109,8 @@ Estos datos describen lo que pasó en Rifalo. No prueban que una descripción m�
 ## Revisa tu descripción antes de compartir tu link
 
 1. Abre tu rifa en tu celular y lee la descripción debajo del título. ¿Se entiende el premio, el sorteo y la entrega?
-2. Si la escribiste en varias líneas, revisa cómo se lee seguida.
-3. Mándate el link y mira el texto de la vista previa.
-4. Si tienes varias rifas, mira tu sitio: en cada tarjeta solo se ven las dos primeras líneas.
+2. Mándate el link y mira el texto de la vista previa.
+3. Si tienes varias rifas, mira tu sitio: en cada tarjeta solo se ven las dos primeras líneas.
 
 La foto del premio también sale en la vista previa. Cómo presentarla está en [la foto del premio de tu rifa](/blog/foto-del-premio-de-una-rifa).
 
@@ -134,5 +129,4 @@ Qué hacer: pregunta en la Dirección General de Juegos de Azar (DGJA) qué te p
 - Cómo recibe el premio el ganador
 - Quién organiza la rifa
 - Sin datos personales que no quieras mostrar
-- Ideas separadas con puntos o ✅, no solo con saltos de línea
 - Descripción revisada en el celular y en la vista previa del link
