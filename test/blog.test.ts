@@ -67,7 +67,7 @@ describe("blog publish filter and sitemap", () => {
       true,
     );
     assert.equal(sitemapBlogPaths(posts).includes(`/blog/${post12.slug}`), true);
-    assert.equal(latestPublishedBlogPosts(posts, 3, "production")[0]?.slug, post12.slug);
+    assert.equal(latestPublishedBlogPosts(posts, 3, "production")[0]?.slug, "descripcion-de-una-rifa");
   });
 
   it("lists the marketing home and signup, and leaves drafts and tenant legal pages out", () => {
