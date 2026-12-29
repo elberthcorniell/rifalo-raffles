@@ -3,8 +3,8 @@ slug: descripcion-de-una-rifa
 seoTitle: Descripción de una rifa: qué escribir y un ejemplo
 h1: La descripción de tu rifa: qué escribir para que tu comprador entienda todo
 metaDescription: Qué poner en la descripción de tu rifa, dónde aparece en Rifalo y un ejemplo para copiar y adaptar, con datos de las rifas publicadas en Rifalo.
-date: 2026-12-29
-published: true
+date: 2026-12-28
+published: false
 coverImage: /blog/descripcion-de-una-rifa/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:
@@ -39,7 +39,7 @@ emailBody: |
   - Mándate el link y mira el texto de la vista previa.
 ---
 
-De las rifas publicadas en Rifalo con una descripción de 100 caracteres o más, el 24.2% tiene al menos una compra aprobada (n=33 rifas). De las que tienen menos, el 7.0% (n=128 rifas). El grupo largo es pequeño y eso no prueba que escribir más venda más. Pero sí enseña un hueco: el 79.5% de las rifas tiene menos de 100 caracteres (n=161 rifas), y hay descripciones que solo dicen el nombre del premio, como "Una bocina Bluetooth". Eso le dice a tu comprador qué se rifa, pero no lo que quiere saber antes de pagar: cómo y cuándo se escoge al ganador, cómo recibe el premio y quién organiza la rifa.
+Antes de pagar, tu comprador quiere saber qué es el premio exactamente, cómo y cuándo se escoge al ganador, cómo lo recibe y quién está detrás de la rifa. Si tu descripción solo dice "Una bocina Bluetooth", esas preguntas se quedan sin respuesta, y con dudas la gente no compra. Casi 8 de cada 10 rifas en Rifalo tienen una descripción de menos de 100 caracteres. La tuya puede contarlo todo en cinco líneas.
 
 En esta guía te explicamos dónde aparece la descripción en Rifalo, qué poner en ella, un ejemplo para copiar y adaptar, y qué revisar antes de compartir tu link. Todo lo que sigue sobre Rifalo sale de lo que hace el código hoy.
 
