@@ -3,8 +3,8 @@ slug: descripcion-de-una-rifa
 seoTitle: Descripción de una rifa: qué escribir y un ejemplo
 h1: La descripción de tu rifa: qué escribir para que tu comprador entienda todo
 metaDescription: Qué poner en la descripción de tu rifa, dónde aparece en Rifalo y un ejemplo para copiar y adaptar, con datos de las rifas publicadas en Rifalo.
-date: 2026-12-28
-published: false
+date: 2026-12-29
+published: true
 coverImage: /blog/descripcion-de-una-rifa/cover.png
 coverAlt: Portada de Rifalo con el logo, la etiqueta Blog y el título de la nota.
 faq:
