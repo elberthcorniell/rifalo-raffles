@@ -2,8 +2,20 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getOrgFromHeaders } from '@/lib/tenant'
 
-function normalizePhone(phone: string): string {
-  return phone.trim().replace(/[^\d+]/g, '')
+/**
+ * Exact stored forms of a phone number. Prod stores +1XXXXXXXXXX, +XXXXXXXXXX
+ * (no country code) and XXXXXXXXXX, so match those instead of a suffix wildcard.
+ */
+function storedPhoneVariants(digits: string): string[] {
+  const variants = new Set([digits, `+${digits}`])
+  const national =
+    digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits
+  if (national.length === 10) {
+    for (const v of [national, `+${national}`, `1${national}`, `+1${national}`]) {
+      variants.add(v)
+    }
+  }
+  return [...variants]
 }
 
 function digitsOnly(phone: string): string {
@@ -61,8 +73,13 @@ export async function POST(request: Request) {
       )
     }
 
-    const normalized = normalizePhone(phone)
     const digits = digitsOnly(phone)
+    if (digits.length < 7) {
+      return NextResponse.json(
+        { success: false, error: 'Número de teléfono inválido' },
+        { status: 400 }
+      )
+    }
     if (!consumeLookup(`phone:${digits.slice(-10)}`, 5)) return tooManyLookups()
 
     await new Promise((resolve) => setTimeout(resolve, 300))
@@ -73,7 +90,7 @@ export async function POST(request: Request) {
       .from('customers')
       .select('id, name, whatsapp, email')
       .eq('org_id', org.id)
-      .or(`whatsapp.eq.${normalized},whatsapp.ilike.%${digits.slice(-10)}`)
+      .in('whatsapp', storedPhoneVariants(digits))
 
     if (customerError) throw customerError
 
