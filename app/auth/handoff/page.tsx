@@ -31,7 +31,7 @@ export default function AuthHandoffPage() {
         return
       }
 
-      window.location.replace(next.startsWith('/') ? next : '/admin')
+      window.location.replace(/^\/(?!\/|\\)/.test(next) ? next : '/admin')
     }
 
     void run()

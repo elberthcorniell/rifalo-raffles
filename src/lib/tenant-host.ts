@@ -98,6 +98,17 @@ function twitterHandleFromUrl(url: string | null | undefined): string {
   return m[1].startsWith('@') ? m[1] : `@${m[1]}`
 }
 
+/** Only http(s) links reach the public footer; anything else (e.g. javascript:) is dropped. */
+function safeSocialUrl(value: string | null): string {
+  if (!value) return '#'
+  try {
+    const protocol = new URL(value).protocol
+    return protocol === 'http:' || protocol === 'https:' ? value : '#'
+  } catch {
+    return '#'
+  }
+}
+
 export function getOrgBrand(org: Organization): OrgBrand {
   const url = getTenantUrl(org.slug)
   const primary = normalizeHexColor(org.primary_color || '', DEFAULT_PRIMARY_COLOR)
@@ -116,9 +127,9 @@ export function getOrgBrand(org: Organization): OrgBrand {
     copyright: `© ${new Date().getFullYear()} ${org.name}`,
     twitter_handle: twitterHandleFromUrl(org.twitter_url),
     social: {
-      facebook: org.facebook_url || '#',
-      instagram: org.instagram_url || '#',
-      twitter: org.twitter_url || '#',
+      facebook: safeSocialUrl(org.facebook_url),
+      instagram: safeSocialUrl(org.instagram_url),
+      twitter: safeSocialUrl(org.twitter_url),
     },
     location: org.location || 'República Dominicana',
     primaryColor: primary,

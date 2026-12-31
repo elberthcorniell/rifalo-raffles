@@ -41,9 +41,9 @@ function cleanUrl(value: unknown): string | null {
   if (s === '#') return null
   try {
     const u = new URL(s.startsWith('http') ? s : `https://${s}`)
-    return u.toString()
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null
   } catch {
-    return s
+    return null
   }
 }
 

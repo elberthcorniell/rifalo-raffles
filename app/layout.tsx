@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
+import type { Organization } from "@/types/org";
 import { headers } from "next/headers";
 import { Providers } from "./providers";
 import { ClientProviders } from "./client-providers";
 import "./globals.css";
 
 import { PLATFORM, getPlatformUrl } from "@/lib/constants";
-import { getOrgFromHeaders, getOrgBrand } from "@/lib/tenant";
+import { getOrgFromHeaders, getOrgBrand, publicOrgView } from "@/lib/tenant";
 import { PATHNAME_HEADER } from "@/lib/tenant-host";
 import { getBrandCssVars, getThemeSurfaceCssVars } from "@/lib/colors";
 import { fontFamilyValue, googleFontsHref } from "@/lib/fonts";
@@ -98,7 +99,7 @@ export default async function RootLayout({
         />
       )}
       <body>
-        <Providers initialOrg={org} initialBrand={brand}>
+        <Providers initialOrg={org ? (publicOrgView(org) as Organization) : null} initialBrand={brand}>
           <ClientProviders metaPixelId={metaPixelId} ownerPixelId={ownerPixelId} />
           {children}
         </Providers>

@@ -14,6 +14,21 @@ export {
   type ResolvedHost,
 } from '@/lib/tenant-host'
 
+/**
+ * Org fields the browser needs. Keeps billing ids and other private columns
+ * out of the page payload and /api/org.
+ */
+export function publicOrgView(
+  org: Organization
+): Pick<Organization, 'id' | 'slug' | 'checkout_fields' | 'custom_domain'> {
+  return {
+    id: org.id,
+    slug: org.slug,
+    checkout_fields: org.checkout_fields,
+    custom_domain: org.custom_domain,
+  }
+}
+
 export async function lookupOrgBySlug(slug: string): Promise<Organization | null> {
   if (!hasSupabaseConfig()) return null
   const supabase = createAdminClient()
