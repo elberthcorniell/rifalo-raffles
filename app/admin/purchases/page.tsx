@@ -204,6 +204,8 @@ function PurchasesContent() {
     loadList()
   }, [loadList])
 
+  const purchaseParam = searchParams.get('purchase') || ''
+
   useEffect(() => {
     let cancelled = false
     fetch('/api/admin/bank-accounts')
@@ -217,7 +219,7 @@ function PurchasesContent() {
     }
   }, [])
 
-  const openDetail = async (id: string) => {
+  const openDetail = useCallback(async (id: string) => {
     setDetailOpen(true)
     setDetailLoading(true)
     setPurchase(null)
@@ -234,7 +236,12 @@ function PurchasesContent() {
     } finally {
       setDetailLoading(false)
     }
-  }
+  }, [toast])
+
+  useEffect(() => {
+    if (!purchaseParam) return
+    void openDetail(purchaseParam)
+  }, [purchaseParam, openDetail])
 
   const act = async (action: 'confirm' | 'reject' | 'revert') => {
     if (!purchase) return

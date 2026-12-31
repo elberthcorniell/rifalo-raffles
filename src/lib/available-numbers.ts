@@ -48,3 +48,57 @@ export function lookupLabel(status: NumberLookupStatus): string {
       return 'No está en esta rifa'
   }
 }
+
+export type NumberLookupPurchase = {
+  id: string
+  buyerName: string | null
+  buyerPhone: string | null
+  submittedAt: string
+  status: string
+  manual: boolean
+  quantity: number
+}
+
+type LookupCustomer = { name?: string | null; whatsapp?: string | null }
+
+export type LookupPurchaseRow = {
+  id?: string | null
+  status?: string | null
+  submitted_at?: string | null
+  notes?: string | null
+  voucher_path?: string | null
+  quantity?: number | null
+  customers?: LookupCustomer | LookupCustomer[] | null
+}
+
+export function purchaseStatusLabel(status: string | null | undefined): string {
+  switch (status) {
+    case 'confirmed':
+      return 'Confirmada'
+    case 'pending':
+      return 'Pendiente con comprobante'
+    case 'rejected':
+      return 'Rechazada'
+    default:
+      return status?.trim() || '—'
+  }
+}
+
+export function adminPurchasePath(purchaseId: string): string {
+  return `/admin/purchases/${purchaseId}`
+}
+
+export function mapLookupPurchase(row: LookupPurchaseRow | null | undefined): NumberLookupPurchase | null {
+  if (!row?.id || !row.submitted_at) return null
+  const customer = Array.isArray(row.customers) ? row.customers[0] : row.customers
+  return {
+    id: row.id,
+    buyerName: customer?.name?.trim() || null,
+    buyerPhone: customer?.whatsapp?.trim() || null,
+    submittedAt: row.submitted_at,
+    status: row.status || '',
+    // Same markers as isManualPurchase: notes = 'manual' (PR #94) or voucher_path = 'manual'.
+    manual: row.notes === 'manual' || row.voucher_path === 'manual',
+    quantity: Number(row.quantity) || 0,
+  }
+}
