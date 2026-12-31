@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { getTenantUrl } from '@/lib/constants'
 import { getStripe, isStripeConfigured } from '@/lib/stripe'
+import { userBelongsToOrg } from '@/lib/tenant'
 
 export async function POST() {
   const auth = await requireOrgAdmin()
@@ -14,7 +15,14 @@ export async function POST() {
     )
   }
 
-  const { org } = auth
+  const { org, user } = auth
+  const { role } = await userBelongsToOrg(user.id, org.id)
+  if (role !== 'owner') {
+    return NextResponse.json(
+      { success: false, error: 'Solo el owner puede administrar la facturación' },
+      { status: 403 }
+    )
+  }
   if (!org.stripe_customer_id) {
     return NextResponse.json(
       {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { effectiveOrgPlan } from '@/lib/billing'
+import { userBelongsToOrg } from '@/lib/tenant'
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -87,7 +88,14 @@ export async function POST(request: Request) {
   const auth = await requireOrgAdmin()
   if ('error' in auth) return auth.error
 
-  const { admin, org } = auth
+  const { admin, org, user } = auth
+  const { role: callerRole } = await userBelongsToOrg(user.id, org.id)
+  if (callerRole !== 'owner') {
+    return NextResponse.json(
+      { success: false, error: 'Solo el owner puede agregar organizadores' },
+      { status: 403 }
+    )
+  }
   const plan = effectiveOrgPlan(org)
 
   if (plan !== 'unlimited') {
@@ -119,6 +127,20 @@ export async function POST(request: Request) {
     )
   }
 
+  const { data: existing } = await admin
+    .from('org_members')
+    .select('role')
+    .eq('org_id', org.id)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (existing?.role === 'owner' && role !== 'owner') {
+    return NextResponse.json(
+      { success: false, error: 'No puedes cambiar el rol de un owner' },
+      { status: 400 }
+    )
+  }
+
   const { error } = await admin.from('org_members').upsert(
     {
       org_id: org.id,
@@ -140,6 +162,13 @@ export async function DELETE(request: Request) {
   if ('error' in auth) return auth.error
 
   const { admin, org, user } = auth
+  const { role: callerRole } = await userBelongsToOrg(user.id, org.id)
+  if (callerRole !== 'owner') {
+    return NextResponse.json(
+      { success: false, error: 'Solo el owner puede quitar organizadores' },
+      { status: 403 }
+    )
+  }
   const body = await request.json().catch(() => ({}))
   const userId = String(body.userId || '')
 

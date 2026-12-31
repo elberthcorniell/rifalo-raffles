@@ -318,8 +318,6 @@ export async function processVoucherPurchase({
   if (existingCustomer) {
     customerId = existingCustomer.id
     const update: Record<string, string> = {}
-    if (customerName) update.name = customerName
-    if (customerEmail) update.email = customerEmail
     if (whatsapp) update.whatsapp = whatsapp
     if (Object.keys(update).length > 0) {
       await supabase.from('customers').update(update).eq('id', customerId)
@@ -347,7 +345,7 @@ export async function processVoucherPurchase({
     buyerPhone: whatsapp,
   })
 
-  const ext = voucher.name.split('.').pop() || 'bin'
+  const ext = (voucher.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
   const voucherPath = `${org.id}/${raffleId}/${Date.now()}_${crypto.randomUUID()}.${ext}`
   const arrayBuffer = await voucher.arrayBuffer()
   const buffer = Buffer.from(arrayBuffer)

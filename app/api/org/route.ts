@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getOrgFromHeaders, getOrgBrand } from '@/lib/tenant'
+import { getOrgFromHeaders, getOrgBrand, publicOrgView } from '@/lib/tenant'
 
 export async function GET() {
   const org = await getOrgFromHeaders()
@@ -13,7 +13,7 @@ export async function GET() {
   return NextResponse.json({
     success: true,
     data: {
-      org,
+      org: publicOrgView(org),
       brand: getOrgBrand(org),
     },
   })

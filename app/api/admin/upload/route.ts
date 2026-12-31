@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: 'Bucket inválido' }, { status: 400 })
   }
 
-  const ext = file.name.split('.').pop() || 'bin'
+  const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
   const path = `${org.id}/${Date.now()}_${crypto.randomUUID()}.${ext}`
   const buffer = Buffer.from(await file.arrayBuffer())
 

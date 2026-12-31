@@ -52,7 +52,8 @@ function LoginForm() {
         return
       }
 
-      const next = searchParams.get('next') || '/admin'
+      const requested = searchParams.get('next') || ''
+      const next = /^\/(?!\/|\\)/.test(requested) ? requested : '/admin'
       router.push(next)
       router.refresh()
     } catch {

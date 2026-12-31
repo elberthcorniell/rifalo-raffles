@@ -197,6 +197,9 @@ async function continueAsPlatform(
   requestHeaders: Headers,
   pathname: string
 ) {
+  // Platform hosts never resolve an org; drop client-supplied org headers.
+  requestHeaders.delete(ORG_ID_HEADER)
+  requestHeaders.delete(ORG_SLUG_HEADER)
   let supabaseResponse = NextResponse.next({
     request: { headers: requestHeaders },
   })
