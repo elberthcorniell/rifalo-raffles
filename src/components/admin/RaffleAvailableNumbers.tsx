@@ -4,6 +4,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, Copy, Loader2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { RaffleFormSection } from '@/components/admin/RaffleFormChrome'
 import { lookupLabel, type NumberLookupStatus } from '@/lib/available-numbers'
 import { useToast } from '@/hooks/use-toast'
@@ -27,6 +36,11 @@ export default function RaffleAvailableNumbers({ raffleId }: { raffleId: string 
   const [query, setQuery] = useState('')
   const [lookup, setLookup] = useState<NumbersData['lookup']>(null)
   const [searching, setSearching] = useState(false)
+  const [saleOpen, setSaleOpen] = useState(false)
+  const [saleNumbers, setSaleNumbers] = useState('')
+  const [saleName, setSaleName] = useState('')
+  const [salePhone, setSalePhone] = useState('')
+  const [savingSale, setSavingSale] = useState(false)
 
   const load = useCallback(
     async (nextPage: number, q?: string) => {
@@ -88,11 +102,47 @@ export default function RaffleAvailableNumbers({ raffleId }: { raffleId: string 
 
   const counts = data?.counts
 
+  const saveManualSale = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSavingSale(true)
+    try {
+      const res = await fetch(`/api/admin/raffles/${raffleId}/manual-purchase`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          numbers: saleNumbers,
+          name: saleName,
+          phone: salePhone,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) throw new Error(json.error || 'No se pudo registrar la venta')
+      toast({ title: 'Venta registrada' })
+      setSaleOpen(false)
+      setSaleNumbers('')
+      setSaleName('')
+      setSalePhone('')
+      setLookup(null)
+      const next = await load(1)
+      setPage(1)
+      setData(next)
+    } catch (err) {
+      toast({ title: (err as Error).message, variant: 'destructive' })
+    } finally {
+      setSavingSale(false)
+    }
+  }
+
   return (
     <RaffleFormSection
       title="Números disponibles"
       description="Los números que todavía se pueden comprar. Los reservados (comprobante pendiente) y los vendidos no aparecen."
     >
+      <div className="flex justify-end">
+        <Button type="button" variant="outline" size="sm" onClick={() => setSaleOpen(true)}>
+          Registrar venta manual
+        </Button>
+      </div>
       <dl className="grid grid-cols-3 gap-2">
         {[
           { label: 'Disponibles', value: counts?.available },
@@ -196,6 +246,55 @@ export default function RaffleAvailableNumbers({ raffleId }: { raffleId: string 
           </div>
         </div>
       ) : null}
+
+      <Dialog open={saleOpen} onOpenChange={setSaleOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={saveManualSale} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>Registrar venta manual</DialogTitle>
+              <DialogDescription>
+                Los números quedan vendidos y dejan de aparecer como disponibles.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="manual-sale-numbers">Números</Label>
+              <Input
+                id="manual-sale-numbers"
+                value={saleNumbers}
+                onChange={(e) => setSaleNumbers(e.target.value)}
+                placeholder="0042, 0150"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="manual-sale-name">Nombre (opcional)</Label>
+              <Input
+                id="manual-sale-name"
+                value={saleName}
+                onChange={(e) => setSaleName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="manual-sale-phone">Teléfono (opcional)</Label>
+              <Input
+                id="manual-sale-phone"
+                inputMode="tel"
+                value={salePhone}
+                onChange={(e) => setSalePhone(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setSaleOpen(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={savingSale || !saleNumbers.trim()}>
+                {savingSale ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Guardar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </RaffleFormSection>
   )
 }
