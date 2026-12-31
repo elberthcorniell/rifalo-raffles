@@ -3,7 +3,6 @@
 import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 import { getSessionHandoffUrl } from '@/lib/auth-handoff'
 import { authErrorMessage } from '@/lib/auth-errors'
 import { FORGOT_PASSWORD_PATH, PASSWORD_UPDATED_MESSAGE, isPasswordResetNotice } from '@/lib/password-reset'
@@ -29,19 +28,24 @@ function PlatformLoginForm() {
     setError(null)
 
     try {
-      const supabase = createClient()
-      const { data: signData, error: signError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const loginRes = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
       })
+      const loginJson = await loginRes.json().catch(() => ({}))
 
-      if (signError) {
-        setError(authErrorMessage(signError))
+      if (!loginRes.ok) {
+        setError(
+          typeof loginJson.error === 'string'
+            ? loginJson.error
+            : authErrorMessage({ code: loginJson.code, message: loginJson.error })
+        )
         return
       }
 
       const next = safeSuperadminNext(searchParams.get('next'))
-      if (next && isSuperadminEmail(signData.user?.email || email)) {
+      if (next && isSuperadminEmail(loginJson.user?.email || email)) {
         window.location.href = next
         return
       }
@@ -55,7 +59,7 @@ function PlatformLoginForm() {
         return
       }
 
-      const session = signData.session
+      const session = loginJson.session
       const adminUrl = json.data[0].adminUrl
       window.location.href =
         session?.access_token && session.refresh_token

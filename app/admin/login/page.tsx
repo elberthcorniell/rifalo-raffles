@@ -33,20 +33,26 @@ function LoginForm() {
     setError(null)
 
     try {
-      const supabase = createClient()
-      const { error: signError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const loginRes = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
       })
+      const loginJson = await loginRes.json().catch(() => ({}))
 
-      if (signError) {
-        setError(authErrorMessage(signError))
+      if (!loginRes.ok) {
+        setError(
+          typeof loginJson.error === 'string'
+            ? loginJson.error
+            : authErrorMessage({ code: loginJson.code, message: loginJson.error })
+        )
         return
       }
 
       // Membership is enforced by middleware / requireOrgAdmin
       const me = await fetch('/api/admin/org')
       if (!me.ok) {
+        const supabase = createClient()
         await supabase.auth.signOut()
         setError('No tienes permisos de administrador para esta organización')
         return

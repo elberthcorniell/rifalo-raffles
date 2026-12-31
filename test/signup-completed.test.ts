@@ -286,7 +286,7 @@ describe("signup wiring", () => {
     const wizard = read("../src/components/onboarding/CreateRaffleWizard.tsx");
     const ensure = wizard.slice(wizard.indexOf("const ensureAccount"), wizard.indexOf("const publish"));
     const already = ensure.indexOf("includes('already')");
-    const signIn = ensure.indexOf("signInWithPassword");
+    const signIn = ensure.indexOf("/api/auth/login");
     const report = ensure.indexOf("reportSignupCompleted");
     const confirmReturn = ensure.indexOf("signData.user && !signData.session");
     assert.ok(already > -1 && signIn > already);

@@ -366,15 +366,21 @@ export function CreateRaffleWizard() {
 
     if (signError) {
       if (signError.message.toLowerCase().includes('already')) {
-        const { data: inData, error: inError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
+        const loginRes = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
         })
-        if (inError) {
-          setError(authErrorMessage(inError))
+        const loginJson = await loginRes.json().catch(() => ({}))
+        if (!loginRes.ok) {
+          setError(
+            typeof loginJson.error === 'string'
+              ? loginJson.error
+              : authErrorMessage({ code: loginJson.code, message: loginJson.error })
+          )
           return null
         }
-        return rememberSession(inData.session)
+        return rememberSession(loginJson.session)
       }
       setError(authErrorMessage(signError, 'Error al registrarse'))
       return null

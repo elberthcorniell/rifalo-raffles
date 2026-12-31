@@ -302,7 +302,7 @@ describe("welcome email wiring", () => {
     const wizard = read("../src/components/onboarding/CreateRaffleWizard.tsx");
     const ensure = wizard.slice(wizard.indexOf("const ensureAccount"), wizard.indexOf("const publish"));
     const already = ensure.indexOf("includes('already')");
-    const signIn = ensure.indexOf("signInWithPassword");
+    const signIn = ensure.indexOf("/api/auth/login");
     assert.equal(ensure.slice(already, signIn).includes("justSignedUp"), false);
     assert.equal(ensure.includes("requestWelcomeEmail"), false);
     assert.match(ensure, /justSignedUp\.current = true/);
