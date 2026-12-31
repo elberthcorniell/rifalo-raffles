@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { blessedNumbersOnTickets } from '@/lib/blessed-numbers'
 import { listBlessedNumberRows } from '@/lib/blessed-numbers-store'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
+import { isManualPurchase } from '@/lib/manual-purchase'
 import { sendPaymentApprovedEmail, sendPaymentApprovedAdminEmail } from '@/lib/email'
 import { getOrgBrand } from '@/lib/tenant'
 import { captureServerEvent } from '@/lib/posthog-server'
@@ -136,7 +137,7 @@ export async function POST(
 
   const { data: existing } = await admin
     .from('purchases')
-    .select('id, status')
+    .select('id, status, notes, voucher_path')
     .eq('id', id)
     .eq('org_id', org.id)
     .maybeSingle()
@@ -188,7 +189,7 @@ export async function POST(
 
   let ownerPixelPurchase: OwnerPurchaseBrowser | null = null
 
-  if (action === 'confirm' && p) {
+  if (action === 'confirm' && p && !isManualPurchase(p)) {
     const customer = Array.isArray(p.customers) ? p.customers[0] : p.customers
     const raffle = Array.isArray(p.raffles) ? p.raffles[0] : p.raffles
     const ticketNumbers = ((p.tickets || []) as { display_number: string; number: number }[])
