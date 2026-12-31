@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireOrgAdmin } from '@/lib/supabase/require-admin'
 import {
   AVAILABLE_NUMBERS_PAGE_SIZE,
+  isTicketTaken,
+  mapLookupPurchase,
   pageBounds,
   pageCount,
   parseNumbersPage,
@@ -63,7 +65,7 @@ export async function GET(
       ? Promise.resolve(null)
       : admin
           .from('tickets')
-          .select('display_number, status')
+          .select('display_number, status, purchase_id')
           .eq('raffle_id', id)
           .eq('number', searchNumber)
           .maybeSingle(),
@@ -77,6 +79,23 @@ export async function GET(
   const available = list.count ?? 0
   const reservedCount = reserved.count ?? 0
   const soldCount = sold.count ?? 0
+  const ticketStatus = ((lookup?.data?.status as string | undefined) ?? 'missing') as NumberLookupStatus
+  const purchaseId = lookup?.data?.purchase_id as string | null | undefined
+
+  let purchase = null
+  if (searchNumber != null && purchaseId && isTicketTaken(ticketStatus)) {
+    const purchaseResult = await admin
+      .from('purchases')
+      .select('id, status, submitted_at, notes, voucher_path, quantity, customers ( name, whatsapp )')
+      .eq('id', purchaseId)
+      .eq('org_id', org.id)
+      .eq('raffle_id', id)
+      .maybeSingle()
+    if (purchaseResult.error) {
+      return NextResponse.json({ success: false, error: purchaseResult.error.message }, { status: 500 })
+    }
+    purchase = mapLookupPurchase(purchaseResult.data)
+  }
 
   return NextResponse.json({
     success: true,
@@ -96,7 +115,8 @@ export async function GET(
           ? null
           : {
               number: (lookup?.data?.display_number as string | undefined) ?? String(searchNumber),
-              status: ((lookup?.data?.status as string | undefined) ?? 'missing') as NumberLookupStatus,
+              status: ticketStatus,
+              purchase,
             },
     },
   })

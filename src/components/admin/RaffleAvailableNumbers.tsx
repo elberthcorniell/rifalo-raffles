@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Copy, Loader2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +15,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { RaffleFormSection } from '@/components/admin/RaffleFormChrome'
-import { lookupLabel, type NumberLookupStatus } from '@/lib/available-numbers'
+import {
+  adminPurchasePath,
+  isTicketTaken,
+  lookupLabel,
+  purchaseStatusLabel,
+  type NumberLookupPurchase,
+  type NumberLookupStatus,
+} from '@/lib/available-numbers'
 import { useToast } from '@/hooks/use-toast'
 
 interface NumbersData {
@@ -22,7 +30,11 @@ interface NumbersData {
   page: number
   pages: number
   counts: { available: number; reserved: number; sold: number; total: number }
-  lookup: { number: string; status: NumberLookupStatus } | null
+  lookup: {
+    number: string
+    status: NumberLookupStatus
+    purchase: NumberLookupPurchase | null
+  } | null
 }
 
 const fmt = (n: number) => n.toLocaleString('es-DO')
@@ -180,13 +192,50 @@ export default function RaffleAvailableNumbers({ raffleId }: { raffleId: string 
         </Button>
       </form>
       {lookup ? (
-        <p
-          className={`rounded-md px-3 py-2 text-sm ${
-            lookup.status === 'available' ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-50 text-slate-700'
-          }`}
-        >
-          <span className="font-semibold tabular-nums">{lookup.number}</span>: {lookupLabel(lookup.status)}
-        </p>
+        lookup.purchase && isTicketTaken(lookup.status) ? (
+          <div className="space-y-3 rounded-md border border-slate-200 bg-slate-50 px-3 py-3">
+            <p className="text-sm text-slate-700">
+              <span className="font-semibold tabular-nums text-[#0B2447]">{lookup.number}</span>
+              {' · '}
+              {lookupLabel(lookup.status)}
+            </p>
+            <dl className="grid gap-2 text-sm sm:grid-cols-2">
+              {[
+                { label: 'Nombre', value: lookup.purchase.buyerName || '—' },
+                { label: 'Teléfono', value: lookup.purchase.buyerPhone || '—' },
+                {
+                  label: 'Fecha',
+                  value: new Date(lookup.purchase.submittedAt).toLocaleString('es-DO'),
+                },
+                { label: 'Estado', value: purchaseStatusLabel(lookup.purchase.status) },
+                { label: 'Venta manual', value: lookup.purchase.manual ? 'Sí' : 'No' },
+                {
+                  label: 'Boletos',
+                  value: lookup.purchase.quantity.toLocaleString('es-DO'),
+                },
+              ].map((row) => (
+                <div key={row.label}>
+                  <dt className="text-xs text-muted-foreground">{row.label}</dt>
+                  <dd className="font-medium text-[#0B2447]">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <Link
+              href={adminPurchasePath(lookup.purchase.id)}
+              className="inline-flex text-sm font-medium text-[#0B2447] underline-offset-4 hover:underline"
+            >
+              Ver compra
+            </Link>
+          </div>
+        ) : (
+          <p
+            className={`rounded-md px-3 py-2 text-sm ${
+              lookup.status === 'available' ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-50 text-slate-700'
+            }`}
+          >
+            <span className="font-semibold tabular-nums">{lookup.number}</span>: {lookupLabel(lookup.status)}
+          </p>
+        )
       ) : null}
 
       {error ? (
