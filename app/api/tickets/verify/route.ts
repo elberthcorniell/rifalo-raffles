@@ -10,8 +10,40 @@ function digitsOnly(phone: string): string {
   return phone.replace(/\D/g, '')
 }
 
+const LOOKUP_WINDOW_MS = 10 * 60 * 1000
+const lookups = new Map<string, { count: number; resetAt: number }>()
+
+function consumeLookup(key: string, limit: number): boolean {
+  const now = Date.now()
+  for (const [k, entry] of lookups) {
+    if (entry.resetAt > now) break
+    lookups.delete(k)
+  }
+  const entry = lookups.get(key)
+  if (!entry) {
+    lookups.set(key, { count: 1, resetAt: now + LOOKUP_WINDOW_MS })
+    return true
+  }
+  if (entry.count >= limit) return false
+  entry.count++
+  return true
+}
+
+function tooManyLookups() {
+  return NextResponse.json(
+    { success: false, error: 'Demasiadas consultas. Intenta de nuevo en unos minutos.' },
+    { status: 429 }
+  )
+}
+
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+      request.headers.get('x-real-ip')?.trim() ||
+      'unknown'
+    if (!consumeLookup(`ip:${ip}`, 10)) return tooManyLookups()
+
     const org = await getOrgFromHeaders()
     if (!org) {
       return NextResponse.json(
@@ -29,9 +61,13 @@ export async function POST(request: Request) {
       )
     }
 
-    const supabase = createAdminClient()
     const normalized = normalizePhone(phone)
     const digits = digitsOnly(phone)
+    if (!consumeLookup(`phone:${digits.slice(-10)}`, 5)) return tooManyLookups()
+
+    await new Promise((resolve) => setTimeout(resolve, 300))
+
+    const supabase = createAdminClient()
 
     const { data: customers, error: customerError } = await supabase
       .from('customers')
