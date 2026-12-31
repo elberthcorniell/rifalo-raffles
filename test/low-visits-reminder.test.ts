@@ -51,7 +51,7 @@ function candidate(overrides: Partial<LowVisitsCandidate> = {}): LowVisitsCandid
     status: "active",
     publishedAt: hoursAgo(30),
     customDomain: null,
-    visitors: null,
+    visitors: 0,
     alreadySent: false,
     recipients: [{ email: "Ana@Example.com", firstName: "Ana", userId: "user-1" }],
     ...overrides,
@@ -179,14 +179,16 @@ describe("low-visits selection", () => {
     assert.equal(window.from, hoursAgo(72));
   });
 
-  it("applies the visitor limit only when a count exists", () => {
-    assert.equal(passesLowVisitsVisitorFilter(null), true);
+  it("emails fewer than 3 known visitors and skips a higher or unknown count", () => {
+    assert.equal(passesLowVisitsVisitorFilter(null), false);
+    assert.equal(passesLowVisitsVisitorFilter(Number.NaN), false);
     assert.equal(passesLowVisitsVisitorFilter(0), true);
     assert.equal(passesLowVisitsVisitorFilter(2), true);
     assert.equal(passesLowVisitsVisitorFilter(3), false);
+    assert.equal(isLowVisitsReminderDue(candidate({ visitors: 0 }), NOW), true);
     assert.equal(isLowVisitsReminderDue(candidate({ visitors: 2 }), NOW), true);
     assert.equal(isLowVisitsReminderDue(candidate({ visitors: 3 }), NOW), false);
-    assert.equal(isLowVisitsReminderDue(candidate({ visitors: null }), NOW), true);
+    assert.equal(isLowVisitsReminderDue(candidate({ visitors: null }), NOW), false);
   });
 
   it("prefers owners, skips unsubscribes, and does not invent a name from the org mail", () => {
@@ -214,17 +216,27 @@ describe("low-visits selection", () => {
 });
 
 describe("low-visits send", () => {
-  it("sends once, claims the raffle, and does not invent a visitor count", async () => {
+  it("sends once for a low-visit raffle and does not email or claim the others", async () => {
     const sent: OutboundEmail[] = [];
     const claims: string[] = [];
     const captured: unknown[] = [];
+    const warnings: string[] = [];
     const result = await runLowVisitsReminders({
       now: NOW,
       apiKey: "re_test",
       loadCandidates: async () => [
-        candidate(),
+        candidate({ visitors: 0 }),
         candidate({ raffleId: "already", alreadySent: true }),
-        candidate({ raffleId: "busy", visitors: 4 }),
+        candidate({
+          raffleId: "enough",
+          visitors: 3,
+          recipients: [{ email: "busy@example.com", firstName: "Busy" }],
+        }),
+        candidate({
+          raffleId: "unknown",
+          visitors: null,
+          recipients: [{ email: "unknown@example.com", firstName: "Unknown" }],
+        }),
         candidate({ raffleId: "quiet", visitors: 1, recipients: [{ email: "quiet@example.com", firstName: null }] }),
       ],
       claim: async (raffleId) => {
@@ -242,21 +254,32 @@ describe("low-visits send", () => {
         captured.push(event);
       },
       unsubscribeFor: () => ({ pageUrl: "https://www.rifalo.do/baja?token=abc" }),
-      log: { warn: () => {}, error: () => {} },
+      log: {
+        warn: (message) => {
+          warnings.push(message);
+        },
+        error: () => {},
+      },
     });
 
     assert.equal(result.sent, 1);
-    assert.equal(result.examined, 4);
+    assert.equal(result.examined, 5);
+    assert.equal(result.skippedUnknownVisitors, 1);
     assert.deepEqual(claims, [RAFFLE_ID, "quiet"]);
     assert.equal(sent.length, 1);
     assert.equal(sent[0].to, "ana@example.com");
+    assert.equal(sent.map((message) => message.to).includes("busy@example.com"), false);
+    assert.equal(sent.map((message) => message.to).includes("unknown@example.com"), false);
     assert.equal(sent[0].subject, LOW_VISITS_SUBJECT);
     assert.equal(sent[0].idempotencyKey, lowVisitsIdempotencyKey(RAFFLE_ID, "ana@example.com"));
     const shared = new URL(sent[0].text.match(/https:\/\/wa\.me\/\?text=\S+/)?.[0] || "").searchParams.get("text");
     assert.match(shared || "", /utm_campaign=low_visits_24h/);
     assert.match(sent[0].text, /Hola Ana, tu rifa Toyota Hilux/);
     assert.deepEqual(captured, [
-      { distinctId: "user-1", raffleId: RAFFLE_ID, orgId: ORG_ID, visitors: null },
+      { distinctId: "user-1", raffleId: RAFFLE_ID, orgId: ORG_ID, visitors: 0 },
+    ]);
+    assert.deepEqual(warnings, [
+      "Low-visits reminder withheld 1 raffle(s) because visit counts are unavailable.",
     ]);
   });
 
@@ -313,7 +336,8 @@ describe("low-visits wiring", () => {
     assert.match(run, /blog_email_unsubscribes/);
     assert.match(run, /BLOG_EMAIL_EXCLUDED_ORG_SLUGS/);
     assert.match(run, /visitors: null/);
-    assert.match(run, /TODO: no Supabase page-view table/);
+    assert.match(run, /no Supabase page-view table/);
+    assert.match(run, /does not qualify/);
     assert.match(run, /low_visits_reminder_sent/);
     assert.match(run, /if \(typeof event\.visitors === 'number'\) properties\.visitors = event\.visitors/);
 

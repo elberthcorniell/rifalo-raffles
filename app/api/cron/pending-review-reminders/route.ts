@@ -38,7 +38,13 @@ export async function GET(request: Request) {
       console.error('Organizer activation failed', message.slice(0, 200))
       activation = { ok: false, skipped: 'failed', sent: 0 }
     }
-    let lowVisits: { ok: boolean; skipped?: string; examined?: number; sent: number } = {
+    let lowVisits: {
+      ok: boolean
+      skipped?: string
+      examined?: number
+      sent: number
+      skippedUnknownVisitors?: number
+    } = {
       ok: true,
       skipped: 'disabled',
       sent: 0,
