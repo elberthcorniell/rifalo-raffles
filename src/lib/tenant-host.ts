@@ -122,6 +122,7 @@ export function getOrgBrand(org: Organization): OrgBrand {
     tagline: org.tagline || '',
     email: org.email || org.admin_email || '',
     phone: org.phone || '',
+    whatsappButtonEnabled: org.whatsapp_button_enabled === true,
     logo: orgLogoUrl(org.logo_path),
     adminEmail: org.admin_email || org.email || '',
     copyright: `© ${new Date().getFullYear()} ${org.name}`,

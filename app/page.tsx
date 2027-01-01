@@ -7,6 +7,7 @@ import TrustBenefits from "@/components/TrustBenefits";
 import Testimonials from "@/components/Testimonials";
 import Footer from "@/components/Footer";
 import StickyRaffleBanner from "@/components/StickyRaffleBanner";
+import { WhatsappFloatButton } from "@/components/WhatsappFloatButton";
 import { fetchFirstRaffle } from "@/lib/raffles";
 import { getOrgFromHeaders, getOrgBrand } from "@/lib/tenant";
 
@@ -81,6 +82,7 @@ export default async function Home() {
       </main>
       <Footer showHowItWorks={showHowItWorks} showRaffles={showRaffles} showTestimonials={showTestimonials} />
       <StickyRaffleBanner />
+      <WhatsappFloatButton />
     </div>
   );
 }

@@ -31,6 +31,7 @@ const fallbackBrand: OrgBrand = {
   tagline: PLATFORM.tagline,
   email: PLATFORM.email,
   phone: '',
+  whatsappButtonEnabled: false,
   logo: null,
   adminEmail: PLATFORM.email,
   copyright: PLATFORM.copyright,
