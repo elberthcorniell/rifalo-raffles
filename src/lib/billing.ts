@@ -88,3 +88,20 @@ export function parseQuotaRow(raw: unknown): TicketQuota {
 export function isQuotaExceededError(message: string | undefined | null): boolean {
   return !!message && message.includes('TICKET_QUOTA_EXCEEDED')
 }
+
+export function isFailedPaymentStatus(status: unknown): boolean {
+  return status === 'past_due' || status === 'unpaid'
+}
+
+/** Day and month in Spanish, e.g. "5 de enero". */
+export function formatPaymentRetryDate(unixSeconds: unknown): string | null {
+  const seconds = typeof unixSeconds === 'number' ? unixSeconds : Number(unixSeconds)
+  if (!Number.isFinite(seconds) || seconds <= 0) return null
+  const date = new Date(seconds * 1000)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toLocaleDateString('es-DO', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'America/Santo_Domingo',
+  })
+}
