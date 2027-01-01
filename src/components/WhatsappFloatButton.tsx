@@ -29,7 +29,7 @@ export function WhatsappFloatButton({ raffleTitle }: { raffleTitle?: string | nu
       target="_blank"
       rel="noreferrer"
       aria-label="Escribir por WhatsApp"
-      className="fixed left-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white text-[#25D366] shadow-md bottom-[6.75rem] md:bottom-6 md:left-auto md:right-4 dark:border-white/15 dark:bg-card"
+      className="fixed right-4 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white text-[#25D366] shadow-md bottom-[8rem] md:bottom-6 dark:border-white/15 dark:bg-card"
     >
       <WhatsAppIcon className="h-5 w-5" />
     </a>
