@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import RaffleAvailableNumbers from '@/components/admin/RaffleAvailableNumbers'
 import TicketGenerationNotice from '@/components/TicketGenerationNotice'
 import RaffleBlessedNumberFields from '@/components/admin/RaffleBlessedNumberFields'
+import RaffleStatsPanel, { RaffleStatsUpgradeHint } from '@/components/admin/RaffleStatsPanel'
 import RaffleBundleFields from '@/components/admin/RaffleBundleFields'
 import RaffleReferralFields from '@/components/admin/RaffleReferralFields'
 import {
@@ -389,6 +390,14 @@ export default function EditRafflePage() {
             Ver números disponibles
           </a>
         </p>
+      </div>
+
+      <div className="mb-6">
+        {plan != null && isPaidOrgPlan(plan) ? (
+          <RaffleStatsPanel raffleId={id} />
+        ) : plan != null ? (
+          <RaffleStatsUpgradeHint />
+        ) : null}
       </div>
 
       <div className="mb-6">
