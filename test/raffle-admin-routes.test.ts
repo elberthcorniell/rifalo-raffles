@@ -42,6 +42,9 @@ describe("raffle admin routes", () => {
     assert.match(edit, /\/api\/admin\/raffles\/\$\{id\}\/ranges/);
     assert.match(edit, /router\.push\('\/admin\/raffles'\)/);
     assert.match(edit, /RaffleBlessedNumberFields/);
+    assert.match(edit, /RaffleStatsPanel/);
+    assert.match(edit, /RaffleStatsUpgradeHint/);
+    assert.match(edit, /isPaidOrgPlan\(plan\)/);
   });
 
   it("replaces the prize photo with the same upload used when creating a raffle", () => {
