@@ -4,6 +4,9 @@ import { describe, it } from "node:test";
 import {
   formatWhatsappDisplay,
   normalizeWhatsappE164,
+  orgWhatsappChatUrl,
+  orgWhatsappDigits,
+  orgWhatsappPrefill,
   WHATSAPP_PROMPT_DISMISS_MS,
   whatsappPromptDismissed,
   whatsappWaMeUrl,
@@ -41,6 +44,71 @@ describe("normalizeWhatsappE164", () => {
   it("formats a Dominican number and builds a wa.me link without a plus", () => {
     assert.equal(formatWhatsappDisplay("+18095551234"), "+1 809 555 1234");
     assert.equal(whatsappWaMeUrl("+18095551234"), "https://wa.me/18095551234");
+  });
+});
+
+describe("orgWhatsappDigits", () => {
+  it("strips formatting and prefixes 1 on 10-digit Dominican mobiles", () => {
+    assert.equal(orgWhatsappDigits("809-555-0199"), "18095550199");
+    assert.equal(orgWhatsappDigits("(829) 555 1234"), "18295551234");
+    assert.equal(orgWhatsappDigits("8495550000"), "18495550000");
+    assert.equal(orgWhatsappDigits("+1 809 555 0199"), "18095550199");
+    assert.equal(orgWhatsappDigits("0018095550199"), "18095550199");
+  });
+
+  it("keeps other digit strings and rejects empty or short values", () => {
+    assert.equal(orgWhatsappDigits("+52 55 1234 5678"), "525512345678");
+    assert.equal(orgWhatsappDigits(""), null);
+    assert.equal(orgWhatsappDigits("   "), null);
+    assert.equal(orgWhatsappDigits(null), null);
+    assert.equal(orgWhatsappDigits("hola"), null);
+    assert.equal(orgWhatsappDigits("809555"), null);
+  });
+});
+
+describe("orgWhatsappChatUrl", () => {
+  it("hides the button when the organizer turned it off or there is no number", () => {
+    assert.equal(
+      orgWhatsappChatUrl({ phone: "8095550199", enabled: false }),
+      null,
+    );
+    assert.equal(orgWhatsappChatUrl({ phone: "", enabled: true }), null);
+    assert.equal(orgWhatsappChatUrl({ phone: null, enabled: true }), null);
+    assert.equal(orgWhatsappChatUrl({ phone: "8095550199", enabled: null }), null);
+  });
+
+  it("opens wa.me with digits and a short Spanish prefill", () => {
+    const home = new URL(orgWhatsappChatUrl({ phone: "809-555-0199", enabled: true })!);
+    assert.equal(home.origin, "https://wa.me");
+    assert.equal(home.pathname, "/18095550199");
+    assert.equal(home.searchParams.get("text"), "Hola, quiero más información.");
+
+    const raffle = new URL(
+      orgWhatsappChatUrl({
+        phone: "8095550199",
+        enabled: true,
+        raffleTitle: "iPhone 16",
+      })!,
+    );
+    assert.equal(raffle.pathname, "/18095550199");
+    assert.equal(
+      raffle.searchParams.get("text"),
+      "Hola, quiero información sobre la rifa iPhone 16.",
+    );
+    assert.equal(orgWhatsappPrefill("  "), "Hola, quiero más información.");
+  });
+});
+
+describe("org whatsapp button migration", () => {
+  const sql = readFileSync(
+    new URL("../supabase/migrations/20270101223000_org_whatsapp_button.sql", import.meta.url),
+    "utf8",
+  );
+
+  it("adds an off-by-default flag and reuses organizations.phone", () => {
+    assert.equal(sql.includes("whatsapp_button_enabled boolean NOT NULL DEFAULT false"), true);
+    assert.equal(sql.includes("ADD COLUMN IF NOT EXISTS phone"), false);
+    assert.equal(sql.includes("organizations.phone"), true);
   });
 });
 

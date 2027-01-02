@@ -62,6 +62,9 @@ export async function PATCH(request: Request) {
   if (body.tagline != null) updates.tagline = String(body.tagline)
   if (body.email !== undefined) updates.email = body.email || null
   if (body.phone !== undefined) updates.phone = body.phone || null
+  if (body.whatsappButtonEnabled != null) {
+    updates.whatsapp_button_enabled = body.whatsappButtonEnabled === true
+  }
   if (body.adminEmail !== undefined) updates.admin_email = body.adminEmail || null
   if (body.logoPath !== undefined) updates.logo_path = body.logoPath || null
   if (body.location !== undefined) updates.location = body.location || null

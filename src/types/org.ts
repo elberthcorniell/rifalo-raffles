@@ -68,6 +68,7 @@ export interface Organization {
   tagline: string
   email: string | null
   phone: string | null
+  whatsapp_button_enabled?: boolean
   admin_email: string | null
   location: string | null
   primary_color: string
@@ -119,6 +120,7 @@ export interface OrgBrand {
   tagline: string
   email: string
   phone: string
+  whatsappButtonEnabled: boolean
   logo: string | null
   adminEmail: string
   copyright: string

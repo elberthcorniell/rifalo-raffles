@@ -22,6 +22,7 @@ import { getImageSrc } from "@/lib/utils";
 import { Raffle } from "@/types/raffle";
 import posthog from "posthog-js";
 import { trackMetaViewContent } from "@/lib/meta-browser";
+import { WhatsappFloatButton } from "@/components/WhatsappFloatButton";
 
 export default function RaffleDetailPage() {
   const params = useParams();
@@ -193,6 +194,7 @@ export default function RaffleDetailPage() {
       )}
 
       <Footer />
+      <WhatsappFloatButton raffleTitle={raffle?.title} />
     </div>
   );
 }

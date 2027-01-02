@@ -61,6 +61,7 @@ export default function AdminSettingsPage() {
   const [tagline, setTagline] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [whatsappButtonEnabled, setWhatsappButtonEnabled] = useState(false)
   const [adminEmail, setAdminEmail] = useState('')
   const [location, setLocation] = useState('')
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY_COLOR)
@@ -97,6 +98,7 @@ export default function AdminSettingsPage() {
           setTagline(o.tagline || '')
           setEmail(o.email || '')
           setPhone(o.phone || '')
+          setWhatsappButtonEnabled(o.whatsapp_button_enabled === true)
           setAdminEmail(o.admin_email || '')
           setLocation(o.location || '')
           setPrimaryColor(o.primary_color || DEFAULT_PRIMARY_COLOR)
@@ -207,6 +209,7 @@ export default function AdminSettingsPage() {
           tagline,
           email,
           phone,
+          whatsappButtonEnabled,
           adminEmail,
           logoPath,
           location,
@@ -754,6 +757,21 @@ export default function AdminSettingsPage() {
                 <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </div>
             </div>
+            <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 cursor-pointer">
+              <Checkbox
+                checked={whatsappButtonEnabled}
+                onCheckedChange={(checked) => setWhatsappButtonEnabled(checked === true)}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="block text-sm font-medium text-[#0B2447]">
+                  Mostrar botón de WhatsApp
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  Los compradores pueden escribirte desde el inicio y las páginas de rifa. El botón usa este teléfono.
+                </span>
+              </span>
+            </label>
             <div className="space-y-2">
               <Label htmlFor="location">Ubicación</Label>
               <Input

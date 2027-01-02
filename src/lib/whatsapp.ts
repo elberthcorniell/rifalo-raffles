@@ -47,6 +47,38 @@ export function whatsappWaMeUrl(e164: string): string {
   return `https://wa.me/${e164.replace(/\D/g, '')}`
 }
 
+/**
+ * Digits for a public wa.me link. Strips formatting and prefixes 1 on
+ * 10-digit Dominican mobiles (809 / 829 / 849).
+ */
+export function orgWhatsappDigits(phone: string | null | undefined): string | null {
+  if (!phone) return null
+  let digits = phone.replace(/\D/g, '')
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  if (!digits) return null
+  if (DO_NATIONAL.test(digits)) digits = `1${digits}`
+  if (digits.length < 8 || digits.length > 15) return null
+  return digits
+}
+
+export function orgWhatsappPrefill(raffleTitle?: string | null): string {
+  const title = raffleTitle?.trim()
+  if (title) return `Hola, quiero información sobre la rifa ${title}.`
+  return 'Hola, quiero más información.'
+}
+
+/** Public chat URL, or null when the button should stay hidden. */
+export function orgWhatsappChatUrl(input: {
+  phone: string | null | undefined
+  enabled: boolean | null | undefined
+  raffleTitle?: string | null
+}): string | null {
+  if (input.enabled !== true) return null
+  const digits = orgWhatsappDigits(input.phone)
+  if (!digits) return null
+  return `${whatsappWaMeUrl(digits)}?text=${encodeURIComponent(orgWhatsappPrefill(input.raffleTitle))}`
+}
+
 export function whatsappPromptDismissed(
   storedAt: number | null | undefined,
   now = Date.now()
