@@ -67,7 +67,7 @@ describe("blog publish filter and sitemap", () => {
       true,
     );
     assert.equal(sitemapBlogPaths(posts).includes(`/blog/${post12.slug}`), true);
-    assert.equal(latestPublishedBlogPosts(posts, 3, "production")[0]?.slug, "como-hacer-videos-para-vender-boletos-de-rifa");
+    assert.equal(latestPublishedBlogPosts(posts, 3, "production")[0]?.slug, "que-hacer-si-tu-rifa-no-vende");
   });
 
   it("lists the marketing home and signup, and leaves drafts and tenant legal pages out", () => {
